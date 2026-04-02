@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from unittest import TestCase
+
+
+class TestAgentContractSchemaExport(TestCase):
+    def setUp(self) -> None:
+        self.root = Path(__file__).resolve().parents[1]
+
+    def test_build_runtime_schema_bundle_contains_expected_aliases(self):
+        from review_pipeline.agent_contracts.schema_export import build_runtime_schema_bundle
+
+        bundle = build_runtime_schema_bundle()
+
+        self.assertEqual(
+            set(bundle.keys()),
+            {"outline", "comparison_matrix", "claim_citation", "audit_report", "reference_registry"},
+        )
+
+    def test_repository_schema_snapshots_match_exported_bundle(self):
+        from review_pipeline.agent_contracts.schema_export import build_runtime_schema_bundle
+
+        bundle = build_runtime_schema_bundle()
+        expected_files = {
+            "outline": self.root / "schemas" / "outline.schema.json",
+            "comparison_matrix": self.root / "schemas" / "comparison_matrix.schema.json",
+            "claim_citation": self.root / "schemas" / "claim_citation.schema.json",
+            "audit_report": self.root / "schemas" / "audit_report.schema.json",
+            "reference_registry": self.root / "schemas" / "reference_registry.schema.json",
+        }
+
+        for alias, schema_path in expected_files.items():
+            on_disk = json.loads(schema_path.read_text(encoding="utf-8"))
+            self.assertEqual(on_disk, bundle[alias], msg=f"{alias} schema snapshot is out of sync")

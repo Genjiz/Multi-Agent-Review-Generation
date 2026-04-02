@@ -1,0 +1,159 @@
+"""Comparator 独立运行模块。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from review_pipeline.artifacts import save_json
+from review_pipeline.agent_contracts.comparator import ComparatorInput, ComparatorOutput
+from review_pipeline.agents.runtime import (
+    AgentRunRequest,
+    AgentRunResult,
+    artifact_path_from_output_key,
+    build_agent_run_request,
+    load_json_artifact,
+)
+from review_pipeline.contracts import assert_strategy_equal, extract_strategy, normalize_comparison_matrix_payload
+from review_pipeline.validation.schema_runtime import validate_payload
+
+
+def _normalize_dimension_names(raw_dimensions: Any) -> tuple[list[str], dict[str, str]]:
+    """将模型可能返回的对象型维度收口为合同中的字符串列表。"""
+    if not isinstance(raw_dimensions, list):
+        return [], {}
+
+    normalized_dimensions: list[str] = []
+    dimension_key_map: dict[str, str] = {}
+    for index, item in enumerate(raw_dimensions, start=1):
+        if isinstance(item, str):
+            token = item.strip()
+            if token:
+                normalized_dimensions.append(token)
+            continue
+        if not isinstance(item, dict):
+            continue
+
+        dimension_name = str(item.get("name") or item.get("dimension_id") or f"dimension_{index}").strip()
+        if not dimension_name:
+            continue
+        normalized_dimensions.append(dimension_name)
+
+        dimension_id = str(item.get("dimension_id") or "").strip()
+        if dimension_id:
+            dimension_key_map[dimension_id] = dimension_name
+        dimension_key_map[dimension_name] = dimension_name
+    return normalized_dimensions, dimension_key_map
+
+
+def _prepare_comparator_raw_output(raw_payload: dict[str, Any]) -> dict[str, Any]:
+    """在严格合同校验前，收口真实模型常见的宽松返回格式。"""
+    prepared = dict(raw_payload)
+    prepared["version"] = 1
+
+    normalized_dimensions, dimension_key_map = _normalize_dimension_names(prepared.get("dimensions"))
+    prepared["dimensions"] = normalized_dimensions
+
+    items = prepared.get("items")
+    if isinstance(items, list) and dimension_key_map:
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            dimension_values = item.get("dimension_values")
+            if not isinstance(dimension_values, dict):
+                continue
+
+            normalized_values: dict[str, str] = {}
+            for key, value in dimension_values.items():
+                normalized_key = dimension_key_map.get(str(key), str(key))
+                normalized_values[normalized_key] = value
+            item["dimension_values"] = normalized_values
+            evidence_spans = item.get("evidence_spans")
+            if isinstance(evidence_spans, list):
+                item["evidence_spans"] = [str(span) for span in evidence_spans if span is not None]
+    elif isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            evidence_spans = item.get("evidence_spans")
+            if isinstance(evidence_spans, list):
+                item["evidence_spans"] = [str(span) for span in evidence_spans if span is not None]
+
+    return prepared
+
+
+def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
+    """运行 comparator，并写回 comparison_matrix 中间产物。"""
+    planner_out = load_json_artifact(
+        request,
+        stage_key="planner_outline",
+        output_cfg_key="planner_outline_file",
+        default_relative_path="intermediate/planner_outline.json",
+    )
+    comparator_input = ComparatorInput(
+        topic_id=request.topic_id,
+        highlight_strategy=request.highlight_strategy,
+        planner_outline=planner_out,
+        papers=request.papers,
+    )
+    comparator_payload = comparator_input.model_dump(mode="json", exclude_none=True)
+    raw_output = request.invoke_stage("comparator", comparator_payload)
+    comparator_output = ComparatorOutput.model_validate(_prepare_comparator_raw_output(raw_output))
+    comparator_out = normalize_comparison_matrix_payload(comparator_output.model_dump(mode="json", exclude_none=True))
+    assert_strategy_equal(extract_strategy(comparator_out), request.highlight_strategy, "comparator output")
+    validate_payload(
+        comparator_out,
+        request.schemas["comparison_matrix"],
+        schema_name=str(request.schema_paths["comparison_matrix"]),
+    )
+
+    comparison_path = artifact_path_from_output_key(
+        request,
+        output_cfg_key="comparison_matrix_file",
+        default_relative_path="intermediate/comparison_matrix.json",
+    )
+    save_json(comparison_path, comparator_out)
+    request.stage_outputs["comparison_matrix"] = comparator_out
+    request.artifact_paths["comparison_matrix"] = comparison_path
+    return AgentRunResult(
+        agent_name="comparator",
+        output=comparator_out,
+        artifacts={"comparison_matrix": comparison_path},
+    )
+
+
+def parse_args() -> argparse.Namespace:
+    """解析 comparator 独立运行命令行参数。"""
+    parser = argparse.ArgumentParser(description="Run comparator agent only")
+    parser.add_argument("--run-config", default="configs/run.yaml", help="Path to run.yaml")
+    parser.add_argument("--run-dir", required=True, help="Existing run directory to read upstream planner output")
+    parser.add_argument("--mock", action="store_true", help="Run with deterministic mock responder")
+    return parser.parse_args()
+
+
+def main() -> None:
+    """CLI 入口：单独运行 comparator。"""
+    args = parse_args()
+    request = build_agent_run_request(
+        config_path=Path(args.run_config).resolve(),
+        use_mock=args.mock,
+        run_dir_override=Path(args.run_dir).resolve(),
+    )
+    result = run_comparator_agent(request)
+    print(
+        json.dumps(
+            {
+                "agent_name": result.agent_name,
+                "run_dir": str(request.run_dir).replace("\\", "/"),
+                "artifacts": {key: str(path).replace("\\", "/") for key, path in result.artifacts.items()},
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

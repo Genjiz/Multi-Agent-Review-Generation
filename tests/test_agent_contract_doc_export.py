@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+from pathlib import Path
+from unittest import TestCase
+
+
+class TestAgentContractDocExport(TestCase):
+    def setUp(self) -> None:
+        self.root = Path(__file__).resolve().parents[1]
+
+    def test_render_agent_contracts_doc_contains_expected_sections(self) -> None:
+        from review_pipeline.agent_contracts.doc_export import render_agent_contracts_doc
+
+        markdown = render_agent_contracts_doc(self.root)
+
+        self.assertIn("# Agent I/O Contracts", markdown)
+        self.assertIn("## 1. 文档定位", markdown)
+        self.assertIn("## 2. 共享对象", markdown)
+        self.assertIn("## 3. Agent 合同总览", markdown)
+        self.assertIn("## 4. Planner", markdown)
+        self.assertIn("## 5. Comparator", markdown)
+        self.assertIn("## 6. Section Writer", markdown)
+        self.assertIn("## 7. Intro / Conclusion Writer", markdown)
+        self.assertIn("## 8. Auditor", markdown)
+        self.assertIn("[planner.md](", markdown)
+        self.assertIn("[outline.schema.json](", markdown)
+        self.assertIn("`coverage_plan[].paper_ids`", markdown)
+        self.assertIn("`items[].section_id`", markdown)
+        self.assertNotIn("`claim_slots[].description`", markdown)
+        self.assertIn("`highlight_strategy.representation`", markdown)
+
+    def test_repository_agent_contract_doc_matches_generated_output(self) -> None:
+        from review_pipeline.agent_contracts.doc_export import render_agent_contracts_doc
+
+        generated = render_agent_contracts_doc(self.root)
+        on_disk = (self.root / "docs" / "architecture" / "agent-io-contracts.md").read_text(encoding="utf-8")
+        self.assertEqual(on_disk, generated)

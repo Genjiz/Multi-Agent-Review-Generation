@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "ReferenceEntryMetadata": {
+      "description": "描述引用注册表条目中保留的论文元数据。",
+      "properties": {
+        "year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "论文年份",
+          "title": "Year"
+        },
+        "venue": {
+          "default": "",
+          "description": "论文发表期刊或会议",
+          "title": "Venue",
+          "type": "string"
+        },
+        "doi": {
+          "default": "",
+          "description": "论文 DOI",
+          "title": "Doi",
+          "type": "string"
+        },
+        "authors": {
+          "default": "",
+          "description": "作者文本",
+          "title": "Authors",
+          "type": "string"
+        },
+        "keywords": {
+          "default": "",
+          "description": "关键词文本",
+          "title": "Keywords",
+          "type": "string"
+        }
+      },
+      "title": "ReferenceEntryMetadata",
+      "type": "object"
+    },
+    "ReferenceRegistryEntry": {
+      "description": "描述 reference_registry 中单篇论文的引用条目。",
+      "properties": {
+        "paper_id": {
+          "description": "论文唯一标识",
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "citation_index": {
+          "description": "按注册表顺序分配的引用编号",
+          "title": "Citation Index",
+          "type": "integer"
+        },
+        "citation_tag_numeric": {
+          "description": "数字形式的引用标签，例如 [1]",
+          "title": "Citation Tag Numeric",
+          "type": "string"
+        },
+        "citation_tag_id": {
+          "description": "paper_id 形式的引用标签，例如 [@paper_001]",
+          "title": "Citation Tag Id",
+          "type": "string"
+        },
+        "reference_entry": {
+          "description": "最终参考文献条目文本",
+          "title": "Reference Entry",
+          "type": "string"
+        },
+        "title": {
+          "description": "论文标题",
+          "title": "Title",
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/ReferenceEntryMetadata",
+          "description": "引用条目中保留的论文元数据"
+        }
+      },
+      "required": [
+        "paper_id",
+        "citation_index",
+        "citation_tag_numeric",
+        "citation_tag_id",
+        "reference_entry",
+        "title",
+        "metadata"
+      ],
+      "title": "ReferenceRegistryEntry",
+      "type": "object"
+    }
+  },
+  "description": "描述整次运行共享的引用注册表真值。\n\n当前不由某个 agent 生成，而是主流程在调用各 agent 之前通过代码预先构建。",
+  "properties": {
+    "registry_version": {
+      "description": "引用注册表结构版本",
+      "title": "Registry Version",
+      "type": "integer"
+    },
+    "source_papers_jsonl": {
+      "description": "生成该注册表的原始 papers.jsonl 路径",
+      "title": "Source Papers Jsonl",
+      "type": "string"
+    },
+    "count": {
+      "description": "注册表中论文条目数量",
+      "title": "Count",
+      "type": "integer"
+    },
+    "ordered_paper_ids": {
+      "description": "按引用顺序排列的 paper_id 列表",
+      "items": {
+        "type": "string"
+      },
+      "title": "Ordered Paper Ids",
+      "type": "array"
+    },
+    "entries": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ReferenceRegistryEntry"
+      },
+      "description": "paper_id 到引用条目的映射表",
+      "title": "Entries",
+      "type": "object"
+    },
+    "warnings": {
+      "description": "构建注册表过程中的告警列表",
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "registry_version",
+    "source_papers_jsonl",
+    "count",
+    "ordered_paper_ids",
+    "entries"
+  ],
+  "title": "Reference Registry",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.schemas/reference_registry.schema.json"
+}

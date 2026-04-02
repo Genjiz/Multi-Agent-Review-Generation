@@ -1,0 +1,810 @@
+{
+  "registry_version": 1,
+  "source_papers_jsonl": "data/topics/topic_001/papers.jsonl",
+  "count": 50,
+  "ordered_paper_ids": [
+    "S0306457316306318",
+    "S0306457318300153",
+    "S0306457322000681",
+    "S0306457314000715",
+    "S0306457314000272",
+    "S0306457315000515",
+    "S0306457319303851",
+    "S0306457313000964",
+    "S0306457319303267",
+    "S0306457319308441",
+    "S0306457319300500",
+    "S0306457317300298",
+    "S0306457317306362",
+    "S0306457322002655",
+    "S0306457319311227",
+    "S0306457316307051",
+    "S0306457315000667",
+    "S0306457321003137",
+    "S0306457322000747",
+    "S0306457314000892",
+    "S0306457315000497",
+    "S0268401218313914",
+    "S0306457316302825",
+    "S0306457322000656",
+    "S0268401215000389",
+    "S0306457323002492",
+    "S030645732100217X",
+    "S0306457323002960",
+    "S0306457317300614",
+    "S0306457320309286",
+    "S0306457318305612",
+    "S0306457320307950",
+    "S0268401215301845",
+    "S0306457313001155",
+    "S0306457319308623",
+    "S0306457321003149",
+    "S0306457321001102",
+    "S0306457321001345",
+    "S026840122200038X",
+    "S0306457323003679",
+    "S0306457321002739",
+    "S0306457324001110",
+    "S0268401218310910",
+    "S0306457323003539",
+    "S0306457324001122",
+    "S0740624X21000800",
+    "S0306457318300165",
+    "S0306457317306581",
+    "S0306457318300372",
+    "S030645732200320X"
+  ],
+  "entries": {
+    "S0306457316306318": {
+      "paper_id": "S0306457316306318",
+      "citation_index": 1,
+      "citation_tag_numeric": "[1]",
+      "citation_tag_id": "[@S0306457316306318]",
+      "reference_entry": "Barrio (2017). Sampling strategies for information extraction over the deep web. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.11.006",
+      "title": "Sampling strategies for information extraction over the deep web",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.11.006",
+        "authors": "Barrio",
+        "keywords": "Information extraction; Sampling; Deep web; Text mining; Scalability"
+      }
+    },
+    "S0306457318300153": {
+      "paper_id": "S0306457318300153",
+      "citation_index": 2,
+      "citation_tag_numeric": "[2]",
+      "citation_tag_id": "[@S0306457318300153]",
+      "reference_entry": "Momtazi (2018). Unsupervised Latent Dirichlet Allocation for supervised question classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2018.01.001",
+      "title": "Unsupervised Latent Dirichlet Allocation for supervised question classification",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2018.01.001",
+        "authors": "Momtazi",
+        "keywords": "Community-based QA; Question classification; LDA"
+      }
+    },
+    "S0306457322000681": {
+      "paper_id": "S0306457322000681",
+      "citation_index": 3,
+      "citation_tag_numeric": "[3]",
+      "citation_tag_id": "[@S0306457322000681]",
+      "reference_entry": "Yang (2022). Contrastive Graph Convolutional Networks with adaptive augmentation for text classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2022.102946",
+      "title": "Contrastive Graph Convolutional Networks with adaptive augmentation for text classification",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2022.102946",
+        "authors": "Yang",
+        "keywords": "Text classification; Graph Neural Networks; Graph contrastive learning; Data augmentation"
+      }
+    },
+    "S0306457314000715": {
+      "paper_id": "S0306457314000715",
+      "citation_index": 4,
+      "citation_tag_numeric": "[4]",
+      "citation_tag_id": "[@S0306457314000715]",
+      "reference_entry": "Galgani (2015). Summarization based on bi-directional citation analysis. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.08.001",
+      "title": "Summarization based on bi-directional citation analysis",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.08.001",
+        "authors": "Galgani",
+        "keywords": "Natural language; Information extraction; Citations in information extraction; Summarization; Summarising legal documents"
+      }
+    },
+    "S0306457314000272": {
+      "paper_id": "S0306457314000272",
+      "citation_index": 5,
+      "citation_tag_numeric": "[5]",
+      "citation_tag_id": "[@S0306457314000272]",
+      "reference_entry": "Hajmohammadi (2014). Bi-view semi-supervised active learning for cross-lingual sentiment classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.03.005",
+      "title": "Bi-view semi-supervised active learning for cross-lingual sentiment classification",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.03.005",
+        "authors": "Hajmohammadi",
+        "keywords": "Cross-lingual; Sentiment classification; Co-training; Active learning; Density measure"
+      }
+    },
+    "S0306457315000515": {
+      "paper_id": "S0306457315000515",
+      "citation_index": 6,
+      "citation_tag_numeric": "[6]",
+      "citation_tag_id": "[@S0306457315000515]",
+      "reference_entry": "Ben Abacha (2015). MEANS: A medical question-answering system combining NLP techniques and semantic Web technologies. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.04.006",
+      "title": "MEANS: A medical question-answering system combining NLP techniques and semantic Web technologies",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.04.006",
+        "authors": "Ben Abacha",
+        "keywords": "Question answering; Natural language processing; Semantic search; Medical informatics"
+      }
+    },
+    "S0306457319303851": {
+      "paper_id": "S0306457319303851",
+      "citation_index": 7,
+      "citation_tag_numeric": "[7]",
+      "citation_tag_id": "[@S0306457319303851]",
+      "reference_entry": "Savov (2020). Identifying breakthrough scientific papers. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102168",
+      "title": "Identifying breakthrough scientific papers",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102168",
+        "authors": "Savov",
+        "keywords": "Scientometrics; Document timestamping; Topic models; Classification"
+      }
+    },
+    "S0306457313000964": {
+      "paper_id": "S0306457313000964",
+      "citation_index": 8,
+      "citation_tag_numeric": "[8]",
+      "citation_tag_id": "[@S0306457313000964]",
+      "reference_entry": "Uysal (2014). The impact of preprocessing on text classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2013.08.006",
+      "title": "The impact of preprocessing on text classification",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2013.08.006",
+        "authors": "Uysal",
+        "keywords": "Pattern recognition; Text categorization; Text classification; Text preprocessing"
+      }
+    },
+    "S0306457319303267": {
+      "paper_id": "S0306457319303267",
+      "citation_index": 9,
+      "citation_tag_numeric": "[9]",
+      "citation_tag_id": "[@S0306457319303267]",
+      "reference_entry": "Vega-Oliveros (2019). A multi-centrality index for graph-based keyword extraction. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102063",
+      "title": "A multi-centrality index for graph-based keyword extraction",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102063",
+        "authors": "Vega-Oliveros",
+        "keywords": "Automatic keyword extraction; Centrality measures; Complex networks; Network science; Text mining; Text networks; Clustering"
+      }
+    },
+    "S0306457319308441": {
+      "paper_id": "S0306457319308441",
+      "citation_index": 10,
+      "citation_tag_numeric": "[10]",
+      "citation_tag_id": "[@S0306457319308441]",
+      "reference_entry": "Mahmood (2020). Deep sentiments in Roman Urdu text using Recurrent Convolutional Neural Network model. Information Processing & Management. https://doi.org/10.1016/j.ipm.2020.102233",
+      "title": "Deep sentiments in Roman Urdu text using Recurrent Convolutional Neural Network model",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2020.102233",
+        "authors": "Mahmood",
+        "keywords": "Roman Urdu corpus; Urdu sentiment analysis; Under resource language; Deep learning; Text Classification; Recurrent Convolutional Neural Networks (RCNN)"
+      }
+    },
+    "S0306457319300500": {
+      "paper_id": "S0306457319300500",
+      "citation_index": 11,
+      "citation_tag_numeric": "[11]",
+      "citation_tag_id": "[@S0306457319300500]",
+      "reference_entry": "Wang (2019). ATM: Adversarial-neural Topic Model. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102098",
+      "title": "ATM: Adversarial-neural Topic Model",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102098",
+        "authors": "Wang",
+        "keywords": "Generative adversarial net; Neural-based topic model; Open domain event extraction; Topic modeling"
+      }
+    },
+    "S0306457317300298": {
+      "paper_id": "S0306457317300298",
+      "citation_index": 12,
+      "citation_tag_numeric": "[12]",
+      "citation_tag_id": "[@S0306457317300298]",
+      "reference_entry": "Cai (2017). Vocabulary size and its effect on topic representation. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.01.003",
+      "title": "Vocabulary size and its effect on topic representation",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.01.003",
+        "authors": "Cai",
+        "keywords": "Information retrieval; Informetrics; Topic modeling; Latent Dirichlet allocation; Vocabulary size; Term frequency"
+      }
+    },
+    "S0306457317306362": {
+      "paper_id": "S0306457317306362",
+      "citation_index": 13,
+      "citation_tag_numeric": "[13]",
+      "citation_tag_id": "[@S0306457317306362]",
+      "reference_entry": "Abdi (2018). QMOS: Query-based multi-documents opinion-oriented summarization. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.12.002",
+      "title": "QMOS: Query-based multi-documents opinion-oriented summarization",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.12.002",
+        "authors": "Abdi",
+        "keywords": "Sentiment analysis; Sentiment summarization; Sentiment dictionary; Contextual polarity"
+      }
+    },
+    "S0306457322002655": {
+      "paper_id": "S0306457322002655",
+      "citation_index": 14,
+      "citation_tag_numeric": "[14]",
+      "citation_tag_id": "[@S0306457322002655]",
+      "reference_entry": "Zhou (2023). Improving topic disentanglement via contrastive learning. Information Processing & Management. https://doi.org/10.1016/j.ipm.2022.103164",
+      "title": "Improving topic disentanglement via contrastive learning",
+      "metadata": {
+        "year": 2023,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2022.103164",
+        "authors": "Zhou",
+        "keywords": "Topic model; Contrastive learning; Disentanglement"
+      }
+    },
+    "S0306457319311227": {
+      "paper_id": "S0306457319311227",
+      "citation_index": 15,
+      "citation_tag_numeric": "[15]",
+      "citation_tag_id": "[@S0306457319311227]",
+      "reference_entry": "Zheng (2020). Pre-train, Interact, Fine-tune: a novel interaction representation for text classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2020.102215",
+      "title": "Pre-train, Interact, Fine-tune: a novel interaction representation for text classification",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2020.102215",
+        "authors": "Zheng",
+        "keywords": "Interaction representation; Pre-training; Fine-tuning; Classification"
+      }
+    },
+    "S0306457316307051": {
+      "paper_id": "S0306457316307051",
+      "citation_index": 16,
+      "citation_tag_numeric": "[16]",
+      "citation_tag_id": "[@S0306457316307051]",
+      "reference_entry": "Rehman (2017). Feature selection based on a normalized difference measure for text classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.12.004",
+      "title": "Feature selection based on a normalized difference measure for text classification",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.12.004",
+        "authors": "Rehman",
+        "keywords": "Text classification; Feature selection; Accuracy measure; Document frequency"
+      }
+    },
+    "S0306457315000667": {
+      "paper_id": "S0306457315000667",
+      "citation_index": 17,
+      "citation_tag_numeric": "[17]",
+      "citation_tag_id": "[@S0306457315000667]",
+      "reference_entry": "Habernal (2015). Reprint of “Supervised sentiment analysis in Czech social media”. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.05.006",
+      "title": "Reprint of “Supervised sentiment analysis in Czech social media”",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.05.006",
+        "authors": "Habernal",
+        "keywords": "Sentiment analysis; Czech language; Social media; Machine learning; Feature selection"
+      }
+    },
+    "S0306457321003137": {
+      "paper_id": "S0306457321003137",
+      "citation_index": 18,
+      "citation_tag_numeric": "[18]",
+      "citation_tag_id": "[@S0306457321003137]",
+      "reference_entry": "Shang (2022). An Entity Recognition Model Based on Deep Learning Fusion of Text Feature. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102841",
+      "title": "An Entity Recognition Model Based on Deep Learning Fusion of Text Feature",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102841",
+        "authors": "Shang",
+        "keywords": "Deep learning; Text features; Knowledge graph; Entity recognition; Relationship extraction"
+      }
+    },
+    "S0306457322000747": {
+      "paper_id": "S0306457322000747",
+      "citation_index": 19,
+      "citation_tag_numeric": "[19]",
+      "citation_tag_id": "[@S0306457322000747]",
+      "reference_entry": "Wei (2022). Aspect sentiment analysis with heterogeneous graph neural networks. Information Processing & Management. https://doi.org/10.1016/j.ipm.2022.102953",
+      "title": "Aspect sentiment analysis with heterogeneous graph neural networks",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2022.102953",
+        "authors": "Wei",
+        "keywords": "00-01; 99-00"
+      }
+    },
+    "S0306457314000892": {
+      "paper_id": "S0306457314000892",
+      "citation_index": 20,
+      "citation_tag_numeric": "[20]",
+      "citation_tag_id": "[@S0306457314000892]",
+      "reference_entry": "Wang (2015). POS-RS: A Random Subspace method for sentiment classification based on part-of-speech analysis. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.09.004",
+      "title": "POS-RS: A Random Subspace method for sentiment classification based on part-of-speech analysis",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.09.004",
+        "authors": "Wang",
+        "keywords": "Sentiment classification; Random Subspace; Part of speech; Ensemble learning"
+      }
+    },
+    "S0306457315000497": {
+      "paper_id": "S0306457315000497",
+      "citation_index": 21,
+      "citation_tag_numeric": "[21]",
+      "citation_tag_id": "[@S0306457315000497]",
+      "reference_entry": "Fersini (2016). Expressive signals in social media languages to improve polarity detection. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.04.004",
+      "title": "Expressive signals in social media languages to improve polarity detection",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.04.004",
+        "authors": "Fersini",
+        "keywords": "Sentiment analysis; Polarity detection; Expressive signals"
+      }
+    },
+    "S0268401218313914": {
+      "paper_id": "S0268401218313914",
+      "citation_index": 22,
+      "citation_tag_numeric": "[22]",
+      "citation_tag_id": "[@S0268401218313914]",
+      "reference_entry": "Celardo (2020). Network text analysis: A two-way classification approach. International Journal of Information Management. https://doi.org/10.1016/j.ijinfomgt.2019.09.005",
+      "title": "Network text analysis: A two-way classification approach",
+      "metadata": {
+        "year": 2020,
+        "venue": "International Journal of Information Management",
+        "doi": "10.1016/j.ijinfomgt.2019.09.005",
+        "authors": "Celardo",
+        "keywords": "Network text analysis; Co-clustering; Text mining"
+      }
+    },
+    "S0306457316302825": {
+      "paper_id": "S0306457316302825",
+      "citation_index": 23,
+      "citation_tag_numeric": "[23]",
+      "citation_tag_id": "[@S0306457316302825]",
+      "reference_entry": "Codina-Filbà (2017). Using genre-specific features for patent summaries. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.07.002",
+      "title": "Using genre-specific features for patent summaries",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.07.002",
+        "authors": "Codina-Filbà",
+        "keywords": "Summarization; Patents; Lexical chains; Segmentation; Segment-based summarization; Sentence aggregation"
+      }
+    },
+    "S0306457322000656": {
+      "paper_id": "S0306457322000656",
+      "citation_index": 24,
+      "citation_tag_numeric": "[24]",
+      "citation_tag_id": "[@S0306457322000656]",
+      "reference_entry": "Xiang (2022). A semantic and syntactic enhanced neural model for financial sentiment analysis. Information Processing & Management. https://doi.org/10.1016/j.ipm.2022.102943",
+      "title": "A semantic and syntactic enhanced neural model for financial sentiment analysis",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2022.102943",
+        "authors": "Xiang",
+        "keywords": "Financial sentiment analysis; Attention mechanism; Graph convolutional network; Manifold mixup"
+      }
+    },
+    "S0268401215000389": {
+      "paper_id": "S0268401215000389",
+      "citation_index": 25,
+      "citation_tag_numeric": "[25]",
+      "citation_tag_id": "[@S0268401215000389]",
+      "reference_entry": "Mokhtar (2015). The requirement for developing functional records classification. International Journal of Information Management. https://doi.org/10.1016/j.ijinfomgt.2015.04.002",
+      "title": "The requirement for developing functional records classification",
+      "metadata": {
+        "year": 2015,
+        "venue": "International Journal of Information Management",
+        "doi": "10.1016/j.ijinfomgt.2015.04.002",
+        "authors": "Mokhtar",
+        "keywords": "Records and Information Management; Function-based classification; Classification; Life Cycle; Malaysia"
+      }
+    },
+    "S0306457323002492": {
+      "paper_id": "S0306457323002492",
+      "citation_index": 26,
+      "citation_tag_numeric": "[26]",
+      "citation_tag_id": "[@S0306457323002492]",
+      "reference_entry": "Xue (2023). H2CGL: Modeling dynamics of citation network for impact prediction. Information Processing & Management. https://doi.org/10.1016/j.ipm.2023.103512",
+      "title": "H2CGL: Modeling dynamics of citation network for impact prediction",
+      "metadata": {
+        "year": 2023,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2023.103512",
+        "authors": "Xue",
+        "keywords": "Impact prediction; Citation network; Hierarchical and heterogeneous graph; Graph neural network; Contrastive learning"
+      }
+    },
+    "S030645732100217X": {
+      "paper_id": "S030645732100217X",
+      "citation_index": 27,
+      "citation_tag_numeric": "[27]",
+      "citation_tag_id": "[@S030645732100217X]",
+      "reference_entry": "Lai (2022). A Natural Language Processing Approach to Understanding Context in the Extraction and GeoCoding of Historical Floods, Storms, and Adaptation Measures. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102735",
+      "title": "A Natural Language Processing Approach to Understanding Context in the Extraction and GeoCoding of Historical Floods, Storms, and Adaptation Measures",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102735",
+        "authors": "Lai",
+        "keywords": "Information Extraction; Natural language processing; Floods; Machine Learning; Newspapers"
+      }
+    },
+    "S0306457323002960": {
+      "paper_id": "S0306457323002960",
+      "citation_index": 28,
+      "citation_tag_numeric": "[28]",
+      "citation_tag_id": "[@S0306457323002960]",
+      "reference_entry": "Zhou (2024). EACE: A document-level event argument extraction model with argument constraint enhancement. Information Processing & Management. https://doi.org/10.1016/j.ipm.2023.103559",
+      "title": "EACE: A document-level event argument extraction model with argument constraint enhancement",
+      "metadata": {
+        "year": 2024,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2023.103559",
+        "authors": "Zhou",
+        "keywords": "Event argument extraction; Event constraint; Document-level; Abstractive summarization"
+      }
+    },
+    "S0306457317300614": {
+      "paper_id": "S0306457317300614",
+      "citation_index": 29,
+      "citation_tag_numeric": "[29]",
+      "citation_tag_id": "[@S0306457317300614]",
+      "reference_entry": "Hasanain (2017). Query performance prediction for microblog search. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.08.002",
+      "title": "Query performance prediction for microblog search",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.08.002",
+        "authors": "Hasanain",
+        "keywords": "Algorithms; Experimentation; Performance; Query difficulty; Temporal retrieval"
+      }
+    },
+    "S0306457320309286": {
+      "paper_id": "S0306457320309286",
+      "citation_index": 30,
+      "citation_tag_numeric": "[30]",
+      "citation_tag_id": "[@S0306457320309286]",
+      "reference_entry": "Behera (2021). Co-LSTM: Convolutional LSTM model for sentiment analysis in social big data. Information Processing & Management. https://doi.org/10.1016/j.ipm.2020.102435",
+      "title": "Co-LSTM: Convolutional LSTM model for sentiment analysis in social big data",
+      "metadata": {
+        "year": 2021,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2020.102435",
+        "authors": "Behera",
+        "keywords": "Deep learning; Big data; Sentiment analysis; Word embedding; RNN; CNN; LSTM"
+      }
+    },
+    "S0306457318305612": {
+      "paper_id": "S0306457318305612",
+      "citation_index": 31,
+      "citation_tag_numeric": "[31]",
+      "citation_tag_id": "[@S0306457318305612]",
+      "reference_entry": "Song (2019). Attention-based long short-term memory network using sentiment lexicon embedding for aspect-level sentiment analysis in Korean. Information Processing & Management. https://doi.org/10.1016/j.ipm.2018.12.005",
+      "title": "Attention-based long short-term memory network using sentiment lexicon embedding for aspect-level sentiment analysis in Korean",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2018.12.005",
+        "authors": "Song",
+        "keywords": "Attention mechanism; Embedding learning; LSTM; Sentiment analysis"
+      }
+    },
+    "S0306457320307950": {
+      "paper_id": "S0306457320307950",
+      "citation_index": 32,
+      "citation_tag_numeric": "[32]",
+      "citation_tag_id": "[@S0306457320307950]",
+      "reference_entry": "Wang (2020). Considering author sequence in all-author co-citation analysis. Information Processing & Management. https://doi.org/10.1016/j.ipm.2020.102300",
+      "title": "Considering author sequence in all-author co-citation analysis",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2020.102300",
+        "authors": "Wang",
+        "keywords": "Author co-citation analysis; Co-citation analysis; Citation analysis; Scientometrics; Mapping knowledge domains"
+      }
+    },
+    "S0268401215301845": {
+      "paper_id": "S0268401215301845",
+      "citation_index": 33,
+      "citation_tag_numeric": "[33]",
+      "citation_tag_id": "[@S0268401215301845]",
+      "reference_entry": "Chen (2016). Predicting hotel review helpfulness: The impact of review visibility, and interaction between hotel stars and review ratings. International Journal of Information Management. https://doi.org/10.1016/j.ijinfomgt.2016.06.003",
+      "title": "Predicting hotel review helpfulness: The impact of review visibility, and interaction between hotel stars and review ratings",
+      "metadata": {
+        "year": 2016,
+        "venue": "International Journal of Information Management",
+        "doi": "10.1016/j.ijinfomgt.2016.06.003",
+        "authors": "Chen",
+        "keywords": "Online hotel reviews; Review helpfulness; Sentiment analysis; eWOM; Review visibility"
+      }
+    },
+    "S0306457313001155": {
+      "paper_id": "S0306457313001155",
+      "citation_index": 34,
+      "citation_tag_numeric": "[34]",
+      "citation_tag_id": "[@S0306457313001155]",
+      "reference_entry": "Maziero (2014). Revisiting Cross-document Structure Theory for multi-document discourse parsing. Information Processing & Management. https://doi.org/10.1016/j.ipm.2013.12.003",
+      "title": "Revisiting Cross-document Structure Theory for multi-document discourse parsing",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2013.12.003",
+        "authors": "Maziero",
+        "keywords": "Discourse parsing; Multi-document processing; Cross-document Structure Theory; Machine learning"
+      }
+    },
+    "S0306457319308623": {
+      "paper_id": "S0306457319308623",
+      "citation_index": 35,
+      "citation_tag_numeric": "[35]",
+      "citation_tag_id": "[@S0306457319308623]",
+      "reference_entry": "Fan (2020). Adverse drug event detection and extraction from open data: A deep learning approach. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102131",
+      "title": "Adverse drug event detection and extraction from open data: A deep learning approach",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102131",
+        "authors": "Fan",
+        "keywords": "Information extraction; Deep learning; Pharmacovigilance; Drug side effects; Open data; BERT; Natural language processing"
+      }
+    },
+    "S0306457321003149": {
+      "paper_id": "S0306457321003149",
+      "citation_index": 36,
+      "citation_tag_numeric": "[36]",
+      "citation_tag_id": "[@S0306457321003149]",
+      "reference_entry": "Cai (2022). A deep recommendation model of cross-grained sentiments of user reviews and ratings. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102842",
+      "title": "A deep recommendation model of cross-grained sentiments of user reviews and ratings",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102842",
+        "authors": "Cai",
+        "keywords": "Review text; Rating matrix; Cross-grained sentiment analysis; Recommendation model"
+      }
+    },
+    "S0306457321001102": {
+      "paper_id": "S0306457321001102",
+      "citation_index": 37,
+      "citation_tag_numeric": "[37]",
+      "citation_tag_id": "[@S0306457321001102]",
+      "reference_entry": "Xie (2021). Neural variational sparse topic model for sparse explainable text representation. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102614",
+      "title": "Neural variational sparse topic model for sparse explainable text representation",
+      "metadata": {
+        "year": 2021,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102614",
+        "authors": "Xie",
+        "keywords": "Neural sparse topic model; Neural variational inference; Explainable text representation"
+      }
+    },
+    "S0306457321001345": {
+      "paper_id": "S0306457321001345",
+      "citation_index": 38,
+      "citation_tag_numeric": "[38]",
+      "citation_tag_id": "[@S0306457321001345]",
+      "reference_entry": "Nieuwazny (2021). Can you fool AI by doing a 180? — A case study on authorship analysis of texts by Arata Osada. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102644",
+      "title": "Can you fool AI by doing a 180? — A case study on authorship analysis of texts by Arata Osada",
+      "metadata": {
+        "year": 2021,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102644",
+        "authors": "Nieuwazny",
+        "keywords": "Authorship analysis; Single authorship identification; Authorship verification; Similarity detection; Binary text classification; Transformers; Personal ethics"
+      }
+    },
+    "S026840122200038X": {
+      "paper_id": "S026840122200038X",
+      "citation_index": 39,
+      "citation_tag_numeric": "[39]",
+      "citation_tag_id": "[@S026840122200038X]",
+      "reference_entry": "Werle (2022). Competitor identification: A review of use cases, data sources, and algorithms. International Journal of Information Management. https://doi.org/10.1016/j.ijinfomgt.2022.102507",
+      "title": "Competitor identification: A review of use cases, data sources, and algorithms",
+      "metadata": {
+        "year": 2022,
+        "venue": "International Journal of Information Management",
+        "doi": "10.1016/j.ijinfomgt.2022.102507",
+        "authors": "Werle",
+        "keywords": "Competitor Identification; Decision Support Systems; Strategic Management; Data mining; Artificial Intelligence"
+      }
+    },
+    "S0306457323003679": {
+      "paper_id": "S0306457323003679",
+      "citation_index": 40,
+      "citation_tag_numeric": "[40]",
+      "citation_tag_id": "[@S0306457323003679]",
+      "reference_entry": "Huang (2024). Flexibly utilizing syntactic knowledge in aspect-based sentiment analysis. Information Processing & Management. https://doi.org/10.1016/j.ipm.2023.103630",
+      "title": "Flexibly utilizing syntactic knowledge in aspect-based sentiment analysis",
+      "metadata": {
+        "year": 2024,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2023.103630",
+        "authors": "Huang",
+        "keywords": "Aspect-based sentiment analysis; BERT; Syntax representation; Syntax-guided transformer"
+      }
+    },
+    "S0306457321002739": {
+      "paper_id": "S0306457321002739",
+      "citation_index": 41,
+      "citation_tag_numeric": "[41]",
+      "citation_tag_id": "[@S0306457321002739]",
+      "reference_entry": "Seki (2022). News-based business sentiment and its properties as an economic index. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102795",
+      "title": "News-based business sentiment and its properties as an economic index",
+      "metadata": {
+        "year": 2022,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102795",
+        "authors": "Seki",
+        "keywords": "Business sentiment; Sentiment analysis; Deep learning; Text analytics"
+      }
+    },
+    "S0306457324001110": {
+      "paper_id": "S0306457324001110",
+      "citation_index": 42,
+      "citation_tag_numeric": "[42]",
+      "citation_tag_id": "[@S0306457324001110]",
+      "reference_entry": "Liu (2024). Dual-process theory-driven transparent approach for seniors to accept health misinformation detection results. Information Processing & Management. https://doi.org/10.1016/j.ipm.2024.103751",
+      "title": "Dual-process theory-driven transparent approach for seniors to accept health misinformation detection results",
+      "metadata": {
+        "year": 2024,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2024.103751",
+        "authors": "Liu",
+        "keywords": "Explainable artificial intelligence; Human-centered artificial intelligence; Health misinformation detection; Transparency; Knowledge graph"
+      }
+    },
+    "S0268401218310910": {
+      "paper_id": "S0268401218310910",
+      "citation_index": 43,
+      "citation_tag_numeric": "[43]",
+      "citation_tag_id": "[@S0268401218310910]",
+      "reference_entry": "Metawa (2020). Financial crisis prediction model using ant colony optimization. International Journal of Information Management. https://doi.org/10.1016/j.ijinfomgt.2018.12.001",
+      "title": "Financial crisis prediction model using ant colony optimization",
+      "metadata": {
+        "year": 2020,
+        "venue": "International Journal of Information Management",
+        "doi": "10.1016/j.ijinfomgt.2018.12.001",
+        "authors": "Metawa",
+        "keywords": "Bankruptcy prediction; Credit risk; Feature selection; Machine learning; Metaheuristic"
+      }
+    },
+    "S0306457323003539": {
+      "paper_id": "S0306457323003539",
+      "citation_index": 44,
+      "citation_tag_numeric": "[44]",
+      "citation_tag_id": "[@S0306457323003539]",
+      "reference_entry": "Zhang (2024). Confidence-based Syntax encoding network for better ancient Chinese understanding. Information Processing & Management. https://doi.org/10.1016/j.ipm.2023.103616",
+      "title": "Confidence-based Syntax encoding network for better ancient Chinese understanding",
+      "metadata": {
+        "year": 2024,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2023.103616",
+        "authors": "Zhang",
+        "keywords": "Ancient Chinese understanding; Syntax encoding; Syntax parse confidence; Ancient poetry thematic classification; Ancient–modern Chinese translation"
+      }
+    },
+    "S0306457324001122": {
+      "paper_id": "S0306457324001122",
+      "citation_index": 45,
+      "citation_tag_numeric": "[45]",
+      "citation_tag_id": "[@S0306457324001122]",
+      "reference_entry": "Shang (2024). Knowledge graph representation learning with relation-guided aggregation and interaction. Information Processing & Management. https://doi.org/10.1016/j.ipm.2024.103752",
+      "title": "Knowledge graph representation learning with relation-guided aggregation and interaction",
+      "metadata": {
+        "year": 2024,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2024.103752",
+        "authors": "Shang",
+        "keywords": "Link prediction; Representation learning; Knowledge graphs; Graph neural networks"
+      }
+    },
+    "S0740624X21000800": {
+      "paper_id": "S0740624X21000800",
+      "citation_index": 46,
+      "citation_tag_numeric": "[46]",
+      "citation_tag_id": "[@S0740624X21000800]",
+      "reference_entry": "Valle-Cruz (2022). From E-budgeting to smart budgeting: Exploring the potential of artificial intelligence in government decision-making for resource allocation. Government Information Quarterly. https://doi.org/10.1016/j.giq.2021.101644",
+      "title": "From E-budgeting to smart budgeting: Exploring the potential of artificial intelligence in government decision-making for resource allocation",
+      "metadata": {
+        "year": 2022,
+        "venue": "Government Information Quarterly",
+        "doi": "10.1016/j.giq.2021.101644",
+        "authors": "Valle-Cruz",
+        "keywords": "Artificial intelligence; Public budgeting; E-budgeting; Smart budgeting; Multilayer perceptron; Multiobjective genetic algorithm; Smartness; Budget intelligent machine"
+      }
+    },
+    "S0306457318300165": {
+      "paper_id": "S0306457318300165",
+      "citation_index": 47,
+      "citation_tag_numeric": "[47]",
+      "citation_tag_id": "[@S0306457318300165]",
+      "reference_entry": "Pereira (2018). Correlation analysis of performance measures for multi-label classification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2018.01.002",
+      "title": "Correlation analysis of performance measures for multi-label classification",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2018.01.002",
+        "authors": "Pereira",
+        "keywords": "Multi-label classification; Evaluation measures"
+      }
+    },
+    "S0306457317306581": {
+      "paper_id": "S0306457317306581",
+      "citation_index": 48,
+      "citation_tag_numeric": "[48]",
+      "citation_tag_id": "[@S0306457317306581]",
+      "reference_entry": "Nguyen (2018). Multilingual opinion mining on YouTube – A convolutional N-gram BiLSTM word embedding. Information Processing & Management. https://doi.org/10.1016/j.ipm.2018.02.001",
+      "title": "Multilingual opinion mining on YouTube – A convolutional N-gram BiLSTM word embedding",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2018.02.001",
+        "authors": "Nguyen",
+        "keywords": "Sentiment analysis; Multilingual opinion mining; Convolutional; N-gram word embedding; BiLSTM"
+      }
+    },
+    "S0306457318300372": {
+      "paper_id": "S0306457318300372",
+      "citation_index": 49,
+      "citation_tag_numeric": "[49]",
+      "citation_tag_id": "[@S0306457318300372]",
+      "reference_entry": "Van Lierde (2019). Query-oriented text summarization based on hypergraph transversals. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.03.003",
+      "title": "Query-oriented text summarization based on hypergraph transversals",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.03.003",
+        "authors": "Van Lierde",
+        "keywords": "Query-oriented text summarization; Hypergraph theory; Hypergraph transversal; Sentence clustering; Submodular set functions"
+      }
+    },
+    "S030645732200320X": {
+      "paper_id": "S030645732200320X",
+      "citation_index": 50,
+      "citation_tag_numeric": "[50]",
+      "citation_tag_id": "[@S030645732200320X]",
+      "reference_entry": "Das (2023). The state of human-centered NLP technology for fact-checking. Information Processing & Management. https://doi.org/10.1016/j.ipm.2022.103219",
+      "title": "The state of human-centered NLP technology for fact-checking",
+      "metadata": {
+        "year": 2023,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2022.103219",
+        "authors": "Das",
+        "keywords": "Natural Language Processing; Misinformation; Disinformation; Explainability; Human-AI teaming"
+      }
+    }
+  },
+  "warnings": []
+}
