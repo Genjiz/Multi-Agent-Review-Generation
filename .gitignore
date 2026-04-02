@@ -33,6 +33,7 @@ ENV/
 
 # Runtime artifacts
 runs/
+.worktrees/
 *.log
 
 # Editor / OS files
