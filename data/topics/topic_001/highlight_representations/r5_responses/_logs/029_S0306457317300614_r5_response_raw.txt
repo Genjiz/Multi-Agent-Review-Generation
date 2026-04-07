@@ -1,0 +1,88 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457317300614_c1",
+      "claim_text": "This work studies query performance prediction (QPP) in the microblog search domain.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "In this work, we study query performance prediction (QPP) in the microblog search domain"
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300614_c2",
+      "claim_text": "QPP in the microblog search domain is still understudied.",
+      "claim_type": "limitation",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "a domain in which QPP is still understudied."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300614_c3",
+      "claim_text": "The study is the most comprehensive in this domain in terms of the number of predictors, retrieval models, and test collections used.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Our study is considered the most comprehensive in this domain in terms of the number of predictors, retrieval models, and test collections used."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300614_c4",
+      "claim_text": "A set of predictors is proposed that generally outperform the state-of-the-art predictors across different retrieval models and collections.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "We propose a set of predictors that generally outperform the state-of-the-art predictors across different retrieval models and with different collections."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300614_c5",
+      "claim_text": "Using expanded queries in predicting the performance of query expansion retrieval models gives much better prediction quality than using the original unexpanded queries.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "Our results show that using expanded queries in predicting the performance of query expansion retrieval models gives much better prediction quality than using the original unexpanded queries."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300614_c6",
+      "claim_text": "Temporal predictors that ignore the fact that not all queries are temporal are not very effective, and prediction is much more effective over temporal queries than non-temporal ones.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[6]",
+          "text": "We found that temporal predictors that ignore the fact that not all queries are temporal are not very effective. We also noticed that the prediction of a set of best-performing predictors is much more effective over temporal queries than non-temporal ones."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300614_c7",
+      "claim_text": "The proposed predictors have high potential to improve microblog search and closely-related tasks such as tweet timeline generation.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[7]",
+          "text": "The strong performance of our proposed predictors shows their high potential to be utilized to improve microblog search and other closely-related tasks such as tweet timeline generation."
+        }
+      ]
+    }
+  ]
+}

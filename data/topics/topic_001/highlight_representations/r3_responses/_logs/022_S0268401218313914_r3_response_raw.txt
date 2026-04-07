@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We propose a new procedure for text co-clustering.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We implement on textual data models developed for social network analysis.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "We test the procedure on several corpora.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "We highlight the implications in adopting this procedure, focusing on business sector.",
+      "facet": "practical_value"
+    }
+  ]
+}

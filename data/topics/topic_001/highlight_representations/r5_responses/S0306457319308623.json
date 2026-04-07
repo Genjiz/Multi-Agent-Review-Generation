@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457319308623_c1",
+      "claim_text": "Previous pharmacovigilance research fails to accurately discover drug side effects.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Previous pharmacovigilance research fails to accurately discover drug side effects."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319308623_c2",
+      "claim_text": "We introduce a novel adverse drug event extraction algorithm using deep learning.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "We introduce a novel adverse drug event extraction algorithm using deep learning."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319308623_c3",
+      "claim_text": "We introduce the use of novel contextual word and sentence embeddings.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "We introduce the use of novel contextual word and sentence embeddings."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319308623_c4",
+      "claim_text": "Results show that our model outperforms current pharmacovigilance models.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Results show that our model outperforms current pharmacovigilance models."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319308623_c5",
+      "claim_text": "This model can be applied to a wide variety of information extraction tasks.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "This model can be applied to a wide variety of information extraction tasks."
+        }
+      ]
+    }
+  ]
+}

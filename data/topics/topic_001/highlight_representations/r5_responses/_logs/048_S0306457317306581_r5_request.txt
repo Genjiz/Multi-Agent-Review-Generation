@@ -1,0 +1,39 @@
+你正在为论文 S0306457317306581 生成 R5 claim cards。
+标题: Multilingual opinion mining on YouTube – A convolutional N-gram BiLSTM word embedding
+摘要: Opinion mining in a multilingual and multi-domain environment as YouTube requires models to be robust across domains as well as languages, and not to rely on linguistic resources (e.g. syntactic parsers, POS-taggers, pre-defined dictionaries) which are not always available in many languages. In this work, we i) proposed a convolutional N-gram BiLSTM (CoNBiLSTM) word embedding which represents a word with semantic and contextual information in short and long distance periods; ii) applied CoNBiLSTM word embedding for predicting the type of a comment, its polarity sentiment (positive, neutral or negative) and whether the sentiment is directed toward the product or video; iii) evaluated the efficiency of our model on the SenTube dataset, which contains comments from two domains (i.e. automobile, tablet) and two languages (i.e. English, Italian). According to the experimental results, CoNBiLSTM generally outperforms the approach using SVM with shallow syntactic structures (STRUCT) – the current state-of-the-art sentiment analysis on the SenTube dataset. In addition, our model achieves more robustness across domains than the STRUCT (e.g. 7.47% of the difference in performance between the two domains for our model vs. 18.8% for the STRUCT)
+作者高亮:
+- author_highlights[1]: The model is designed to learn a convolutional N-gram BiLSTM word embedding.
+- author_highlights[2]: Words are encoded by semantic and contextual information in short-long periods.
+- author_highlights[3]: The approach is robust across domains as well as languages.
+- author_highlights[4]: The approach does not rely on linguistic resources.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

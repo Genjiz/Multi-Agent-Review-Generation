@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Previous pharmacovigilance research fails to accurately discover drug side effects.",
+      "facet": "limitation"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We introduce a novel adverse drug event extraction algorithm using deep learning.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "We introduce the use of novel contextual word and sentence embeddings.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Results show that our model outperforms current pharmacovigilance models.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "This model can be applied to a wide variety of information extraction tasks.",
+      "facet": "practical_value"
+    }
+  ]
+}

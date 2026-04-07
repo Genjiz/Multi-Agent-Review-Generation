@@ -1,7 +1,7 @@
 {
   "$defs": {
     "ClaimCitationClaim": {
-      "description": "描述正文中一条论断与其证据的映射。",
+      "description": "描述正文中的一条论断与其证据的映射。",
       "properties": {
         "claim_id": {
           "description": "论断唯一标识",
@@ -19,7 +19,7 @@
           "type": "string"
         },
         "cited_paper_ids": {
-          "description": "支撑该论断的论文标识列表",
+          "description": "支持该论断的论文标识列表",
           "items": {
             "type": "string"
           },
@@ -50,7 +50,7 @@
             }
           ],
           "default": null,
-          "description": "该论断当前的支撑强度",
+          "description": "该论断当前的支持强度",
           "title": "Support Level"
         },
         "status": {
@@ -87,7 +87,7 @@
       "type": "object"
     },
     "HighlightStrategy": {
-      "description": "描述一次运行中使用的高亮策略。",
+      "description": "描述一次运行中使用的高亮实验策略。",
       "properties": {
         "strategy_id": {
           "description": "本次高亮策略的唯一标识",
@@ -95,47 +95,31 @@
           "type": "string"
         },
         "representation": {
-          "description": "高亮信息的表征方式",
+          "description": "高亮表征方式",
           "enum": [
-            "raw_bullets",
-            "compressed_claims",
-            "hybrid"
+            "r1",
+            "r3",
+            "r5"
           ],
           "title": "Representation",
           "type": "string"
         },
         "source": {
-          "description": "高亮信息的来源",
-          "enum": [
-            "auto_highlights",
-            "author_highlights",
-            "mixed"
-          ],
+          "const": "author_highlights",
+          "description": "高亮来源",
           "title": "Source",
           "type": "string"
         },
         "injection_mode": {
           "description": "高亮信息注入到哪些 agent",
+          "enum": [
+            "planner_only",
+            "section_writer_only",
+            "planner_and_section_writer",
+            "all_highlight_consumers"
+          ],
           "title": "Injection Mode",
           "type": "string"
-        },
-        "planner_view": {
-          "anyOf": [
-            {
-              "enum": [
-                "none",
-                "highlights_only",
-                "abstract_plus_highlights"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "planner 如何组合使用 abstract 与 highlights",
-          "title": "Planner View"
         },
         "notes": {
           "anyOf": [
@@ -161,7 +145,7 @@
       "type": "object"
     }
   },
-  "description": "描述整篇综述的论断级引用映射结果。\n\n它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表。\n当前实现中由 section_writer 首次生成，后续继续传给 intro_conclusion_writer 与 auditor。",
+  "description": "描述整篇综述的论断级引用映射结果。",
   "properties": {
     "version": {
       "description": "claim_citation 结构版本",

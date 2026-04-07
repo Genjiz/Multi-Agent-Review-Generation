@@ -1,0 +1,79 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "This study aims to explore the potential of artificial intelligence to better understand the dynamics of public budgeting.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "This paper aims to explore the potential of AI to better understand the dynamics of public budgeting."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_001_c2",
+      "claim_text": "An algorithmic approach is proposed to show how budget inputs (specific expenditures) are processed to generate economic, political, and social outcomes.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "this article proposes an algorithmic approach on how budget inputs (specific expenditures) are processed to generate certain outputs (economic, political, and social outcomes)"
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_001_c3",
+      "claim_text": "The methods employed are based on the multilayer perceptron and a multi-objective genetic algorithm.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Methods are based on the mul"
+        },
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "layer perceptron and a multi-objective genetic algorithm."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_001_c4",
+      "claim_text": "The research analyzes an extensive dataset from the World Bank Open Data (1960-2019, 217 countries) to answer how AI can help distribute spending to increase GDP, decrease inflation, and reduce the Gini index.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "The research analyzes data from the World Bank from 1960 to 2019, including 217 countries."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "To what extent can artificial intelligence techniques help distribute public spending to increase GDP, decrease inflation and reduce the Gini index?"
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_001_c5",
+      "claim_text": "The results provide evidence on the potential of AI-based analyses, leveraging its ability to process large data and find complex patterns, to support government decision-making for public expenditure allocation.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "The results provide evidence on the potential of AI-based analyses to support government decisionmaking."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The advantages of implementing this type of decision support system in public expenditures allocation arise from the ability to process large amounts of data and to find patterns that are not easy to detect, which include multiple non-linear relationships."
+        }
+      ]
+    }
+  ]
+}

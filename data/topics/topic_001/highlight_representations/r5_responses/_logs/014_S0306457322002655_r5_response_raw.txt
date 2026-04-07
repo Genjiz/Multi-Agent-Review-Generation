@@ -1,0 +1,52 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457322002655_c1",
+      "claim_text": "We propose the Contrastive Disentangled Neural Topic Model (CNTM) based on topic embedding.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We propose the contrastive disentangled neural topic model based on topic embedding."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322002655_c2",
+      "claim_text": "We introduce contrastive learning to neural topic modeling in an explainable way.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "We use an explainable way to introduce contrastive learning to neural topic modeling."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322002655_c3",
+      "claim_text": "We interpret the contrastive learning objective using mutual information maximization theory.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "We interpret the contrastive learning objective with MI maximization theory."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322002655_c4",
+      "claim_text": "Experimental results demonstrate the disentanglement effectiveness of CNTM, showing improvements in topic coherence and diversity.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Experimental results demonstrate our proposed model’s disentanglement effectiveness."
+        }
+      ]
+    }
+  ]
+}

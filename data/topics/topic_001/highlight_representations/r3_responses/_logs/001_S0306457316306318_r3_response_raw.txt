@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "First large-scale and fine-grained evaluation of query-based sampling techniques.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Learned keyword queries perform substantially better than queries derived from tuples.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Focusing on—and processing exhaustively—effective queries leads to high efficiency.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Focusing on—and processing in rounds—less-effective queries favors quality.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Filtering underperforming queries favors sampling efficiency but hurts quality.",
+      "facet": "limitation"
+    }
+  ]
+}

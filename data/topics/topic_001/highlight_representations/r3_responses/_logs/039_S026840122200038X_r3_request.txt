@@ -1,0 +1,31 @@
+你正在为论文 S026840122200038X 生成 R3 facet-tagged highlights。
+标题: Competitor identification: A review of use cases, data sources, and algorithms
+摘要: Businesses have to deal with and survive in competitive, constantly changing landscapes due to new entrants and exogenous shocks like the COVID-19 pandemic. Furthermore, decision-makers have to deal with staggering amounts of data produced in their corporate environment. Hence, research and practice have developed hybrid socio-technical systems of data mining and expert knowledge to identify competitors early on. To better understand the ergonomic design of such systems and how to integrate them in strategic management driven by artificial intelligence, we engaged in a systematic literature review to summarize the field and guide future research. We identified use cases, data source types, and algorithms that have been developed in 40 publications between 2002 and 2019. We found that existing approaches neglect to identify indirect and potential competitors at the periphery of a company’s vision. Such a blind spot exposes companies to increased risks of disruption, given that disruptive change often starts in the form of weak signals. Furthermore, we recommend using artificial intelligence to advance search strategies, allow document collection updates, and harmonize multiple data source types.
+作者高亮:
+- author_highlights[1]: Competitor identification requires advanced search strategies such as expert-based search queries.
+- author_highlights[2]: The use of data mining applications in competitor identification requires regular updates of document collections.
+- author_highlights[3]: Competitor identification requires the integration of different data source types to unfold the potential of data mining.
+- author_highlights[4]: A challenge is to identify competitors in business ecosystems consisting of business partners, customers and collaborators.
+可用 facet 标签: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 highlight_units。
+返回格式示例:
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "示例高亮",
+      "facet": "technical_key"
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 highlights 等其他顶层键名。
+3. highlight_id 必须直接使用 author_highlights[n] 字符串。
+4. facet 必须是单个字符串，且只能从给定标签集中选一个。
+5. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r3)
+{}
+
+Return ONLY one JSON object.

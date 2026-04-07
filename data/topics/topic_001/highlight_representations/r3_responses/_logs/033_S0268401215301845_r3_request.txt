@@ -1,0 +1,32 @@
+你正在为论文 S0268401215301845 生成 R3 facet-tagged highlights。
+标题: Predicting hotel review helpfulness: The impact of review visibility, and interaction between hotel stars and review ratings
+摘要: The tourism industry has been strongly influenced by electronic word-of-mouth (eWOM) in recent years. Currently, there are only limited studies available that look into hotel review helpfulness. This present study addresses three hidden assumptions prevalent in online review studies: (1) all reviews are visible equally to online users, (2) review rating (RR) and hotel star class (HSC) affect review helpfulness individually with no interaction, and (3) characteristics of reviews and reviewer status stay constant.Four categories of input variables were considered in the present study: review content, sentiment, author, and visibility. Our findings confirmed the interaction effect between HSC and RR. The data set was sub-divided into eight subsets as a result. Three review visibility indicators (including days since a review was posted, days since a review has remained on the home page, and number of reviews with the same rating at the time a review was written) had a varying and strong effect on review helpfulness. The model performance was greatly improved after taking account of review visibility features, the interaction effect of HSC and RR, and a more accurate measurement of variables. Model tree (M5P) outperformed linear regression and support vector regression as it better modeled the interaction effect.
+作者高亮:
+- author_highlights[1]: The interaction effect of Hotel Star Class (HSC) and Review Rating (RR) is confirmed to affect review helpfulness.
+- author_highlights[2]: The concept of review helpfulness is posed to include three variables. All had a varying and significant effect on review helpfulness.
+- author_highlights[3]: Model tree (M5P) outperformed linear regression and support vector regression.
+- author_highlights[4]: Certain predictors (such as badges earned) are back-traced to the time when a review was written in order to improve prediction accuracy of existing studies.
+- author_highlights[5]: Prediction accuracy improves after review visibility, interaction effect and improved data collection are taken into account.
+可用 facet 标签: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 highlight_units。
+返回格式示例:
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "示例高亮",
+      "facet": "technical_key"
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 highlights 等其他顶层键名。
+3. highlight_id 必须直接使用 author_highlights[n] 字符串。
+4. facet 必须是单个字符串，且只能从给定标签集中选一个。
+5. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r3)
+{}
+
+Return ONLY one JSON object.

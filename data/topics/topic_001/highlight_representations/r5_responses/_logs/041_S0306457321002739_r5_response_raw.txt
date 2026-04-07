@@ -1,0 +1,103 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_S0306457321002739_c1",
+      "claim_text": "This research aims to measure business sentiment using textual data from newspaper articles, addressing the limitations of traditional survey methods.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Abundant newspaper articles are utilized to nowcast a business sentiment index."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321002739_c2",
+      "claim_text": "The paper proposes a self-attention-based model that uses daily newspaper articles to define a business sentiment index named S-APIR.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "we take advantage of daily newspaper articles and adopt a self-attention-based model to define a business sentiment index, named S-APIR"
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321002739_c3",
+      "claim_text": "Outlier detection models are investigated to properly handle various genres of news articles in the construction of the S-APIR index.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "where outlier detection models are investigated to properly handle various genres of news articles."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321002739_c4",
+      "claim_text": "A simple method is proposed to temporally analyze the contribution of specific events to the predicted business sentiment index.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "we propose a simple approach to temporally analyzing how much any given event contributed to the predicted business sentiment index."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321002739_c5",
+      "claim_text": "The S-APIR index shows a strong positive correlation with established survey-based business sentiment indices (up to correlation coefficient r=0.937).",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "The index shows a strong positive correlation with a traditional survey-based one."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The analysis shows that the S-APIR index is strongly and positively correlated with established survey-based index (up to correlation coefficient r=0.937)"
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321002739_c6",
+      "claim_text": "Comparisons with various economic indices reveal that S-APIR reflects the trend of the macroeconomy as well as the economic outlook and sentiment of economic agents.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Its properties are studied in comparison with other business conditions indicators."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "revealing the properties of S-APIR that it reflects the trend of the macroeconomy as well as the economic outlook and sentiment of economic agents."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321002739_c7",
+      "claim_text": "The S-APIR index and its temporal analysis of event impacts can benefit economists and policymakers by providing timely insights into business sentiment.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "The index and its temporal analysis could benefit policymakers and economists."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "to illustrate how S-APIR could benefit economists and policymakers"
+        }
+      ]
+    }
+  ]
+}

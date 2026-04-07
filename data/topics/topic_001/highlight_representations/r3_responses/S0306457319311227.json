@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We propose a novel pipeline for the task of text classification, i.e., Pre-train Interact Fine-tune (PIF).",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "To the best of our knowledge, ours is the first attempt to model word interactions for text representation.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "We introduce a two-perspective interaction representation for text classification.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "We propose the Hybrid Language Model Pretrain-finetuning.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "We find that our proposal outperforms the state-of-the-art methods for text classification in terms of accuracy.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

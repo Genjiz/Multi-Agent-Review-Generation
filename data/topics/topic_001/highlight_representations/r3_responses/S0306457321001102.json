@@ -1,0 +1,19 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We propose a SR-NSTM for sparse and explainable text representation.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We extend SR-NSTM to supervised learning tasks with the max-margin posterior constraints.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Experimental results demonstrate the superiority of our models in perplexity, topic coherence and text classification accuracy.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

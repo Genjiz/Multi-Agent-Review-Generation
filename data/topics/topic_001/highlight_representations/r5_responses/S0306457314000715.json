@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457314000715_c1",
+      "claim_text": "We extend citation-based summarization techniques to use both cited and citing documents.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We extend citation-based summarization techniques to use both cited and citing documents."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457314000715_c2",
+      "claim_text": "Our method combines citation text with other elements of cited and citing documents, such as the full text and catchphrases.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Our method combines citation text with other elements of cited and citing documents, such as the full text and catchphrases."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457314000715_c3",
+      "claim_text": "We investigate using citations to extract information from the target document.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "We investigate using citations to extract information from the target document."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457314000715_c4",
+      "claim_text": "We apply these techniques on the domain of legal judgements, a new area for citations-based summarization.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "We apply these techniques on the domain of legal judgements, a new area for citations-based summarization."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457314000715_c5",
+      "claim_text": "On a legal summarization corpus, our methods outperform competitive baselines.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "On a legal summarization corpus, our methods outperform competitive baselines."
+        }
+      ]
+    }
+  ]
+}

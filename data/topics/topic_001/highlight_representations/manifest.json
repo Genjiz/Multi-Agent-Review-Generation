@@ -1,0 +1,15 @@
+{
+  "topic_id": "topic_001",
+  "source": "author_highlights",
+  "papers_file": "C:/Users/10564/Desktop/Multi-Agent-Review-Generation/data/topics/topic_001/papers.jsonl",
+  "schema_version": "1",
+  "tagset_version": "1",
+  "builder_model": null,
+  "builder_prompt_version": null,
+  "built_at": "2026-04-06T03:48:47.413138Z",
+  "artifacts": {
+    "r1": "r1_author_highlights.json",
+    "r3": "r3_author_highlights.json",
+    "r5": "r5_author_highlights.json"
+  }
+}

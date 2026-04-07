@@ -1,0 +1,40 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457320_c1",
+      "claim_text": "Hierarchical constraint relationships between arguments help improve the precision of argument extraction.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Hierarchical constraint relationships between arguments help improve the precision of argument extraction."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457320_c2",
+      "claim_text": "Abstractive summarization can capture the global features of the document.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Abstractive summarization can capture the global features of the document."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457320_c3",
+      "claim_text": "Dynamic branch thresholds can minimize over- or under-extraction of arguments.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Dynamic branch thresholds can minimize over- or under-extraction of arguments."
+        }
+      ]
+    }
+  ]
+}

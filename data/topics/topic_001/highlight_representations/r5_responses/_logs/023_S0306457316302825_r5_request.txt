@@ -1,0 +1,39 @@
+你正在为论文 S0306457316302825 生成 R5 claim cards。
+标题: Using genre-specific features for patent summaries
+摘要: Patent search is recall-driven, which goes hand in hand with at least a partial sacrifice of precision. As a consequence, patent analysts have to regularly view and examine a large amount of patents. This implies a very high workload. Interactive analysis aids that help to minimize this workload are thus of high demand. Still, these aids do not reduce the amount of the material to be examined, they only facilitate its examination. Its reduction can be achieved working with patent summaries instead of full patent documents. So far, high quality patent summaries are produced mainly manually and only a few research works address the problem of automatic patent summarization. Most often, these works either replicate the summarization metrics known from general discourse summarization or focus on the claims of a patent. However, it can be observed that neither of the strategies is adequate: general discourse state-of-the-art summarization techniques are of limited use due to the idiosyncrasies of the patent genre, and techniques that focus on claims only miss in their summaries important details provided in the other sections on the components of the invention introduced in the claims. We propose a patent summarization technique that takes the idiosyncrasies of the patent genre (such as the unbalanced distribution of the content across the different sections of a patent, excessive length of the sentences in the claims, abstract vocabulary, etc.) into account to obtain a comprehensive summary of the invention. In particular, we make use of lexical chains in the claims and in the description of the invention and of aligned claim–description segments at the subsentential level to assess the relevance of the individual fragments of the document for the summary. The most relevant fragments are selected and merged using full-fledged natural language generation techniques.
+作者高亮:
+- author_highlights[1]: Targeted summarization technique for patent material.
+- author_highlights[2]: Segment as intra-sentence summarization unit.
+- author_highlights[3]: Exploitation of lexical chains across the whole patent document.
+- author_highlights[4]: Full-fledged text generation techniques for summarization.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

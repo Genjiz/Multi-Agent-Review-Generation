@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Current word embedding methods have several limitations despite of their usefulness.",
+      "facet": "limitation"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "This paper proposes sentiment lexicon embedding method to mitigate the limitation.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "The proposed embedding does not require external sentiment lexicon resources.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "The proposed method can represent better sentiment word's semantic relation.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "The proposed approach improves the performance of aspect-level sentiment analysis.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

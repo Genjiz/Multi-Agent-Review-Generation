@@ -1,0 +1,52 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_S0306457315000497_c1",
+      "claim_text": "To capture the sentiment of messages in social media, several expressive forms are investigated.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "To capture the sentiment of messages, several expressive forms are investigated."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457315000497_c2",
+      "claim_text": "Expressive signals enrich the feature space of baseline and ensemble classifiers for polarity classification.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Expressive signals enrich the feature space of baseline and ensemble classifiers."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457315000497_c3",
+      "claim_text": "Adjectives are more discriminative and impactful than other expressive signals such as emoticons and expressive lengthening.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Only adjectives play a fundamental role as expressive signal."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457315000497_c4",
+      "claim_text": "Pragmatic particles and expressive lengthening could lead to the definition of erratic polarity classifiers.",
+      "claim_type": "limitation",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Pragmatic particles and expressive lengthening could lead to the de finition of erratic polarity classifiers."
+        }
+      ]
+    }
+  ]
+}

@@ -1,13 +1,14 @@
-"""Convert an Excel paper table to papers.jsonl for the review pipeline.
+"""将 Excel 论文表转换为 review pipeline 使用的 papers.jsonl。
 
-Input columns (common names):
+常见输入列：
 - url, pii, title, authors, year, journal, doi, abstract, highlights, keywords
 
-Output schema per line:
+每行输出结构：
 {
   "paper_id": str,
   "title": str,
   "abstract": str,
+  "author_highlights": [str, ...],
   "auto_highlights": [str, ...],
   "metadata": {
     "year": int | null,
@@ -158,7 +159,7 @@ def convert(xlsx_path: Path, output_path: Path, sheet_name: str | None = None) -
         year = _parse_year(year_raw)
         doi = _normalize_doi(doi_raw)
         authors = _clean_authors(authors)
-        auto_highlights = _parse_highlights(highlights_raw)
+        parsed_highlights = _parse_highlights(highlights_raw)
         reference_entry = _build_reference_entry(authors, year, title, venue, doi)
 
         base_id = _make_base_paper_id(pii, doi, title, year, authors)
@@ -170,7 +171,9 @@ def convert(xlsx_path: Path, output_path: Path, sheet_name: str | None = None) -
             "paper_id": paper_id,
             "title": title,
             "abstract": abstract,
-            "auto_highlights": auto_highlights,
+            # `author_highlights` 是当前主实验字段，保留 `auto_highlights` 兼容历史数据。
+            "author_highlights": list(parsed_highlights),
+            "auto_highlights": list(parsed_highlights),
             "metadata": {
                 "year": year,
                 "venue": venue,

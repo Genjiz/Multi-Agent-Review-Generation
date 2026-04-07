@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We investigate current problems at the identified case study by means of interviews.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We analyze 20 official documents worldwide based on content analysis technique.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Findings will show the current state of classification system in Malaysia.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Findings conclude the strength and limitations of current official documents for managing records management, specifically for classification part.",
+      "facet": "limitation"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Findings from both data will contribute to the requirements of function-based classification.",
+      "facet": "practical_value"
+    }
+  ]
+}

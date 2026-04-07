@@ -7,6 +7,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from review_pipeline.orchestrator import run_pipeline as package_run_pipeline
+from review_pipeline.validation.reference_consistency import extract_ids_from_text
 from scripts.run_pipeline import (
     _load_dotenv_if_exists,
     _normalize_comparison_matrix_payload,
@@ -15,6 +16,7 @@ from scripts.run_pipeline import (
     _parse_dotenv_lines,
     run_pipeline,
 )
+from tests.highlight_runtime_test_helper import cleanup_highlight_runtime_fixture, create_highlight_runtime_fixture
 
 
 class TestRunPipelineMock(unittest.TestCase):
@@ -52,8 +54,9 @@ class TestRunPipelineMock(unittest.TestCase):
 
     def test_mock_pipeline_generates_artifacts(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        config_path = root / "configs" / "run.yaml"
-        result = run_pipeline(config_path=config_path, use_mock=True)
+        fixture = create_highlight_runtime_fixture(root, name="test_run_pipeline_mock")
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+        result = run_pipeline(config_path=fixture.config_path, use_mock=True)
 
         run_dir = Path(result["run_dir"])
         self.assertTrue(run_dir.exists())
@@ -65,16 +68,35 @@ class TestRunPipelineMock(unittest.TestCase):
         for key, value in artifact_paths.items():
             self.assertTrue(Path(value).exists(), msg=f"{key} missing: {value}")
 
+        review_text = Path(artifact_paths["final_review"]).read_text(encoding="utf-8")
+        self.assertTrue(review_text.startswith("# "))
+        self.assertIn("## 引言\n", review_text)
+        self.assertIn("## 比较分析\n", review_text)
+        self.assertIn("## 结论\n", review_text)
+        self.assertNotIn("## Comparison\n", review_text)
+
+        review_editor_path = Path(artifact_paths["review_editor_draft"])
+        review_editor_data = json.loads(review_editor_path.read_text(encoding="utf-8"))
+        self.assertIn("edited_review_markdown", review_editor_data)
+        self.assertIn("edit_notes", review_editor_data)
+
         claim_citation_path = Path(artifact_paths["claim_citation"])
         claim_data = json.loads(claim_citation_path.read_text(encoding="utf-8"))
         self.assertIn("highlight_strategy", claim_data)
-        self.assertEqual(claim_data["highlight_strategy"]["strategy_id"], "hs_rb_paw_v1")
+        self.assertEqual(claim_data["highlight_strategy"]["strategy_id"], result["strategy_id"])
+
+        reference_registry_path = Path(artifact_paths["reference_registry"])
+        reference_registry = json.loads(reference_registry_path.read_text(encoding="utf-8"))
+        valid_ids = set(reference_registry["entries"].keys())
+        used_ids, unknown_ids = extract_ids_from_text(review_text, valid_ids)
+        self.assertFalse(unknown_ids)
+        self.assertTrue(used_ids)
 
         logs_dir = run_dir / "logs"
         request_logs = sorted(logs_dir.glob("*_request.txt"))
         response_logs = sorted(logs_dir.glob("*_response_raw.txt"))
-        self.assertEqual(len(request_logs), 5)
-        self.assertEqual(len(response_logs), 5)
+        self.assertEqual(len(request_logs), 6)
+        self.assertEqual(len(response_logs), 6)
         self.assertEqual(
             [path.name for path in request_logs],
             [
@@ -82,7 +104,8 @@ class TestRunPipelineMock(unittest.TestCase):
                 "002_comparator_request.txt",
                 "003_section_writer_request.txt",
                 "004_intro_conclusion_writer_request.txt",
-                "005_auditor_request.txt",
+                "005_review_editor_request.txt",
+                "006_auditor_request.txt",
             ],
         )
 

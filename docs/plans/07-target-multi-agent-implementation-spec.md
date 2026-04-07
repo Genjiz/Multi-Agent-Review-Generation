@@ -19,13 +19,13 @@
 
 关于 `run.yaml` 的字段语义与配置分层，默认以：
 
-`docs/plans/2026-03-15-run-yaml-v2-config-design.md`
+`docs/plans/archive/2026-03-15-run-yaml-v2-config-design.md`
 
 作为本规范的补充设计说明。
 
 关于 agent 输入输出契约如何从当前“prompt + schema + Python 并行定义”收口为统一工程表达，默认以：
 
-`docs/plans/2026-03-17-agent-contract-model-design.md`
+`docs/plans/archive/2026-03-17-agent-contract-model-design.md`
 
 作为本规范的补充设计说明。
 
@@ -188,7 +188,7 @@
 3. `LangGraph` 根据 `graph_profile + enabled_agents + revision_loops` 构建执行图
 4. `agents.order` 不再作为长期保留字段
 5. agent 输入输出结构由 `review_pipeline/agent_contracts/*.py` 定义
-6. 5 个 agent 的运行逻辑由 `review_pipeline/agents/*.py` 提供，`orchestrator.py` 只负责总控与调度
+6. 6 个 agent 的运行逻辑由 `review_pipeline/agents/*.py` 提供，`orchestrator.py` 只负责总控与调度
 7. 每个 agent 模块应支持独立运行，并将自己的产物写回 `run_dir`
 8. highlights 相关实验变量必须通过“预计算表征工件 + runtime 可见性矩阵”执行，而不是通过 prompt 分支软执行
 9. 当前开发实验矩阵固定为 `R1/R3/R5 × planner_only / section_writer_only / planner_and_section_writer / all_highlight_consumers`
@@ -275,9 +275,9 @@
 输入：全部章节草稿、比较矩阵  
 输出：`04_intro_conclusion/global_storyline_v1.json`
 
-步骤 `I2` 引言写作  
+步骤 `I2` 全文标题与引言写作  
 输入：全局叙事线、`claim_citation` 映射、`reference_registry`  
-输出：`04_intro_conclusion/intro_v1.md`
+输出：`04_intro_conclusion/review_title_v1.json`、`04_intro_conclusion/intro_v1.md`
 
 步骤 `I3` 结论与未来方向写作  
 输入：全局叙事线、章节输出、`claim_citation` 映射  
@@ -287,23 +287,35 @@
 输入：`patch_tasks_intro_conclusion_v*.json`  
 输出：`intro_v2+.md`、`conclusion_v2+.md`
 
-## 3.6 `Auditor`
+## 3.6 `Review Editor`
+
+步骤 `E1` 全文一致性修订  
+输入：结构化装配后的综述草稿、`planner_outline`、章节草稿、`claim_citation`、`reference_registry`  
+输出：`05_review_editor/review_editor_draft_v1.json`、`final/review_draft.md`
+
+步骤 `E2` 编辑修订循环  
+输入：`patch_tasks_review_editor_v*.json`  
+输出：`review_editor_draft_v2+.json`
+
+说明：`Review Editor` 只负责表达层一致性、术语统一与跨章节衔接修订，不新增核心 claim，也不改变引用归属。
+
+## 3.7 `Auditor`
 
 步骤 `A1` 结构审计  
-输入：大纲 + 章节草稿 + 引言/结论  
-输出：`05_auditor/audit_structure_v1.json`
+输入：编辑后的综述草稿 + 大纲 + 章节草稿 + 引言/结论  
+输出：`06_auditor/audit_structure_v1.json`
 
 步骤 `A2` 论断-证据审计  
-输入：草稿 + `claim_citation_v*.json`  
-输出：`05_auditor/audit_claim_evidence_v1.json`
+输入：编辑后的综述草稿 + `claim_citation_v*.json`  
+输出：`06_auditor/audit_claim_evidence_v1.json`
 
 步骤 `A3` 引用-参考文献一致性审计  
-输入：文内引用 + `reference_registry.json`  
-输出：`05_auditor/audit_reference_consistency_v1.json`
+输入：编辑后的综述草稿 + `reference_registry.json`  
+输出：`06_auditor/audit_reference_consistency_v1.json`
 
 步骤 `A4` 修订任务分发  
 输入：A1/A2/A3 报告  
-输出：面向 `planner/section/intro-conclusion` 的修订任务文件
+输出：面向 `planner/section/intro-conclusion/review-editor` 的修订任务文件
 
 ---
 
@@ -328,18 +340,21 @@
 
 ## 5. 最终装配与硬性验收门槛
 
-目标态要求：`F2` 与 `F3` 应该作为主流程的自动执行步骤，而不是主流程之外的手工补充命令。
+目标态要求：`F3` 与 `F4` 应该作为主流程的自动执行步骤，而不是主流程之外的手工补充命令。
 
-步骤 `F1` 合并章节、引言、结论  
+步骤 `F1` 合并标题、章节、引言、结论  
+输出：`final/review_structured_draft.md`
+
+步骤 `F2` 运行 `review_editor` 全文修订  
 输出：`final/review_draft.md`
 
-步骤 `F2` 运行 `claim-citation` 校验  
+步骤 `F3` 运行 `claim-citation` 校验  
 输出：`final/claim_citation_validation.json`
 
-步骤 `F3` 运行 `reference_consistency` 校验  
+步骤 `F4` 运行 `reference_consistency` 校验  
 输出：`final/reference_consistency_validation.json`
 
-步骤 `F4` 产出最终交付物  
+步骤 `F5` 产出最终交付物  
 输出：
 
 1. `final/review_final.md`
@@ -377,6 +392,7 @@ project_root/
     comparator.md
     section_writer.md
     intro_conclusion_writer.md
+    review_editor.md
     auditor.md
   schemas/
     outline.schema.json
@@ -393,6 +409,7 @@ project_root/
       comparator.py
       section_writer.py
       intro_conclusion_writer.py
+      review_editor.py
       auditor.py
       format_instructions.py
       schema_export.py
@@ -417,7 +434,8 @@ project_root/
       02_comparator/
       03_sections/
       04_intro_conclusion/
-      05_auditor/
+      05_review_editor/
+      06_auditor/
       final/
       logs/
 ```

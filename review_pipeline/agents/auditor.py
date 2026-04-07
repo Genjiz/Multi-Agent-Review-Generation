@@ -80,6 +80,8 @@ def run_auditor_agent(request: AgentRunRequest) -> AgentRunResult:
                 request.validation_thresholds.get("max_unsupported_claim_rate", 0.10)
             ),
         },
+        highlight_payload=request.highlight_payloads.get("auditor"),
+        highlight_payload_meta=request.highlight_payload_metas.get("auditor"),
     )
     auditor_payload = auditor_input.model_dump(mode="json", exclude_none=True)
     auditor_output = AuditorOutput.model_validate(request.invoke_stage("auditor", auditor_payload))

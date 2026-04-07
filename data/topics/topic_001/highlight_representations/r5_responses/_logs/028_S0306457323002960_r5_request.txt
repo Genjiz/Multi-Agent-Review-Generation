@@ -1,0 +1,38 @@
+你正在为论文 S0306457323002960 生成 R5 claim cards。
+标题: EACE: A document-level event argument extraction model with argument constraint enhancement
+摘要: There are two key challenges remaining for the document-level event argument extraction tasks: long-range dependency and same-role argument assignment. The existing methods could not effectively handle the above two challenges at the same time, resulting in argument misidentification and over- or under-extraction, reducing the precision and recall of event argument extraction. In this paper, we propose a document-level event argument extraction model with argument constraint enhancement (EACE), which constructs the argument constraint tree using the hierarchical constraints between arguments to address the above two challenges simultaneously. Specifically, EACE first constructs an argument constraint decoder and uses abstractive summarization to establish the long-range hierarchical constraint relationships between arguments and to obtain the trunk structure of the argument constraint tree, which improves argument identification precision. Secondly, EACE calculates dynamic branch thresholds to expand the branch structure of the argument constraint tree and improve the recall of argument extraction. Extensive experiments on WIKIEVENTS and RAMS have shown that EACE outperforms the baseline models by 2.2% F1 and 0.2% F1, respectively. Moreover, it exceeds the baseline model (PAIE) by up to 17.1% F1 in the same-role argument assignment setting in WIKIEVENTS.
+作者高亮:
+- author_highlights[1]: Hierarchical constraint relationships between arguments help improve the precision of argument extraction.
+- author_highlights[2]: Abstractive summarization can capture the global features of the document.
+- author_highlights[3]: Dynamic branch thresholds can minimize over- or under-extraction of arguments.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

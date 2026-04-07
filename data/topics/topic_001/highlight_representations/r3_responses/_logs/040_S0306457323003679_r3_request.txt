@@ -1,0 +1,30 @@
+你正在为论文 S0306457323003679 生成 R3 facet-tagged highlights。
+标题: Flexibly utilizing syntactic knowledge in aspect-based sentiment analysis
+摘要: Aspect-based sentiment analysis (ABSA) refers to ascertaining the propensity of sentiment expressed in a text towards a particular aspect. While previous models have utilized dependency graphs and GNNs to facilitate information exchange, they face challenges such as smoothing of aspect representation and a gap between word-based dependency graphs and subword-based BERT. Taking into account the above deficiencies, we argue for a new approach called SRE-BERT that flexibly utilizes syntax knowledge to enhance aspect representations by relying on syntax representations. First, we propose a syntax representation encoder to acquire the syntactic vector for each token. Then, we devise a syntax-guided transformer that employs syntax representation to compute multi-head attention, thereby enabling direct syntactic interaction between any two tokens. Finally, the token-level vectors derived from the syntax-guided transformer are employed to enhance the semantic representations obtained by BERT. In addition, during the aforementioned process, we introduced a Masked POS Label Prediction (MPLP) method to pre-train the syntax encoder. A wide range of studies have been undertaken on data collections covering three distinct fields, and the results indicate that our SRE-BERT outperforms the second-ranked model by 1.97%, 1.55%, and 1.20% on the Rest14, Lap14, and Twitter 3 datasets, respectively.
+作者高亮:
+- author_highlights[1]: We designed a syntax representation encoder to obtain syntax vectors.
+- author_highlights[2]: We designed a syntax-guided transformer to model fine-grained syntax relations.
+- author_highlights[3]: Experimental results show that our SRE-BERT performs exceptionally well in ABSA.
+可用 facet 标签: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 highlight_units。
+返回格式示例:
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "示例高亮",
+      "facet": "technical_key"
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 highlights 等其他顶层键名。
+3. highlight_id 必须直接使用 author_highlights[n] 字符串。
+4. facet 必须是单个字符串，且只能从给定标签集中选一个。
+5. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r3)
+{}
+
+Return ONLY one JSON object.

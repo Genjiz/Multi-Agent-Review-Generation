@@ -4,6 +4,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
+from review_pipeline.config_parser import parse_simple_yaml as package_parse_simple_yaml
 from scripts.freeze_config import parse_simple_yaml
 
 
@@ -33,11 +34,13 @@ class TestRunYamlV2Config(unittest.TestCase):
         agents = self.config.get("agents", {})
         planner = agents.get("planner", {})
         comparator = agents.get("comparator", {})
+        review_editor = agents.get("review_editor", {})
         auditor = agents.get("auditor", {})
 
         self.assertEqual(planner.get("prompt"), "prompts/planner.md")
         self.assertEqual(planner.get("output_schema"), "schemas/outline.schema.json")
         self.assertEqual(comparator.get("prompt"), "prompts/comparator.md")
+        self.assertEqual(review_editor.get("prompt"), "prompts/review_editor.md")
         self.assertEqual(auditor.get("output_schema"), "schemas/audit_report.schema.json")
 
     def test_agents_order_is_no_longer_present(self) -> None:
@@ -46,6 +49,11 @@ class TestRunYamlV2Config(unittest.TestCase):
 
     def test_package_cli_entrypoint_exists(self) -> None:
         self.assertIsNotNone(find_spec("review_pipeline.__main__"))
+
+    def test_package_config_parser_matches_existing_yaml_subset_parser(self) -> None:
+        config_text = self.config_path.read_text(encoding="utf-8")
+
+        self.assertEqual(package_parse_simple_yaml(config_text), parse_simple_yaml(config_text))
 
 
 if __name__ == "__main__":

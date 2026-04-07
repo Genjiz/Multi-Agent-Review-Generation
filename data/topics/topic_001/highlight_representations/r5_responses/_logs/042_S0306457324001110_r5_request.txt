@@ -1,0 +1,39 @@
+你正在为论文 S0306457324001110 生成 R5 claim cards。
+标题: Dual-process theory-driven transparent approach for seniors to accept health misinformation detection results
+摘要: Given seniors’ concerns about the reliability of black-box models in health misinformation detection (HMID), there is a pressing need for explainable HMID methods that provide transparency and instill trust. Explainable artificial intelligence (AI) aims to foster understanding and trust in AI models by implementing transparency that embodies explainability and interpretability. However, most existing explainable HMID methods solely provide post-hoc explanations and neglect the interpretation of the models’ internal logic, which prevents seniors from satisfactorily accepting the HMID results. Therefore, this study proposes a transparent Knowledge Graph-aware Two-Stage approach (KG2S) driven by the dual-process theory. KG2S combines explainability and interpretability by utilizing knowledge graphs (KGs) in two stages: Knowledge Breadth Retrieval (KBR) and Knowledge Depth Reasoning (KDR). These stages correspond with the heuristic and analytic processes of the dual-process theory, which encompasses human information processing. In the KBR stage, we leverage rich facts in KGs to replicate heuristic distillation behaviors of humans through a novel similarity-diversity twofold filter. In the KDR stage, we employ a hierarchical attention network to emulate humans’ coarse-to-fine knowledge analyses during decision-making. Extensive experiments were conducted on two real-world datasets, along with user testing, to assess the effectiveness of the proposed model. Results demonstrated that the proposed model not only outperformed competing methods in terms of HMID accuracy but also provided persuasive detection processes and reasons. Moreover, the model showed high adaptability to new topics in HMID. Our research offers valuable insights into integrating humanistic into AI algorithms and promoting the trustworthiness of AI systems.
+作者高亮:
+- author_highlights[1]: A human-centered transparent artificial intelligence model towards promoting seniors to accept health misinformation detection results.
+- author_highlights[2]: A knowledge graph-aware two-stage framework driven by dual-process theory.
+- author_highlights[3]: A knowledge breath retrieval stage to efficiently distill essential knowledge pieces from knowledge graphs driven by human heuristic process.
+- author_highlights[4]: A knowledge depth reasoning stage with a hierarchical attention network to emulate coarse-to-fine human analytic process.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

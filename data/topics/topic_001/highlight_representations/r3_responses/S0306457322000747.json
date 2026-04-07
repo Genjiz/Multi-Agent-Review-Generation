@@ -1,0 +1,19 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "The interactive aspect words and contexts are employed for the sentence encoder and conduct parameters sharing.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "The syntactic sentence relations, prior sentiment dictionary and some part-of-speech tagging information, are fused in the heterogeneous graph.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Experimental results show that our approach can outperform most state-of-the-art aspect sentiment classification methods.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

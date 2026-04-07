@@ -1,0 +1,32 @@
+你正在为论文 S0306457315000515 生成 R3 facet-tagged highlights。
+标题: MEANS: A medical question-answering system combining NLP techniques and semantic Web technologies
+摘要: The Question Answering (QA) task aims to provide precise and quick answers to user questions from a collection of documents or a database. This kind of IR system is sorely needed with the dramatic growth of digital information. In this paper, we address the problem of QA in the medical domain where several specific conditions are met. We propose a semantic approach to QA based on (i) Natural Language Processing techniques, which allow a deep analysis of medical questions and documents and (ii) semantic Web technologies at both representation and interrogation levels. We present our Semantic Question-Answering System, called MEANS and our proposed method for “Answer Search” based on semantic search and query relaxation. We evaluate the overall system performance on real questions and answers extracted from MEDLINE articles. Our experiments show promising results and suggest that a query-relaxation strategy can further improve the overall performance.
+作者高亮:
+- author_highlights[1]: We propose a semantic question answering system (MEANS) for the medical domain.
+- author_highlights[2]: We introduce a novel query relaxation approach for question answering.
+- author_highlights[3]: MEANS integrates NLP methods allowing a deep analysis of questions and documents.
+- author_highlights[4]: MEANS uses semantic Web technologies and standards for data sharing and integration.
+- author_highlights[5]: Our experiments show promising results in terms of MRR and precision.
+可用 facet 标签: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 highlight_units。
+返回格式示例:
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "示例高亮",
+      "facet": "technical_key"
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 highlights 等其他顶层键名。
+3. highlight_id 必须直接使用 author_highlights[n] 字符串。
+4. facet 必须是单个字符串，且只能从给定标签集中选一个。
+5. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r3)
+{}
+
+Return ONLY one JSON object.

@@ -1,204 +1,155 @@
 # Highlight-Aware Multi-Agent Auto Review
 
-本项目用于在固定论文集场景下，基于 `title / abstract / highlights / metadata / reference_entry` 生成带文内引用的自动综述，并对 `claim_citation` 与引用一致性进行结构化校验。
+本项目面向固定论文集场景，生成带文内引用的自动综述，并对 `claim_citation` 与引用一致性进行结构化校验。当前系统重点是：
 
-## 1. 当前已实现能力
-- `xlsx -> papers.jsonl` 数据预处理
-- `papers.jsonl -> reference_registry.json` 引用注册表构建
-- 5-agent 串行主流程：`planner -> comparator -> section_writer -> intro_conclusion_writer -> auditor`
-- `review_pipeline/` 包层化主流程与运行时模块
-- `section_writer` 当前按章节多次调用，并在运行时聚合为最终 `section_drafts` 与 `claim_citation`
-- `section_writer` 当前会对 `future` / `conclusion` 章节执行一次可选的局部 grounding 修复，优先补齐 `evidence_spans` 或删除无法落证据的 supported claim
-- `section_writer` 与 `intro_conclusion_writer` 当前默认生成中文学术正文；引用标签、`paper_id`、论文标题与必要英文术语可保留原文
-- 5 个 agent 的主调用链已接入 `review_pipeline/agent_contracts/*.py`，由 Python 合同模型提供结构真值与运行时格式说明
-- `auditor` 当前输出中的 `errors` / `warnings` 已升级为结构化 issue 对象，支持 `type / description / location / context`
-- `schemas/*.schema.json` 已与合同模型导出结果同步，兼容校验链继续从这些快照文件读取
-- `docs/architecture/agent-io-contracts.md` 已改为从合同模型自动导出的字段说明文档
-- 运行时 schema 校验
-- 全链路 `highlight_strategy` 透传与一致性检查
-- LLM JSON-only 输出门控、mock 运行与流式响应聚合
+1. 固定 `topic` 下的论文集输入，而不是联网检索。
+2. `highlight_strategy` 驱动的高亮实验变量。
+3. 可落盘、可回放、可校验的中间产物。
 
-## 2. 当前目录结构
-```text
-configs/run.yaml
-data/topics/<topic_id>/
-docs/architecture/current-system-architecture.md
-docs/architecture/agent-io-contracts.md
-docs/plans/07-target-multi-agent-implementation-spec.md
-docs/plans/2026-03-17-agent-contract-model-design.md
-docs/plans/2026-03-17-agent-contract-model-implementation-plan.md
-docs/plans/2026-03-15-run-yaml-v2-config-design.md
-docs/plans/2026-03-22-agent-runtime-modularization-design.md
-docs/plans/2026-03-22-agent-runtime-modularization-implementation-plan.md
-review_pipeline/
-  __main__.py
-  agent_contracts/
-    common.py
-    planner.py
-    comparator.py
-    section_writer.py
-    intro_conclusion_writer.py
-    auditor.py
-    format_instructions.py
-    schema_export.py
-    doc_export.py
-  artifacts.py
-  config.py
-  contracts.py
-  orchestrator.py
-  runtime_env.py
-  data/reference_registry.py
-  llm/adapter.py
-  validation/schema_runtime.py
-  validation/claim_citation.py
-  validation/reference_consistency.py
-prompts/*.md
-schemas/*.schema.json
-scripts/run_pipeline.py
-scripts/build_reference_registry.py
-scripts/llm_adapter.py
-scripts/schema_runtime_validator.py
-scripts/validate_claim_citation.py
-scripts/validate_reference_consistency.py
-scripts/freeze_config.py
-scripts/convert_xlsx_to_papers_jsonl.py
-tests/test_run_pipeline_mock.py
-tests/test_pipeline_*.py
-```
+## 当前定位
 
-## 3. 文档导航
-- `docs/plans/03-final-research-direction-decision.md`：研究方向与边界
-- `docs/plans/04-formal-research-design.md`：RQ / 假设 / 实验设计 / 评测协议
-- `docs/plans/2026-03-15-run-yaml-v2-config-design.md`：`run.yaml v2` 配置设计说明
-- `docs/plans/2026-03-17-agent-contract-model-design.md`：agent 输入输出契约收口到 Python 合同模型的设计说明
-- `docs/plans/2026-03-17-agent-contract-model-implementation-plan.md`：agent 合同模型实施计划
-- `docs/plans/2026-03-22-agent-runtime-modularization-design.md`：5 个 agent 拆成独立运行模块并复用中间产物的设计说明
-- `docs/plans/2026-03-22-agent-runtime-modularization-implementation-plan.md`：agent 运行模块化重构实施计划
-- `docs/architecture/current-system-architecture.md`：当前实现态架构、数据流、模块职责、限制与维护规则
-- `docs/architecture/agent-io-contracts.md`：从合同模型自动导出的 5 个 agent 输入输出字段说明
-- `docs/plans/07-target-multi-agent-implementation-spec.md`：目标态多智能体实现规范
+当前仓库已经具备以下稳定能力：
 
-## 4. 环境要求
-- Python 统一使用 `mac_auto_review`
-- 真实模型调用时，API Key 可放在系统环境变量或项目根目录 `.env`
+1. `xlsx -> papers.jsonl` 数据预处理。
+2. `papers.jsonl -> reference_registry.json` 引用注册表构建。
+3. `R1/R3/R5` 高亮表征工件构建与 runtime 注入；其中 `section_writer` / `intro_conclusion_writer` 已支持按论文子集裁剪注入。
+4. 6-agent 串行主流程：`planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`。
+5. `intro_conclusion_writer` 负责 `review_title + 引言 + 结论`，runtime 负责结构化组装最终综述，`review_editor` 负责全文一致性修订。
+6. `claim_citation`、引用一致性与 schema 校验。
+
+当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
+
+## 快速开始
+
+### 环境
+
+所有 Python 命令统一使用 `mac_auto_review` 环境：
 
 ```powershell
 conda run -n mac_auto_review python --version
 ```
 
-## 5. 依赖安装顺序
+依赖安装顺序：
+
 1. `conda` 默认频道
 2. `conda-forge`
 3. `pip`
 4. 如果 `pip` 仍失败，停止替代安装并改为手动安装
 
-## 6. 运行
-### 6.1 mock 主流程
-```powershell
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --mock
-```
+### 主流程运行
 
-mock 产物会写入 `runs/_mock/<run_id>__mock/`。
+推荐正式入口：
 
-### 6.2 真实模型主流程
 ```powershell
 conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml
 ```
 
-兼容性 wrapper `scripts/run_pipeline.py` 目前仍可用，但不再作为首选入口。
-
-每次 agent 调用都会自动把完整 request 与原始 response 落盘到对应 `run_dir` 下的 `logs/` 目录，文件名形如 `001_planner_request.txt` 与 `001_planner_response_raw.txt`，便于调试 prompt 和排查输出格式问题。
-
-### 6.3 单独运行某个 agent
-
-如果要按阶段单独调试真实模型链路，建议先运行 `planner`，随后所有下游 agent 复用同一个 `--run-dir`：
+mock 冒烟：
 
 ```powershell
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agents.planner --run-config configs/run.yaml --run-dir runs/dev_topic001_agents
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agents.comparator --run-config configs/run.yaml --run-dir runs/dev_topic001_agents
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agents.section_writer --run-config configs/run.yaml --run-dir runs/dev_topic001_agents
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agents.intro_conclusion_writer --run-config configs/run.yaml --run-dir runs/dev_topic001_agents
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agents.auditor --run-config configs/run.yaml --run-dir runs/dev_topic001_agents
+conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --mock
 ```
 
-若要离线冒烟，把每条命令都加上 `--mock`。
+兼容性入口 `scripts/run_pipeline.py` 仍可用，但不再作为首选入口。
 
-### 6.4 测试
+### 运行前置
+
+运行前需要准备：
+
+1. `data/topics/<topic_id>/papers.jsonl`
+2. `data/topics/<topic_id>/highlight_representations/manifest.json`
+3. 与 `experiment.highlight_strategy.representation` 对应的高亮工件文件
+
+当前 runtime 不会回退为空 highlights 映射；工件缺失时会直接报错。
+
+### 常用辅助命令
+
+从 Excel 生成 `papers.jsonl`：
+
+```powershell
+conda run -n mac_auto_review python scripts/convert_xlsx_to_papers_jsonl.py --input-xlsx 论文详细数据_筛选后_50篇.xlsx --output-jsonl data/topics/topic_001/papers.jsonl
+```
+
+构建默认 `R1` 高亮工件：
+
+```powershell
+conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations
+```
+
+逐篇批量生成 `R3` 离线响应目录：
+
+```powershell
+conda run -n mac_auto_review python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r3 --output-dir data/topics/topic_001/highlight_representations/r3_responses
+```
+
+逐篇批量生成 `R5` 离线响应目录：
+
+```powershell
+conda run -n mac_auto_review python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r5 --output-dir data/topics/topic_001/highlight_representations/r5_responses
+```
+
+`scripts/generate_highlight_responses.py` 会按论文逐篇调用模型；若模型输出不满足约定 JSON 合同，会对该论文重试，不做离线兼容修补。已生成的 `<paper_id>.json` 默认会被跳过，便于断点续跑。
+
+批量构建 `R1/R3/R5` 高亮工件：
+
+```powershell
+conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations --representations r1 r3 r5 --r3-response-dir data/topics/topic_001/highlight_representations/r3_responses --r5-response-dir data/topics/topic_001/highlight_representations/r5_responses
+```
+
+运行测试：
+
 ```powershell
 conda run -n mac_auto_review python -m unittest discover -s tests -p "test_*.py"
 ```
 
-如需从合同模型重新导出仓库内的 schema 快照：
+导出 schema 快照：
+
 ```powershell
 conda run -n mac_auto_review python -m review_pipeline.agent_contracts.schema_export --output-dir schemas
 ```
 
-如需从合同模型重新导出 `agent-io-contracts.md`：
+导出 agent I/O 文档：
+
 ```powershell
 conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agent_contracts.doc_export --output docs/architecture/agent-io-contracts.md
 ```
 
-## 7. 当前结构说明
-- `review_pipeline/orchestrator.py` 是当前主流程编排核心。
-- `review_pipeline/__main__.py` 是当前正式 CLI 入口。
-- `review_pipeline/config.py` 负责加载和规范化 `run.yaml v2`。
-- `review_pipeline/agent_contracts/*.py` 当前已经承载 5 个 agent 主调用链的输入输出合同模型，并通过 `format_instructions.py` 在运行时生成字段说明。
-- `review_pipeline/agent_contracts/schema_export.py` 负责从合同模型导出并刷新 `schemas/*.schema.json` 快照。
-- `review_pipeline/agent_contracts/doc_export.py` 负责从合同模型导出并刷新 `docs/architecture/agent-io-contracts.md`。
-- `review_pipeline/llm/adapter.py`、`review_pipeline/validation/*`、`review_pipeline/data/reference_registry.py` 已在 phase-2 收口为可复用包模块。
-- `scripts/run_pipeline.py`、`scripts/llm_adapter.py`、`scripts/schema_runtime_validator.py`、`scripts/build_reference_registry.py`、`scripts/validate_claim_citation.py`、`scripts/validate_reference_consistency.py` 现在主要承担兼容性 wrapper。
-- `scripts/freeze_config.py` 和 `scripts/convert_xlsx_to_papers_jsonl.py` 仍保留主要实现逻辑，尚未迁入包层。
+## 文档导航
 
-## 8. `configs/run.yaml` 中常用字段
-- `runtime.orchestrator.backend`：当前为 `langgraph`
-- `runtime.orchestrator.graph_profile`
-- `execution.mode`
-- `execution.seeds`
-- `graph.enabled_agents`
-- `graph.revision_loops.*`
-- `agents.<agent>.prompt`
-- `agents.<agent>.output_schema`
-- `runtime.llm.adapter`：例如 `langchain_openai.ChatOpenAI`
-- `runtime.llm.model`
-- `runtime.llm.base_url`
-- `runtime.llm.api_key_env`
-- `runtime.llm.extra_body`
-- `runtime.llm.stream`
-- `runtime.llm.stream_print`
-- `experiment.highlight_strategy.*`
+- [current-system-architecture.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/architecture/current-system-architecture.md)：当前实现态的单一解释入口。
+- [agent-io-contracts.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/architecture/agent-io-contracts.md)：从合同模型自动导出的 agent 输入输出字段说明。
+- [03-final-research-direction-decision.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/03-final-research-direction-decision.md)：研究方向与边界。
+- [04-formal-research-design.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/04-formal-research-design.md)：正式研究设计。
+- [07-target-multi-agent-implementation-spec.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/07-target-multi-agent-implementation-spec.md)：目标态实现规范。
+- [08-尚未明确事项记录.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/08-%E5%B0%9A%E6%9C%AA%E6%98%8E%E7%A1%AE%E4%BA%8B%E9%A1%B9%E8%AE%B0%E5%BD%95.md)：当前仍未拍板的开放决策清单。
+- [archive/README.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/README.md)：已完成 dated 计划的归档入口。
 
-示例：
+## 仓库结构
 
-```yaml
-runtime:
-  orchestrator:
-    backend: langgraph
-    graph_profile: focused_review_v1
-  llm:
-    adapter: langchain_openai.ChatOpenAI
-    provider: openai_compatible
-    model: your-model
-    base_url: https://your-compatible-endpoint/v1
-    api_key_env: DASHSCOPE_API_KEY
-    stream: true
-    stream_print: true
-    extra_body:
-      enable_thinking: true
-execution:
-  mode: single_run
-  seeds: [42, 43, 44]
-graph:
-  enabled_agents:
-    - planner
-    - comparator
-agents:
-  planner:
-    prompt: prompts/planner.md
-    output_schema: schemas/outline.schema.json
+```text
+configs/
+data/topics/<topic_id>/
+docs/
+  architecture/
+  plans/
+    archive/
+prompts/
+review_pipeline/
+schemas/
+scripts/
+tests/
 ```
 
-`.env` 示例：
+当前职责分工：
 
-```dotenv
-DASHSCOPE_API_KEY=your_dashscope_api_key_here
-```
+1. `review_pipeline/` 是主流程与共享运行时的真实实现中心。
+2. `scripts/` 主要承担 CLI 入口、兼容层和少量未迁移脚本。
+3. `docs/architecture/` 记录当前真实实现。
+4. `docs/plans/` 记录目标规范、研究设计和未决事项。
+
+## 当前已知限制
+
+1. 主流程仍是普通 Python 串行编排，不是 `LangGraph` 图编排。
+2. `freeze_config` 仍是独立工具，尚未完全并入正式 phase-0。
+3. 独立验证脚本尚未自动并入主流程闭环。
+4. 截至 2026-04-06，已落地 `section_writer` / `intro_conclusion_writer` 的 scoped highlight 上下文裁剪；真实 live run 的剩余上下文上限仍需继续验证。

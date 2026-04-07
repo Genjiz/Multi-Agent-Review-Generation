@@ -1,0 +1,39 @@
+你正在为论文 S0306457322002655 生成 R5 claim cards。
+标题: Improving topic disentanglement via contrastive learning
+摘要: With the emergence and development of deep generative models, such as the variational auto-encoders (VAEs), the research on topic modeling successfully extends to a new area: neural topic modeling, which aims to learn disentangled topics to understand the data better. However, the original VAE framework had been shown to be limited in disentanglement performance, bringing their inherent defects to a neural topic model (NTM). In this paper, we put forward that the optimization objectives of contrastive learning are consistent with two important goals (alignment and uniformity) of well-disentangled topic learning. Also, the optimization objectives of contrastive learning are consistent with two key evaluation measures for topic models, topic coherence and topic diversity. So, we come to the important conclusion that alignment and uniformity of disentangled topic learning can be quantified with topic coherence and topic diversity. Accordingly, we are inspired to propose the Contrastive Disentangled Neural Topic Model (CNTM). By representing both words and topics as low-dimensional vectors in the same embedding space, we apply contrastive learning to neural topic modeling to produce factorized and disentangled topics in an interpretable manner. We compare our proposed CNTM with strong baseline models on widely-used metrics. Our model achieves the best topic coherence scores under the most general evaluation setting (100% proportion topic selected) with 25.0%, 10.9%, 24.6%, and 51.3% improvements above the second-best models’ scores reported on four datasets of 20 Newsgroups, Web Snippets, Tag My News, and Reuters, respectively. Our method also gets the second-best topic diversity scores on the dataset of 20Newsgroups and Web Snippets. Our experimental results show that CNTM can effectively leverage the disentanglement ability from contrastive learning to solve the inherent defect of neural topic modeling and obtain better topic quality.
+作者高亮:
+- author_highlights[1]: We propose the contrastive disentangled neural topic model based on topic embedding.
+- author_highlights[2]: We use an explainable way to introduce contrastive learning to neural topic modeling.
+- author_highlights[3]: We interpret the contrastive learning objective with MI maximization theory.
+- author_highlights[4]: Experimental results demonstrate our proposed model’s disentanglement effectiveness.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

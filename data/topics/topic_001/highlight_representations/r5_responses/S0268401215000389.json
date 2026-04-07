@@ -1,0 +1,88 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0268401215000389_c1",
+      "claim_text": "This study investigates the requirements for developing functional records classification in Malaysia.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "This study investigates the requirements for developing functional records classification in Malaysia."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0268401215000389_c2",
+      "claim_text": "Function-based classification is an approach to classify records based on respect des fonds and provenance.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Function-based classification is an approach to classify records based on respect des fonds and provenance."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0268401215000389_c3",
+      "claim_text": "The study investigates current problems at the identified case study by means of interviews.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We investigate current problems at the identified case study by means of interviews."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0268401215000389_c4",
+      "claim_text": "The study analyzes 20 official documents worldwide based on content analysis technique.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "We analyze 20 official documents worldwide based on content analysis technique."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0268401215000389_c5",
+      "claim_text": "The findings show the current state of classification system in Malaysia.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Findings will show the current state of classification system in Malaysia."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0268401215000389_c6",
+      "claim_text": "The findings conclude the strengths and limitations of current official documents for managing records management, specifically for classification part.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Findings conclude the strength and limitations of current official documents for managing records management, specifically for classification part."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0268401215000389_c7",
+      "claim_text": "Findings from both data contribute to the requirements of function-based classification.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "Findings from both data will contribute to the requirements of function-based classification."
+        }
+      ]
+    }
+  ]
+}

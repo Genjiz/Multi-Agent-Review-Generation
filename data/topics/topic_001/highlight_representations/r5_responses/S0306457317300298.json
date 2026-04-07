@@ -1,0 +1,52 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457317300298_c1",
+      "claim_text": "The study explores the impact of vocabulary reduction on topic modeling across three datasets.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "The impact of vocabulary reduction on topic modeling is explored for three data sets."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300298_c2",
+      "claim_text": "Results are compared using four document- and topic-centered measures to evaluate the effects of vocabulary reduction.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Results are compared using four document and topic-centered measures."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300298_c3",
+      "claim_text": "Removal of singly occurring terms has minimal influence on topic modeling outcomes.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Removal of singly occurring terms has minimal influence on topics."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457317300298_c4",
+      "claim_text": "Removal of frequently occurring terms greatly influences topic outcomes for three of the measures.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Removal of frequently occurring terms greatly influences topic outcomes for three measures."
+        }
+      ]
+    }
+  ]
+}

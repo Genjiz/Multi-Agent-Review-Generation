@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Evaluation measures have been used arbitrarily in multilabel classification experiments, without an objective analysis of correlation or bias.",
+      "facet": "limitation"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "A comprehensive and detailed analysis of the correlation that exists between multilabel measures is presented.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Hamming Loss is a highly recommended measure, as it is not correlated with others and it is the most employed measure in the literature.",
+      "facet": "practical_value"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "At least 12 out of 16 multilabel measures adopted in the literature are highly correlated with each other.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

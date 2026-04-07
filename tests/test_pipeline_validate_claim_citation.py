@@ -7,11 +7,11 @@ from scripts.validate_claim_citation import _build_expected_strategy, _compare_s
 
 
 class _Args:
-    strategy_id = "hs_rb_paw_v1"
-    highlight_representation = "raw_bullets"
-    highlight_source = "auto_highlights"
-    highlight_injection_mode = "planner_and_writer"
-    highlight_planner_view = "abstract_plus_highlights"
+    strategy_id = "hs_r1_psw_v1"
+    highlight_representation = "r1"
+    highlight_source = "author_highlights"
+    highlight_injection_mode = "planner_and_section_writer"
+    highlight_planner_view = None
     highlight_notes = ""
 
 
@@ -31,7 +31,7 @@ class TestPipelineValidateClaimCitation(unittest.TestCase):
         expected = build_expected_strategy(_Args())
         self.assertEqual(compare_strategy(expected, expected), [])
         mismatches = compare_strategy({"strategy_id": "other"}, expected)
-        self.assertEqual(len(mismatches), 5)
+        self.assertEqual(len(mismatches), 4)
 
 
 if __name__ == "__main__":

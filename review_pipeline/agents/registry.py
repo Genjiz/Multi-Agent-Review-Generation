@@ -42,6 +42,12 @@ def get_agent_registry() -> dict[str, AgentRegistration]:
             run_function_name="run_intro_conclusion_writer_agent",
             artifact_keys=("intro_conclusion_draft", "final_review"),
         ),
+        "review_editor": AgentRegistration(
+            agent_name="review_editor",
+            module_path="review_pipeline.agents.review_editor",
+            run_function_name="run_review_editor_agent",
+            artifact_keys=("review_editor_draft", "final_review"),
+        ),
         "auditor": AgentRegistration(
             agent_name="auditor",
             module_path="review_pipeline.agents.auditor",

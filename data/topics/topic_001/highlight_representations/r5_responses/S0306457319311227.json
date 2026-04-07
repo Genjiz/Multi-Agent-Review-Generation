@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "c1",
+      "claim_text": "A novel pipeline named Pre-train, Interact, Fine-tune (PIF) is proposed for text classification.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We propose a novel pipeline for the task of text classification, i.e., Pre-train Interact Fine-tune (PIF)."
+        }
+      ]
+    },
+    {
+      "claim_id": "c2",
+      "claim_text": "This work is the first attempt to model word interactions for text representation.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "To the best of our knowledge, ours is the first attempt to model word interactions for text representation."
+        }
+      ]
+    },
+    {
+      "claim_id": "c3",
+      "claim_text": "A two-perspective interaction representation is introduced for text classification, combining local and global interactions.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "We introduce a two-perspective interaction representation for text classification."
+        }
+      ]
+    },
+    {
+      "claim_id": "c4",
+      "claim_text": "Hybrid Language Model Pretrain-finetuning is proposed, integrating feature-based and fine-tuning-based methods.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "We propose the Hybrid Language Model Pretrain-finetuning."
+        }
+      ]
+    },
+    {
+      "claim_id": "c5",
+      "claim_text": "The proposed method outperforms state-of-the-art methods for text classification, with improvements in error rate ranging from 2.03% to 3.15%.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "We find that our proposal outperforms the state-of-the-art methods for text classification in terms of accuracy."
+        }
+      ]
+    }
+  ]
+}

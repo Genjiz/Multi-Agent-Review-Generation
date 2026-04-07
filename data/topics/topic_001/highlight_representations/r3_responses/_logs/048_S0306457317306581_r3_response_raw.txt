@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "The model is designed to learn a convolutional N-gram BiLSTM word embedding.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Words are encoded by semantic and contextual information in short-long periods.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "The approach is robust across domains as well as languages.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "The approach does not rely on linguistic resources.",
+      "facet": "practical_value"
+    }
+  ]
+}

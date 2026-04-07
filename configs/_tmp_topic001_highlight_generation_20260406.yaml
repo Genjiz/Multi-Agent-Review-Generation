@@ -1,0 +1,118 @@
+version: 2
+
+project:
+  name: highlight_aware_multi_agent_review
+  run_id: dev_topic001
+
+runtime:
+  orchestrator:
+    backend: langgraph
+    graph_profile: focused_review_v1
+    checkpointing:
+      enabled: false
+      backend: memory
+  llm:
+    adapter: langchain_openai.ChatOpenAI
+    provider: openai_compatible
+    model: deepseek-reasoner
+    base_url: https://api.deepseek.com
+    api_key_env: DEEPSEEK_API_KEY
+    stream: false
+    stream_print: false
+    extra_body:
+      enable_thinking: true
+
+execution:
+  mode: single_run
+  seeds: [42, 43, 44]
+  resume: false
+
+input:
+  topic_id: topic_001
+  papers_file: data/topics/topic_001/papers.jsonl
+  use_highlights: true
+  highlight_field: author_highlights
+
+experiment:
+  highlight_strategy:
+    strategy_id: hs_r1_psw_v1
+    representation: r1
+    source: author_highlights
+    injection_mode: planner_and_section_writer
+    notes: r1 + planner_and_section_writer is the current default integration setting.
+
+graph:
+  enabled_agents:
+    - planner
+    - comparator
+    - section_writer
+    - intro_conclusion_writer
+    - auditor
+  revision_loops:
+    planner:
+      enabled: true
+      max_rounds: 2
+      triggers:
+        - coverage_gap
+        - section_conflict
+        - citation_slot_missing
+    section_writer:
+      enabled: true
+      max_rounds_per_section: 2
+      triggers:
+        - off_topic
+        - unsupported_claim
+        - missing_citation
+        - wrong_citation
+    intro_conclusion_writer:
+      enabled: true
+      max_rounds: 2
+      triggers:
+        - intro_body_inconsistency
+        - conclusion_body_inconsistency
+        - unsupported_global_claim
+
+agents:
+  planner:
+    prompt: prompts/planner.md
+    output_schema: schemas/outline.schema.json
+  comparator:
+    prompt: prompts/comparator.md
+    output_schema: schemas/comparison_matrix.schema.json
+  section_writer:
+    prompt: prompts/section_writer.md
+    output_schema: schemas/claim_citation.schema.json
+  intro_conclusion_writer:
+    prompt: prompts/intro_conclusion_writer.md
+  auditor:
+    prompt: prompts/auditor.md
+    output_schema: schemas/audit_report.schema.json
+
+validation:
+  enabled: true
+  run_claim_citation_validator: true
+  run_reference_consistency_validator: true
+  thresholds:
+    min_claim_level_citation_coverage: 0.90
+    max_unsupported_claim_rate: 0.10
+
+paths:
+  run_root: runs
+  scripts:
+    build_reference_registry: scripts/build_reference_registry.py
+    freeze_config: scripts/freeze_config.py
+    validate_claim_citation: scripts/validate_claim_citation.py
+    validate_reference_consistency: scripts/validate_reference_consistency.py
+
+outputs:
+  layout: staged_v1
+  keep_intermediate: true
+  final_review_file: final/review_final.md
+  claim_citation_file: final/claim_citation_final.json
+  reference_registry_file: final/reference_registry_final.json
+  audit_summary_file: final/audit_summary.json
+  planner_outline_file: intermediate/planner_outline.json
+  comparison_matrix_file: intermediate/comparison_matrix.json
+  section_draft_file: intermediate/section_draft.json
+  intro_conclusion_draft_file: intermediate/intro_conclusion_draft.json
+  auditor_report_file: intermediate/auditor_report.json

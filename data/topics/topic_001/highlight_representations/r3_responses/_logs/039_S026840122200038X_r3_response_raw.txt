@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Competitor identification requires advanced search strategies such as expert-based search queries.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "The use of data mining applications in competitor identification requires regular updates of document collections.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Competitor identification requires the integration of different data source types to unfold the potential of data mining.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "A challenge is to identify competitors in business ecosystems consisting of business partners, customers and collaborators.",
+      "facet": "limitation"
+    }
+  ]
+}

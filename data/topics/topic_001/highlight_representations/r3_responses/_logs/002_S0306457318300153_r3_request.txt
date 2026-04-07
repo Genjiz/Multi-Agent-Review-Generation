@@ -1,0 +1,32 @@
+你正在为论文 S0306457318300153 生成 R3 facet-tagged highlights。
+标题: Unsupervised Latent Dirichlet Allocation for supervised question classification
+摘要: Question answering systems assist users in satisfying their information needs more precisely by providing focused responses to their questions. Among the various systems developed for such a purpose, community-based question answering has recently received researchers’ attention due to the large amount of user-generated questions and answers in social question-and-answer platforms. Reusing such data sources requires an accurate information retrieval component enhanced by a question classifier. The question classification gives the system the possibility to have information about question categories to focus on questions and answers from relevant categories to the input question. In this paper, we propose a new method based on unsupervised Latent Dirichlet Allocation for classifying questions in community-based question answering. Our method first uses unsupervised topic modeling to extract topics from a large amount of unlabeled data. The learned topics are then used in the training phase to find their association with the available category labels in the training data. The category mixture of topics is finally used to predict the label of unseen data.
+作者高亮:
+- author_highlights[1]: We introduce a new classification algorithm based on LDA topic models.
+- author_highlights[2]: The model benefits from a topic-categories mixture model in addition to the original LDA.
+- author_highlights[3]: The proposed model can be used for classifying text to categories/domains.
+- author_highlights[4]: A set of 2800 Persian questions and a set of 1000 German questions from CQA websites have been annotated for our experiments.
+- author_highlights[5]: Our model was compared to the state-of-the-art classification algorithms.
+可用 facet 标签: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 highlight_units。
+返回格式示例:
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "示例高亮",
+      "facet": "technical_key"
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 highlights 等其他顶层键名。
+3. highlight_id 必须直接使用 author_highlights[n] 字符串。
+4. facet 必须是单个字符串，且只能从给定标签集中选一个。
+5. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r3)
+{}
+
+Return ONLY one JSON object.

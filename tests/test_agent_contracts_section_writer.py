@@ -20,9 +20,9 @@ class TestSectionWriterContracts(TestCase):
             topic_id="topic_001",
             highlight_strategy={
                 "strategy_id": "hs",
-                "representation": "raw_bullets",
-                "source": "auto_highlights",
-                "injection_mode": "planner_and_writer",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
             },
             section_drafts=[
                 {
@@ -37,9 +37,9 @@ class TestSectionWriterContracts(TestCase):
                 "topic_id": "topic_001",
                 "highlight_strategy": {
                     "strategy_id": "hs",
-                    "representation": "raw_bullets",
-                    "source": "auto_highlights",
-                    "injection_mode": "planner_and_writer",
+                    "representation": "r1",
+                    "source": "author_highlights",
+                    "injection_mode": "planner_and_section_writer",
                 },
                 "claims": [
                     {
@@ -64,9 +64,9 @@ class TestSectionWriterContracts(TestCase):
             topic_id="topic_001",
             highlight_strategy={
                 "strategy_id": "hs",
-                "representation": "raw_bullets",
-                "source": "auto_highlights",
-                "injection_mode": "planner_and_writer",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
             },
             planner_outline={
                 "version": 1,
@@ -74,9 +74,9 @@ class TestSectionWriterContracts(TestCase):
                 "generated_at_utc": "2026-01-01T00:00:00Z",
                 "highlight_strategy": {
                     "strategy_id": "hs",
-                    "representation": "raw_bullets",
-                    "source": "auto_highlights",
-                    "injection_mode": "planner_and_writer",
+                    "representation": "r1",
+                    "source": "author_highlights",
+                    "injection_mode": "planner_and_section_writer",
                 },
                 "sections": [
                     {
@@ -99,9 +99,9 @@ class TestSectionWriterContracts(TestCase):
                 "generated_at_utc": "2026-01-01T00:00:00Z",
                 "highlight_strategy": {
                     "strategy_id": "hs",
-                    "representation": "raw_bullets",
-                    "source": "auto_highlights",
-                    "injection_mode": "planner_and_writer",
+                    "representation": "r1",
+                    "source": "author_highlights",
+                    "injection_mode": "planner_and_section_writer",
                 },
                 "dimensions": ["future_direction"],
                 "items": [],
@@ -130,7 +130,6 @@ class TestSectionWriterContracts(TestCase):
                     "paper_id": "paper_001",
                     "title": "Paper 001",
                     "abstract": "Abstract",
-                    "auto_highlights": ["Highlight"],
                     "reference_entry": "Paper 001.",
                 }
             ],
@@ -149,9 +148,9 @@ class TestSectionWriterContracts(TestCase):
                 "topic_id": "topic_001",
                 "highlight_strategy": {
                     "strategy_id": "hs",
-                    "representation": "raw_bullets",
-                    "source": "auto_highlights",
-                    "injection_mode": "planner_and_writer",
+                    "representation": "r1",
+                    "source": "author_highlights",
+                    "injection_mode": "planner_and_section_writer",
                 },
                 "section_drafts": [
                     {
@@ -166,9 +165,9 @@ class TestSectionWriterContracts(TestCase):
                     "topic_id": "topic_001",
                     "highlight_strategy": {
                         "strategy_id": "hs",
-                        "representation": "raw_bullets",
-                        "source": "auto_highlights",
-                        "injection_mode": "planner_and_writer",
+                        "representation": "r1",
+                        "source": "author_highlights",
+                        "injection_mode": "planner_and_section_writer",
                     },
                     "claims": [
                         {

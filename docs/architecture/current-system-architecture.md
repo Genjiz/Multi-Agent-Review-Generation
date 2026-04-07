@@ -6,12 +6,12 @@
 
 阅读顺序建议如下：
 
-1. `docs/plans/03-final-research-direction-decision.md`
-2. `docs/plans/04-formal-research-design.md`
+1. `docs/plans/archive/03-final-research-direction-decision.md`
+2. `docs/plans/archive/04-formal-research-design.md`
 3. `docs/architecture/current-system-architecture.md`
 4. `docs/plans/07-target-multi-agent-implementation-spec.md`
-5. `docs/plans/2026-03-15-run-yaml-v2-config-design.md`
-6. `docs/plans/2026-03-17-agent-contract-model-design.md`
+5. `docs/plans/archive/2026-03-15-run-yaml-v2-config-design.md`
+6. `docs/plans/archive/2026-03-17-agent-contract-model-design.md`
 7. `docs/architecture/agent-io-contracts.md`
 8. `README.md`
 
@@ -31,16 +31,24 @@
 
 这一定义与以下研究文档保持一致：
 
-- `03-final-research-direction-decision.md`
-- `04-formal-research-design.md`
+- `archive/03-final-research-direction-decision.md`
+- `archive/04-formal-research-design.md`
 
 当前代码直接围绕以下研究对象工作：
 
 1. 输入是固定 topic 下的 `papers.jsonl`
-2. 单篇论文至少包含 `paper_id / title / abstract / auto_highlights / metadata / reference_entry`
+2. 当前通过仓库内转换脚本生成的单篇论文记录会包含 `paper_id / title / abstract / author_highlights / auto_highlights / metadata / reference_entry`
 3. 输出是最终综述、`claim_citation`、`reference_registry` 与审计结果
 4. 当前最稳定、最明确落地的实验变量是 `highlight_strategy`
 5. 系统重点是“固定论文集 + 结构化中间产物 + 可追踪引用”，不是联网检索或 system review 全流程自动化
+
+补充说明：
+
+1. 当前主流程已经不再把原始 highlights 直接作为 `papers` 字段透传给 agent。
+2. highlights 相关实验输入现在要求以 `data/topics/<topic_id>/highlight_representations/` 下的预计算工件形式提供。
+3. `scripts/convert_xlsx_to_papers_jsonl.py` 当前会把 Excel `highlights` 同时落盘为 `author_highlights` 与兼容字段 `auto_highlights`，用于把真实数据源形状收口到当前实验线。
+4. 更早生成的历史 `papers.jsonl` 仍可能只保留 `auto_highlights`；这属于源数据遗留形态，不再代表当前 runtime 对 agent 的实际输入视图。
+5. 截至 2026-04-05，`topic_001` 的主真值输入已经收口为 `论文详细数据_筛选后_50篇.xlsx` 派生出的 50 篇 `papers.jsonl`。
 
 ---
 
@@ -48,13 +56,13 @@
 
 | 文档 | 作用 | 类型 |
 |---|---|---|
-| `docs/plans/03-final-research-direction-decision.md` | 研究方向、边界与决策理由 | 研究决策 |
-| `docs/plans/04-formal-research-design.md` | RQ / 假设 / 变量 / 实验与评测协议 | 正式研究设计 |
+| `docs/plans/archive/03-final-research-direction-decision.md` | 研究方向、边界与决策理由 | 研究决策 |
+| `docs/plans/archive/04-formal-research-design.md` | RQ / 假设 / 变量 / 实验与评测协议 | 正式研究设计 |
 | `docs/plans/07-target-multi-agent-implementation-spec.md` | 目标态多智能体实现规范 | 目标架构 |
-| `docs/plans/2026-03-15-run-yaml-v2-config-design.md` | `run.yaml v2` 的目标语义与配置分层 | 目标配置设计 |
-| `docs/plans/2026-03-17-agent-contract-model-design.md` | agent 输入输出契约收口到 Python 合同模型的设计说明 | 目标契约设计 |
+| `docs/plans/archive/2026-03-15-run-yaml-v2-config-design.md` | `run.yaml v2` 的目标语义与配置分层 | 目标配置设计 |
+| `docs/plans/archive/2026-03-17-agent-contract-model-design.md` | agent 输入输出契约收口到 Python 合同模型的设计说明 | 目标契约设计 |
 | `docs/architecture/current-system-architecture.md` | 当前代码真实如何工作 | 当前实现 |
-| `docs/architecture/agent-io-contracts.md` | 从合同模型自动导出的 5 个 agent 输入输出字段说明 | 当前 I/O 文档快照 |
+| `docs/architecture/agent-io-contracts.md` | 从合同模型自动导出的 6 个 agent 输入输出字段说明 | 当前 I/O 文档快照 |
 | `README.md` | 运行入口、环境与快速导航 | 使用说明 |
 
 原则很简单：
@@ -71,16 +79,19 @@
 
 1. `xlsx -> papers.jsonl` 数据准备
 2. `papers.jsonl -> reference_registry.json` 引用注册表构建
-3. 5-agent 串行主流程编排
+3. 6-agent 串行主流程编排
 4. LLM 输出 JSON-only 门控
 5. 运行时 schema 校验
 6. `run.yaml v2` 配置语义的最小落地
 7. `highlight_strategy` 全链路透传与一致性检查
 8. claim-citation 与引用一致性离线校验
 9. 包内 CLI 入口与 mock 模式下的离线冒烟运行
-10. 5 个 agent 主调用链已接入 `review_pipeline/agent_contracts/*.py` 合同模型与运行时格式说明
+10. 6 个 agent 主调用链已接入 `review_pipeline/agent_contracts/*.py` 合同模型与运行时格式说明
 11. `schemas/*.schema.json` 已改为从合同模型导出的仓库内快照
 12. `docs/architecture/agent-io-contracts.md` 已改为从合同模型自动导出的文档快照
+13. `highlight_representation` 模块已提供预计算工件模型、加载器与注入策略编译
+14. shared runtime 已实现 `agent_papers` 裁剪与 `highlight_payload` 的 agent 级硬门控
+15. `section_writer` / `intro_conclusion_writer` 已接入按论文子集裁剪的 `highlight_payload` 与 `reference_registry`
 
 当前系统更准确的定义是：
 
@@ -97,8 +108,8 @@
 | 研究与目标规范 | `docs/plans/` | 研究问题、正式实验设计、目标态实现规范 |
 | 当前实现文档 | `docs/architecture/` | 当前真实架构、数据流、模块职责、限制 |
 | 运行配置 | `configs/run.yaml` | 当前已切换为 `v2` 风格运行配置，但图语义只做了最小消费 |
-| 输入数据 | `data/topics/<topic_id>/` | `papers.jsonl` 与 topic 数据 |
-| Prompt 层 | `prompts/*.md` | 5 个 agent 的行为约束与输出要求 |
+| 输入数据 | `data/topics/<topic_id>/` | `papers.jsonl`、预计算 `highlight_representations/` 与 topic 数据 |
+| Prompt 层 | `prompts/*.md` | 6 个 agent 的行为约束与输出要求 |
 | Schema 层 | `schemas/*.schema.json` | 由合同模型导出的兼容 schema 快照，供运行时校验链读取 |
 | 运行包层 | `review_pipeline/` | 当前主流程与可复用运行时逻辑 |
 | CLI / 兼容层 | `scripts/*.py` | 薄命令入口、兼容性 wrapper、少量未迁移脚本 |
@@ -123,6 +134,7 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `review_pipeline/__main__.py` | 当前正式 CLI 入口 |
 | `review_pipeline/config.py` | `run.yaml v2` 加载与规范化 |
 | `review_pipeline/agent_contracts/*.py` | agent 输入输出合同模型、字段语义、格式说明，以及 schema / 文档导出辅助 |
+| `review_pipeline/highlight_representation/*.py` | 预计算 highlights 工件模型、构建器、加载器与注入策略编译 |
 | `review_pipeline/orchestrator.py` | 主流程编排、agent 调用、产物落盘 |
 | `review_pipeline/contracts.py` | 中间 payload 规范化、字段收口、`highlight_strategy` 一致性检查 |
 | `review_pipeline/artifacts.py` | 运行目录下的输出路径解析与文件写入 |
@@ -153,6 +165,8 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `scripts/llm_adapter.py` | 保留旧导入路径 | `review_pipeline/llm/adapter.py` |
 | `scripts/schema_runtime_validator.py` | 保留旧导入路径 | `review_pipeline/validation/schema_runtime.py` |
 | `scripts/build_reference_registry.py` | 保留 CLI 与旧导入路径 | `review_pipeline/data/reference_registry.py` |
+| `scripts/build_highlight_representation.py` | 高亮工件构建 CLI | `review_pipeline/highlight_representation/*.py` |
+| `scripts/generate_highlight_responses.py` | 逐篇生成 `R3/R5` 离线响应目录 | `review_pipeline/highlight_representation/generator.py` |
 | `scripts/validate_claim_citation.py` | 保留 CLI 与旧 helper 名称 | `review_pipeline/validation/claim_citation.py` |
 | `scripts/validate_reference_consistency.py` | 保留 CLI 与旧 helper 名称 | `review_pipeline/validation/reference_consistency.py` |
 
@@ -160,7 +174,9 @@ phase-2 完成后，当前包层已经形成以下结构：
 
 | 脚本 | 当前职责 |
 |---|---|
-| `scripts/convert_xlsx_to_papers_jsonl.py` | 将 Excel 论文表清洗为 `papers.jsonl` |
+| `scripts/build_highlight_representation.py` | 构建 `R1/R3/R5` 高亮表征工件，并落盘 `manifest.json` |
+| `scripts/generate_highlight_responses.py` | 逐篇调用模型生成 `R3/R5` 离线响应文件，供后续聚合 |
+| `scripts/convert_xlsx_to_papers_jsonl.py` | 将 Excel 论文表清洗为 `papers.jsonl`，并同时落盘 `author_highlights` 与兼容字段 `auto_highlights` |
 | `scripts/freeze_config.py` | 解析 `run.yaml`，并可生成 `manifest.json` |
 
 因此，当前对 `scripts/` 的判断应更新为：
@@ -176,15 +192,21 @@ phase-2 完成后，当前包层已经形成以下结构：
 ### 7.1 数据准备流
 
 ```text
-论文详情数据.xlsx
+论文详细数据_筛选后_50篇.xlsx
   -> scripts/convert_xlsx_to_papers_jsonl.py
   -> data/topics/<topic_id>/papers.jsonl
+  -> scripts/generate_highlight_responses.py
+  -> highlight_representations/r3_responses|r5_responses
+  -> scripts/build_highlight_representation.py
+  -> highlight_representations/manifest.json + *_author_highlights.json
   -> scripts/build_reference_registry.py
   -> review_pipeline/data/reference_registry.py
   -> reference_registry.json
 ```
 
 当前主流程只直接消费 `papers.jsonl`。`reference_registry` 也可以在主流程运行时再次生成。
+
+当前转换脚本写出的 `papers.jsonl` 会把同一份原始研究亮点同时放进 `author_highlights` 与 `auto_highlights`，以兼容当前实验线和历史字段消费者。
 
 ### 7.2 主流程运行入口
 
@@ -205,30 +227,37 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 1. `review_pipeline.__main__` 或 `scripts/run_pipeline.py` 启动
 2. 调用 `review_pipeline.orchestrator.run_pipeline(...)`
 3. 编排器通过 `review_pipeline.config.load_run_config(...)` 读取并规范化 `configs/run.yaml`
-4. 规范化过程内部仍依赖 `scripts/freeze_config.parse_simple_yaml`
+4. 规范化过程内部当前仍依赖 `review_pipeline.config_parser.parse_simple_yaml`
 5. 读取项目根目录 `.env`
 6. 读取 `papers.jsonl`
-7. 调用 `review_pipeline.data.reference_registry.build_registry(...)` 生成 `reference_registry`
-8. 基于 `agents.*` 绑定加载 prompts 与输出 schema
-9. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
-10. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> auditor`
-11. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用后再聚合回 `section_drafts + claim_citation`
-12. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
-13. 5 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
-14. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并在调用后用对应输出模型校验结构
-15. 每一步都做必要的：
+7. 根据 `highlight_strategy.representation` 加载 `highlight_representations/manifest.json` 与对应工件
+8. shared runtime 将原始论文记录裁剪为不含 raw highlights 的 `agent_papers`
+9. shared runtime 根据 `highlight_strategy.injection_mode` 预先编译五个高亮消费者 agent 的 `highlight_payload` 可见性矩阵；`review_editor` 当前不默认消费 `highlight_payload`
+10. 调用 `review_pipeline.data.reference_registry.build_registry(...)` 生成 `reference_registry`
+11. 基于 `agents.*` 绑定加载 prompts 与输出 schema
+12. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
+13. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`
+14. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用后再聚合回 `section_drafts + claim_citation`
+15. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
+16. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
+17. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`
+18. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
+19. `review_editor` 消费 runtime 结构化装配后的全文草稿、`planner_outline`、`section_drafts`、`claim_citation` 与 `reference_registry`，只做表达层修订，并阻止引入新的 `paper_id`
+20. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
+21. 每一步都做必要的：
    - payload 规范化
    - `highlight_strategy` 一致性检查
    - schema 校验
    - 中间产物落盘
-13. 汇总生成最终产物
+22. 汇总生成最终产物
 
 ### 7.3 当前数据流概括
 
 ```text
-run.yaml + .env + prompts + schemas + papers.jsonl
+run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
   -> review_pipeline.__main__ / scripts.run_pipeline
   -> review_pipeline/orchestrator.py
+  -> shared runtime: agent_papers + highlight_payload visibility
   -> planner
   -> planner_outline.json
   -> comparator
@@ -236,7 +265,9 @@ run.yaml + .env + prompts + schemas + papers.jsonl
   -> section_writer
   -> section_draft.json + claim_citation_final.json
   -> intro_conclusion_writer
-  -> intro_conclusion_draft.json + review_final.md
+  -> intro_conclusion_draft.json + review_final.md(structured draft)
+  -> review_editor
+  -> review_editor_draft.json + review_final.md(edited final)
   -> auditor
   -> auditor_report.json + audit_summary.json
 ```
@@ -251,7 +282,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 
 如果你需要逐字段理解各 agent 输出 JSON 的语义，请结合：
 
-[`agent-io-contracts.md`](/C:/Users/10564/Desktop/多智能体自动综述/docs/architecture/agent-io-contracts.md)
+[`agent-io-contracts.md`](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/architecture/agent-io-contracts.md)
 
 本文这一节保留输入输出概览，不再重复展开每个字段的详细含义。
 
@@ -261,8 +292,9 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 
 1. `topic_id`
 2. `highlight_strategy`
-3. `papers`
-4. 固定的字数与章节约束
+3. `papers`（当前为裁剪后的 `AgentPaperContext`）
+4. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
+5. 固定的字数与章节约束
 
 输出：
 
@@ -281,7 +313,8 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 1. `topic_id`
 2. `highlight_strategy`
 3. `planner_outline`
-4. `papers`
+4. `papers`（当前为裁剪后的 `AgentPaperContext`）
+5. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
 
 输出：
 
@@ -302,7 +335,8 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 1. `planner_outline`
 2. `comparison_matrix`
 3. `reference_registry`
-4. `papers`
+4. `papers`（当前为裁剪后的 `AgentPaperContext`）
+5. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
 
 输出：
 
@@ -311,10 +345,11 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 
 补充说明：
 1. 当前运行时会按 `planner_outline.sections` 逐章调用 `section_writer`
-2. 单次调用通常只看到当前章节作用域下裁剪后的 `planner_outline`、`comparison_matrix` 与 `papers`
-3. 多次调用结果会在运行时重新聚合为最终的 `section_drafts` 与 `claim_citation`
-4. 对 `future` / `conclusion` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次
-5. 当前 prompt 已显式要求正文与 `claim_text` 默认使用中文学术写作；引用标签、`paper_id`、论文标题、模型名与必要英文术语可保留原文
+2. 单次调用通常只看到当前章节作用域下裁剪后的 `planner_outline`、`comparison_matrix`、`papers`、`reference_registry`
+3. 若当前注入策略允许 `section_writer` 可见 highlights，则对应 `highlight_payload` 也会按同一 `section_paper_ids` 子集裁剪
+4. 多次调用结果会在运行时重新聚合为最终的 `section_drafts` 与 `claim_citation`
+5. 对 `future` / `conclusion` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次
+6. 当前 prompt 已显式要求正文与 `claim_text` 默认使用中文学术写作；引用标签、`paper_id`、论文标题、模型名与必要英文术语可保留原文
 
 ### Intro / Conclusion Writer
 
@@ -324,17 +359,42 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 2. `section_drafts`
 3. `claim_citation`
 4. `reference_registry`
+5. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
 
 输出：
 
-1. `intro_markdown`
-2. `conclusion_markdown`
-3. `future_directions`
-4. `review_markdown`
+1. `review_title`
+2. `intro_markdown`
+3. `conclusion_markdown`
+4. `future_directions`
+5. `review_markdown`
 
 补充说明：
-1. 当前 prompt 已显式要求 `intro_markdown`、`conclusion_markdown`、`review_markdown` 与 `future_directions` 默认使用中文学术写作
-2. 引用标签、`paper_id`、论文标题、模型名与必要英文术语允许保留原文
+1. 当前 prompt 已显式要求 `review_title`、`intro_markdown`、`conclusion_markdown`、`review_markdown` 与 `future_directions` 默认使用中文学术写作
+2. `reference_registry` 当前会按正文实际使用到的论文子集裁剪，避免把未使用论文的引用条目整份透传给该阶段
+3. 在 `all_highlight_consumers` 等允许可见 highlights 的模式下，`highlight_payload` 也会按正文实际使用到的论文子集同步裁剪
+4. `review_markdown` 当前降级为 agent 自带的整稿候选；正式的 `final/review_final.md` 由 runtime 基于 `review_title + 引言 + section_drafts + 结论` 结构化装配
+5. 引用标签、`paper_id`、论文标题、模型名与必要英文术语允许保留原文
+
+### Review Editor
+
+输入：
+
+1. `review_markdown`
+2. `planner_outline`
+3. `section_drafts`
+4. `claim_citation`
+5. `reference_registry`
+
+输出：
+
+1. `edited_review_markdown`
+2. `edit_notes`
+
+补充说明：
+1. 当前 `review_editor` 位于 `intro_conclusion_writer` 与 `auditor` 之间，负责全文表达层统一，而不是新增事实或修改引用归属
+2. runtime 会阻止 `review_editor` 引入新的 `paper_id`
+3. `final/review_final.md` 当前由 `review_editor` 的编辑后整稿覆盖写回
 
 ### Auditor
 
@@ -345,6 +405,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 3. `reference_registry`
 4. 阈值配置
 5. `highlight_strategy`
+6. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
 
 输出：
 
@@ -358,6 +419,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 1. `errors` 与 `warnings` 当前不再是纯字符串列表，而是结构化 issue 对象列表，至少包含 `type` 与 `description`
 2. 当模型返回更丰富的问题定位信息时，`location` 与 `context` 会保留在审计结果中
 3. `details` 当前允许保留更细粒度的结构化 bucket，便于离线分析真实模型输出
+4. `auditor` 当前只审不改：输入只消费最终稿与结构化引用产物，输出不提供正文回写通道
 
 ---
 
@@ -370,11 +432,34 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 1. `paper_id`
 2. `title`
 3. `abstract`
-4. `auto_highlights`
-5. `metadata`
-6. `reference_entry`
+4. `metadata`
+5. `reference_entry`
 
-### 9.2 `reference_registry`
+补充说明：
+
+1. 当前 runtime 仍从 `papers.jsonl` 读取完整论文记录，但传给 agent 的 `papers` 已收口为不含 raw highlights 的 `AgentPaperContext`。
+2. 高亮实验输入不再依赖 agent 自己读取 `papers[*].auto_highlights` 或 `papers[*].author_highlights`。
+3. 当前仓库内的 Excel 转换脚本会预先补齐 `author_highlights`，因此后续 `R1/R3/R5` 工件构建都不必再对 `topic_001` 做手工字段迁移。
+
+### 9.2 `highlight_representations`
+
+当前 runtime 会在运行前加载：
+
+1. `data/topics/<topic_id>/highlight_representations/manifest.json`
+2. `data/topics/<topic_id>/highlight_representations/<representation>_author_highlights.json`
+
+这些工件是当前高亮实验的真实运行输入；如果目录缺失，shared runtime 会直接报错，而不会再回退为空映射。
+
+当前 `scripts/build_highlight_representation.py` 的行为是：
+
+1. 默认只构建 `R1`
+2. 可通过 `--representations r1 r3 r5` 一次性批量构建多个表征
+3. `scripts/generate_highlight_responses.py` 可按论文逐篇调用模型，分别生成 `r3_responses/` 与 `r5_responses/`
+4. 若模型输出不满足约定 JSON 合同，生成器会对该论文重试，而不是做输出形状兼容；已存在的 `<paper_id>.json` 默认会被跳过，便于断点续跑
+5. 构建 `R3/R5` 时，分别从 `--r3-response-dir` / `--r5-response-dir` 读取按 `<paper_id>.json` 命名的离线响应并聚合
+6. 每次运行都会重写 `manifest.json`，其中 `artifacts` 仅记录本次实际落盘的 representation
+
+### 9.3 `reference_registry`
 
 当前由 `review_pipeline/data/reference_registry.py` 生成，核心职责是：
 
@@ -382,7 +467,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 2. 为每篇论文分配 `citation_index`
 3. 生成 `citation_tag_numeric` 与 `citation_tag_id`
 
-### 9.3 `highlight_strategy`
+### 9.4 `highlight_strategy`
 
 这是当前系统最稳定的实验变量追踪结构。它会：
 
@@ -392,7 +477,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 4. 被 `assert_strategy_equal(...)` 强制检查
 5. 被独立验证模块继续校验
 
-### 9.4 `claim_citation`
+### 9.5 `claim_citation`
 
 当前 `claim_citation` 是最关键的中间产物之一，用于连接：
 
@@ -416,7 +501,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 | `runs/<run_id>/intermediate/auditor_report.json` | Auditor | 保存审计结果，包含结构化 `errors` / `warnings` 与细粒度 `details` |
 | `runs/<run_id>/logs/<seq>_<agent>_request.txt` | shared runtime | 保存每次 agent 调用的完整 request，便于调试 prompt、format instructions 与运行时输入 |
 | `runs/<run_id>/logs/<seq>_<agent>_response_raw.txt` | shared runtime | 保存每次 agent 调用返回的原始 response，便于排查 JSON 提取与合同校验问题 |
-| `runs/<run_id>/final/review_final.md` | `review_pipeline/agents/intro_conclusion_writer.py` | 最终综述文本 |
+| `runs/<run_id>/final/review_final.md` | `review_pipeline/agents/review_editor.py` | 最终综述文本 |
 | `runs/<run_id>/final/claim_citation_final.json` | `review_pipeline/agents/section_writer.py` | 最终 claim-citation 文件 |
 | `runs/<run_id>/final/reference_registry_final.json` | shared runtime | 最终引用注册表 |
 | `runs/<run_id>/final/audit_summary.json` | `review_pipeline/agents/auditor.py` | 最终审计摘要，字段形状与 `auditor_report.json` 保持一致 |
@@ -436,8 +521,9 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 | 正式入口 | `review_pipeline/__main__.py` + `python -m review_pipeline` | 包内正式入口已可用，`scripts/run_pipeline.py` 仍保留为兼容 wrapper | 该差异已显著收敛，但兼容层尚未移除 |
 | 编排方式 | `LangGraph` + 显式局部循环 | 普通 Python 串行函数链 | 当前仍是可运行原型，不是图式编排系统 |
 | 包层结构 | 完整模块化工程结构 | phase-2 已形成主包层，但仍有少量脚本未迁移 | 结构清晰度已显著提升 |
-| agent 运行模块层 | `review_pipeline/agents/*.py` 提供 5 个可独立运行的 agent 执行模块，既可被 `orchestrator` 调用，也可单独调试并复用中间产物 | 当前 5 个 agent 都已拆为独立运行模块，`orchestrator` 只负责共享 request 的串行编排 | 单 agent 调试与阶段性回放已经可用，但图编排仍未落地 |
-| agent 契约真值 | `review_pipeline/agent_contracts/*.py` 作为唯一主真值，prompt 为行为层，schema 为派生/兼容层，`agent-io-contracts.md` 为自动导出的文档快照 | 当前 5 个 agent 的主调用链已接入 `agent_contracts`，`schemas/*.schema.json` 与 `agent-io-contracts.md` 都已同步为导出快照 | 契约主真值、schema 快照与文档快照已全部收口到代码生成 |
+| agent 运行模块层 | `review_pipeline/agents/*.py` 提供 6 个可独立运行的 agent 执行模块，既可被 `orchestrator` 调用，也可单独调试并复用中间产物 | 当前 6 个 agent 都已拆为独立运行模块，`orchestrator` 只负责共享 request 的串行编排 | 单 agent 调试与阶段性回放已经可用，但图编排仍未落地 |
+| agent 契约真值 | `review_pipeline/agent_contracts/*.py` 作为唯一主真值，prompt 为行为层，schema 为派生/兼容层，`agent-io-contracts.md` 为自动导出的文档快照 | 当前 6 个 agent 的主调用链已接入 `agent_contracts`，`schemas/*.schema.json` 与 `agent-io-contracts.md` 都已同步为导出快照 | 契约主真值、schema 快照与文档快照已全部收口到代码生成 |
+| highlights 运行时注入 | 预计算工件 + runtime 硬门控，禁止通过原始 `papers` 泄漏 highlights | 当前 shared runtime 已加载 `highlight_representations/` 并按 agent 可见性矩阵注入 `highlight_payload`；但主流程不会自动构建这些工件 | 注入硬门控已落地，工件预计算仍是运行前前置步骤 |
 | 运行配置语义 | `run.yaml v2`：`graph_profile + enabled_agents + revision_loops + execution` | 当前已切到 `v2` 字段结构，但仍通过最小规范化层消费，且依赖 `parse_simple_yaml` | 配置外形已对齐，图语义执行仍未落地 |
 | agent 调度 | 由 `graph_profile + enabled_agents + revision_loops` 编译出的图驱动 | 当前按 `graph.enabled_agents` 过滤后仍由 `review_pipeline/orchestrator.py` 固定顺序调度 | 已去掉 `agents.order` 依赖，但仍不是图编译调度 |
 | 局部循环 | 在 `run.yaml v2` 中声明，并由 `LangGraph` 路由执行 | 当前没有自动回路 | 无法支持完整修订实验 |
@@ -485,12 +571,25 @@ run.yaml + .env + prompts + schemas + papers.jsonl
 5. `review_pipeline/data/reference_registry.py`
 6. 各自对应的 `scripts/*.py` wrapper
 
+本轮补充覆盖：
+
+1. `tests/test_convert_xlsx_to_papers_jsonl.py`
+2. `tests/test_build_highlight_representation_cli.py`
+3. `tests/test_highlight_response_generator.py`
+4. `tests/test_generate_highlight_responses_cli.py`
+
 已验证的命令包括：
 
 ```powershell
 conda run -n mac_auto_review python -m unittest discover -s tests -p "test_*.py"
 conda run --no-capture-output -n mac_auto_review python scripts/run_pipeline.py --run-config configs/run.yaml --mock
 conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --mock
+conda run -n mac_auto_review python scripts/convert_xlsx_to_papers_jsonl.py --input-xlsx 论文详细数据_筛选后_50篇.xlsx --output-jsonl data/topics/topic_001/papers.jsonl
+conda run -n mac_auto_review python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r3 --output-dir data/topics/topic_001/highlight_representations/r3_responses
+conda run -n mac_auto_review python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r5 --output-dir data/topics/topic_001/highlight_representations/r5_responses
+conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations
+conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations --representations r1 r3 r5 --r3-response-dir data/topics/topic_001/highlight_representations/r3_responses --r5-response-dir data/topics/topic_001/highlight_representations/r5_responses
+conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/_tmp_dev_topic001_live_20260403.yaml
 ```
 
 ---
@@ -517,7 +616,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 ### 13.2 `parse_simple_yaml` 仍是受限 YAML 解析器
 
-当前主流程仍依赖 `scripts/freeze_config.py` 中的 `parse_simple_yaml`。
+当前主流程仍依赖 `review_pipeline/config_parser.py` 中的 `parse_simple_yaml`。
 
 这意味着：
 
@@ -543,6 +642,17 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 2. 自动执行 `validate_reference_consistency.py`
 3. 将校验报告纳入主流程产物
 4. 根据审计结果触发局部修订
+
+### 13.5 长上下文压力已收敛到更小范围，但 live 上限仍待验证
+
+截至 2026-04-06，围绕真实 `topic_001` live run 的上下文治理已经有以下进展：
+
+1. `planner` 仍保持全量 highlight 注入，作为规划阶段的完整上下文入口
+2. `section_writer` 已改为按当前章节 `section_paper_ids` 裁剪 `papers`、`highlight_payload` 与 `reference_registry`
+3. `intro_conclusion_writer` 已改为按正文实际使用与引用到的论文子集裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
+4. `comparator` 仍是全量上下文输入，尚未引入 scoped pruning
+
+这说明当前长上下文问题已经从“所有 highlight consumer 都可能整份吞入工件”收敛为“需要继续验证 `section_writer` 新裁剪策略对真实 live run 的缓解效果，并评估 `comparator` 与更大 topic 的上限问题”。
 
 ---
 

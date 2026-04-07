@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_S0306457319303267_c1",
+      "claim_text": "The paper analyzes nine graph centrality measures, with Structural Holes used for the first time in keyword extraction.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Analyses of nine centrality measures with Structural Holes used for the first time in keyword extraction."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457319303267_c2",
+      "claim_text": "Centrality measures are correlated and exhibit statistically similar performance when finding keywords.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Centrality measures are correlated and with statistical similar performance when finding keywords."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457319303267_c3",
+      "claim_text": "The multi-centrality index (MCI) is proposed to combine the most representative centrality measures.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Proposal of the multi-centrality index (MCI) to combine the most representative measures."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457319303267_c4",
+      "claim_text": "MCI achieves high precision, recall, and F1-score with statistical significance.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "MCI achieves a high precision, recall, and F1-score with statistical significance."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457319303267_c5",
+      "claim_text": "Clustering algorithms perform worse than the MCI approach in identifying keyword groups.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "Clustering algorithms could not identify well the keyword group as the MCI approach."
+        }
+      ]
+    }
+  ]
+}

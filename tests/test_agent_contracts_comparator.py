@@ -21,9 +21,9 @@ class TestComparatorContracts(TestCase):
             generated_at_utc="2026-01-01T00:00:00Z",
             highlight_strategy={
                 "strategy_id": "hs",
-                "representation": "raw_bullets",
-                "source": "auto_highlights",
-                "injection_mode": "planner_and_writer",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
             },
             dimensions=["method_core"],
             items=[

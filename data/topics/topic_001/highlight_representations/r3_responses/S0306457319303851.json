@@ -1,0 +1,19 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "An LDA topic model and SVM classifier for predicting paper publication years have been trained.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "A real-number paper innovation score based on publication year prediction error is proposed.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "High citation counts usually correlate to high innovation scores.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

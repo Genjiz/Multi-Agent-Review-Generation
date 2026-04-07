@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We construct hierarchical and heterogeneous graphs to record dynamics of the citation network .",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We propose a novel model H2CGL to aggregate structural and temporal features.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "The sensitivity of graph representations to potential citations is improved by contrastive learning.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Experimental results show that our model can reasonably make predictions.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "$defs": {
     "ReferenceEntryMetadata": {
-      "description": "描述引用注册表条目中保留的论文元数据。",
+      "description": "描述引用注册表条目中的论文元数据。",
       "properties": {
         "year": {
           "anyOf": [
@@ -95,7 +95,7 @@
       "type": "object"
     }
   },
-  "description": "描述整次运行共享的引用注册表真值。\n\n当前不由某个 agent 生成，而是主流程在调用各 agent 之前通过代码预先构建。",
+  "description": "描述整次运行共享的引用注册表真值。",
   "properties": {
     "registry_version": {
       "description": "引用注册表结构版本",
@@ -108,7 +108,7 @@
       "type": "string"
     },
     "count": {
-      "description": "注册表中论文条目数量",
+      "description": "注册表中的论文条目数量",
       "title": "Count",
       "type": "integer"
     },

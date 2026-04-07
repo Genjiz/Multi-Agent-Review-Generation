@@ -1,0 +1,52 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457313001155_c1",
+      "claim_text": "The authors propose a refinement of the original Cross-document Structure Theory (CST) by formalizing relationship definitions, pruning and combining some relations, and organizing them in a hierarchical structure.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "CST was refined by formalizing, pruning and organizing relations."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457313001155_c2",
+      "claim_text": "The refinements to CST improved annotation agreement in the annotated corpus, specifically the CSTNews corpus.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Refinements improved the annotation agreement in CSTNews corpus."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457313001155_c3",
+      "claim_text": "A parser was developed using machine learning techniques and hand-crafted rules, based on the refined version of CST, with hierarchical techniques to capture the relation hierarchy.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "A parser was built based on the refined version of CST."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457313001155_c4",
+      "claim_text": "The parser outperformed previous CST-based parsers, showing the adequacy of the proposed refinement in the theory.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "The results obtained by the parser outperformed previous CST based parsers."
+        }
+      ]
+    }
+  ]
+}

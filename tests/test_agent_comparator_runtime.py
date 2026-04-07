@@ -4,15 +4,22 @@ import shutil
 import unittest
 from pathlib import Path
 
+from tests.highlight_runtime_test_helper import (
+    cleanup_highlight_runtime_fixture,
+    create_highlight_runtime_fixture,
+)
+
 
 class TestComparatorRuntime(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(__file__).resolve().parents[1]
-        self.config_path = self.root / "configs" / "run.yaml"
-        self.run_dir = self.root / "runs" / "_mock" / "test_agent_runtime_comparator"
+        self.fixture = create_highlight_runtime_fixture(self.root, name="test_agent_runtime_comparator")
+        self.config_path = self.fixture.config_path
+        self.run_dir = self.fixture.run_dir
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
     def tearDown(self) -> None:
+        cleanup_highlight_runtime_fixture(self.fixture)
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
     def test_run_comparator_agent_reads_planner_output_and_writes_artifact(self) -> None:
@@ -97,6 +104,78 @@ class TestComparatorRuntime(unittest.TestCase):
         self.assertEqual(result.output["items"][0]["supporting_paper_ids"], [first_paper_id])
         self.assertEqual(result.output["items"][0]["evidence_spans"], ["0", "1"])
         self.assertEqual(result.output["claim_bank"][0]["source_paper_ids"], [first_paper_id])
+
+    def test_run_comparator_agent_hides_highlight_payload_and_uses_agent_papers(self) -> None:
+        from review_pipeline.agents.comparator import run_comparator_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {"section_id": "sec_1", "title": "Introduction", "objective": "Introduce the topic", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "sec_1", "paper_ids": [request.agent_papers[0]["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_sections": ["Introduction"],
+            },
+        }
+
+        captured_payload: dict[str, object] = {}
+
+        def invoke_stage(agent_name: str, payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "comparator")
+            captured_payload.update(payload)
+            paper_id = payload["papers"][0]["paper_id"]
+            return {
+                "topic_id": request.topic_id,
+                "generated_at_utc": "2026-01-01T00:00:00Z",
+                "highlight_strategy": request.highlight_strategy,
+                "dimensions": ["method_core"],
+                "items": [
+                    {
+                        "item_id": "cmp_1",
+                        "section_id": "sec_1",
+                        "normalized_statement": "A differs from B.",
+                        "dimension_values": {"method_core": "different"},
+                        "supporting_paper_ids": [paper_id],
+                        "evidence_spans": [f"{paper_id}:abstract:1"],
+                    }
+                ],
+                "claim_bank": [
+                    {
+                        "claim_id": "cb_1",
+                        "section_id": "sec_1",
+                        "claim_text": "A differs from B.",
+                        "source_paper_ids": [paper_id],
+                    }
+                ],
+                "evidence_bank": [
+                    {
+                        "evidence_id": "ev_1",
+                        "paper_id": paper_id,
+                        "span": "abstract:1",
+                        "text": "Evidence.",
+                    }
+                ],
+            }
+
+        request.invoke_stage = invoke_stage
+        run_comparator_agent(request)
+
+        self.assertNotIn("highlight_payload", captured_payload)
+        self.assertNotIn("highlight_payload_meta", captured_payload)
+        self.assertNotIn("author_highlights", captured_payload["papers"][0])
+        self.assertNotIn("auto_highlights", captured_payload["papers"][0])
 
 
 if __name__ == "__main__":

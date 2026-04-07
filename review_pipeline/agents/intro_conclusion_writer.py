@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 from review_pipeline.artifacts import save_json, save_markdown
 from review_pipeline.agent_contracts.intro_conclusion_writer import (
     IntroConclusionWriterInput,
     IntroConclusionWriterOutput,
 )
+from review_pipeline.agents.context_pruning import scope_highlight_payload, scope_reference_registry
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
@@ -18,7 +20,12 @@ from review_pipeline.agents.runtime import (
     build_agent_run_request,
     load_json_artifact,
 )
-from review_pipeline.contracts import assert_strategy_equal, extract_strategy, normalize_intro_payload
+from review_pipeline.contracts import (
+    assert_strategy_equal,
+    dedupe_string_list,
+    extract_strategy,
+    normalize_intro_payload,
+)
 
 
 def _normalize_future_directions(raw_future_directions: object) -> list[str]:
@@ -53,16 +60,86 @@ def _prepare_intro_conclusion_raw_output(raw_payload: dict[str, object]) -> dict
     return prepared
 
 
-def _compose_review_markdown(intro_out: dict[str, object]) -> str:
-    """优先使用完整 review_markdown，否则退化为最小骨架。"""
-    review_markdown = str(intro_out.get("review_markdown", ""))
-    if review_markdown.strip():
-        return review_markdown
+def _strip_leading_heading(markdown: object, expected_heading: str | None = None) -> str:
+    """去掉正文开头重复出现的标题行，避免 runtime 装配时双重 heading。"""
+    text = str(markdown or "").strip()
+    if not text:
+        return ""
+
+    lines = text.splitlines()
+    first_line = lines[0].strip()
+    if first_line.startswith("#"):
+        heading_text = first_line.lstrip("#").strip()
+        if expected_heading is None or heading_text == expected_heading:
+            lines = lines[1:]
+            while lines and not lines[0].strip():
+                lines = lines[1:]
+            return "\n".join(lines).strip()
+    return text
+
+
+def compose_final_review(
+    review_title: object,
+    intro_markdown: object,
+    section_drafts: list[dict[str, Any]],
+    conclusion_markdown: object,
+) -> str:
+    """根据结构化字段组装最终综述，避免直接信任自由生成的整篇 markdown。"""
+    normalized_title = str(review_title or "").strip() or "自动综述"
+    blocks = [
+        f"# {normalized_title}",
+        f"## 引言\n{_strip_leading_heading(intro_markdown, expected_heading='引言')}".rstrip(),
+    ]
+
+    for section in section_drafts:
+        if not isinstance(section, dict):
+            continue
+        section_title = str(section.get("title") or "").strip()
+        section_markdown = _strip_leading_heading(section.get("markdown"), expected_heading=section_title)
+        if not section_title and not section_markdown:
+            continue
+        if section_title:
+            blocks.append(f"## {section_title}\n{section_markdown}".rstrip())
+        elif section_markdown:
+            blocks.append(section_markdown)
+
+    blocks.append(f"## 结论\n{_strip_leading_heading(conclusion_markdown, expected_heading='结论')}".rstrip())
+    return "\n\n".join(blocks).strip() + "\n"
+
+
+def _compose_review_markdown(
+    intro_out: dict[str, object],
+    section_drafts: list[dict[str, Any]],
+) -> str:
+    """用结构化字段装配最终综述正文。"""
     return (
-        "# Auto Review Draft\n\n"
-        f"## Introduction\n{intro_out.get('intro_markdown', '')}\n\n"
-        f"## Conclusion\n{intro_out.get('conclusion_markdown', '')}\n"
+        compose_final_review(
+            review_title=intro_out.get("review_title"),
+            intro_markdown=intro_out.get("intro_markdown"),
+            section_drafts=section_drafts,
+            conclusion_markdown=intro_out.get("conclusion_markdown"),
+        )
     )
+
+
+def _collect_intro_conclusion_paper_ids(
+    section_drafts: list[dict[str, Any]],
+    claim_citation: dict[str, Any],
+) -> list[str]:
+    """汇总正文实际使用与引用到的论文集合。"""
+    paper_ids: list[str] = []
+    for section_draft in section_drafts:
+        if not isinstance(section_draft, dict):
+            continue
+        paper_ids.extend(section_draft.get("used_paper_ids", []))
+
+    claims = claim_citation.get("claims")
+    if isinstance(claims, list):
+        for claim in claims:
+            if not isinstance(claim, dict):
+                continue
+            paper_ids.extend(claim.get("cited_paper_ids", []))
+    return dedupe_string_list(paper_ids)
 
 
 def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResult:
@@ -85,14 +162,28 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
         output_cfg_key="claim_citation_file",
         default_relative_path="final/claim_citation_final.json",
     )
+    section_drafts = section_out.get("section_drafts", [])
+    scoped_paper_ids = _collect_intro_conclusion_paper_ids(section_drafts, claim_citation)
+    scoped_reference_registry = scope_reference_registry(
+        request.reference_registry,
+        allowed_paper_ids=scoped_paper_ids,
+    )
+    scoped_highlight_payload = None
+    if request.highlight_payloads.get("intro_conclusion_writer") is not None:
+        scoped_highlight_payload = scope_highlight_payload(
+            request.highlight_payloads["intro_conclusion_writer"],
+            allowed_paper_ids=scoped_paper_ids,
+        )
 
     intro_input = IntroConclusionWriterInput(
         topic_id=request.topic_id,
         highlight_strategy=request.highlight_strategy,
         planner_outline=planner_out,
-        section_drafts=section_out.get("section_drafts", []),
+        section_drafts=section_drafts,
         claim_citation=claim_citation,
-        reference_registry=request.reference_registry,
+        reference_registry=scoped_reference_registry,
+        highlight_payload=scoped_highlight_payload,
+        highlight_payload_meta=request.highlight_payload_metas.get("intro_conclusion_writer"),
     )
     intro_payload = intro_input.model_dump(mode="json", exclude_none=True)
     intro_output = IntroConclusionWriterOutput.model_validate(
@@ -111,7 +202,7 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
         output_cfg_key="final_review_file",
         default_relative_path="final/review_final.md",
     )
-    review_markdown = _compose_review_markdown(intro_out)
+    review_markdown = _compose_review_markdown(intro_out, section_drafts)
 
     save_json(intro_path, intro_out)
     save_markdown(final_review_path, review_markdown)

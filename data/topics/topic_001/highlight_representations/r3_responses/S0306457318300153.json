@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We introduce a new classification algorithm based on LDA topic models.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "The model benefits from a topic-categories mixture model in addition to the original LDA.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "The proposed model can be used for classifying text to categories/domains.",
+      "facet": "practical_value"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "A set of 2800 Persian questions and a set of 1000 German questions from CQA websites have been annotated for our experiments.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Our model was compared to the state-of-the-art classification algorithms.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

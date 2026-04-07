@@ -10,9 +10,9 @@ class TestAuditorContracts(TestCase):
                 ok=True,
                 highlight_strategy={
                     "strategy_id": "hs",
-                    "representation": "raw_bullets",
-                    "source": "auto_highlights",
-                    "injection_mode": "planner_and_writer",
+                    "representation": "r1",
+                    "source": "author_highlights",
+                    "injection_mode": "planner_and_section_writer",
                 },
                 errors=[],
                 warnings=[],
@@ -28,9 +28,9 @@ class TestAuditorContracts(TestCase):
             reference_registry="runs/dev_topic001/final/reference_registry_final.json",
             highlight_strategy={
                 "strategy_id": "hs",
-                "representation": "raw_bullets",
-                "source": "auto_highlights",
-                "injection_mode": "planner_and_writer",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
             },
             thresholds={
                 "min_claim_level_citation_coverage": 0.9,
@@ -68,9 +68,9 @@ class TestAuditorContracts(TestCase):
             reference_registry="runs/dev_topic001/final/reference_registry_final.json",
             highlight_strategy={
                 "strategy_id": "hs",
-                "representation": "raw_bullets",
-                "source": "auto_highlights",
-                "injection_mode": "planner_and_writer",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
             },
             thresholds={
                 "min_claim_level_citation_coverage": 0.9,
@@ -121,9 +121,9 @@ class TestAuditorContracts(TestCase):
             reference_registry="runs/dev_topic001/final/reference_registry_final.json",
             highlight_strategy={
                 "strategy_id": "hs",
-                "representation": "raw_bullets",
-                "source": "auto_highlights",
-                "injection_mode": "planner_and_writer",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
             },
             thresholds={
                 "min_claim_level_citation_coverage": 0.9,

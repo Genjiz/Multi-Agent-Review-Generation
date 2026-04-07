@@ -1,0 +1,74 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_S0306457314000892_c1",
+      "claim_text": "With the rise of Web 2.0 platforms, personal opinions such as reviews and ratings have fueled interest in sentiment classification in both academia and industry.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "The rise of social media has fueled interest in sentiment classification."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457314000892_c2",
+      "claim_text": "POS-RS, an enhanced Random Subspace method for sentiment classification based on part-of-speech analysis, is proposed.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "POS-RS is proposed for sentiment analysis based on part-of-speech analysis."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457314000892_c3",
+      "claim_text": "POS-RS employs two parameters, content lexicon subspace rate and function lexicon subspace rate, to control the balance between accuracy and diversity of base learners, unlike existing methods using a single subspace rate.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "POS-RS employs two important parameters, i.e. content lexicon subspace rate and function lexicon subspace rate, to control the balance between the accuracy and diversity of base learners."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457314000892_c4",
+      "claim_text": "Ten publicly available sentiment datasets were investigated to verify the effectiveness of POS-RS, and empirical results show that POS-RS achieves the best performance by reducing bias and variance compared to the base learner SVM.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Ten public datasets were investigated to verify the effectiveness of POS-RS."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Empirical results reveal that POS-RS achieves the best performance through reducing bias and variance simultaneously compared to the base learner, i.e., Support Vector Machine."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457314000892_c5",
+      "claim_text": "POS-RS can be used as a viable method for sentiment classification and has the potential of being successfully applied to other text classification problems.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Experimental results reveal POS-RS can be used as a viable method."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "These results illustrate that POS-RS can be used as a viable method for sentiment classification and has the potential of being successfully applied to other text classification problems."
+        }
+      ]
+    }
+  ]
+}

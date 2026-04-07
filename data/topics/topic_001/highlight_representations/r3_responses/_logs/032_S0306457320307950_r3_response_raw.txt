@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "This paper showcases the usage of author sequence in publication bylines in mapping knowledge domains and in co-citation analysis.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "This paper combines both quantitative and qualitative methods in evaluating knowledge domain maps.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "This paper offers a new framework of evaluating knowledge domain maps.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "This paper summarizes previous studies regarding author co-citation analysis in a good manner.",
+      "facet": "other"
+    }
+  ]
+}

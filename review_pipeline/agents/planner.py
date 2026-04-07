@@ -14,6 +14,7 @@ from review_pipeline.agents.runtime import (
     _default_review_constraints,
     artifact_path_from_output_key,
     build_agent_run_request,
+    normalize_planner_canonical_titles,
 )
 from review_pipeline.contracts import assert_strategy_equal, extract_strategy, normalize_outline_payload
 from review_pipeline.validation.schema_runtime import validate_payload
@@ -24,7 +25,9 @@ def run_planner_agent(request: AgentRunRequest) -> AgentRunResult:
     planner_input = PlannerInput(
         topic_id=request.topic_id,
         highlight_strategy=request.highlight_strategy,
-        papers=request.papers,
+        papers=request.agent_papers,
+        highlight_payload=request.highlight_payloads.get("planner"),
+        highlight_payload_meta=request.highlight_payload_metas.get("planner"),
         constraints=_default_review_constraints(),
     )
     planner_payload = planner_input.model_dump(mode="json", exclude_none=True)
@@ -34,6 +37,7 @@ def run_planner_agent(request: AgentRunRequest) -> AgentRunResult:
     planner_candidate["version"] = 1
     planner_output = PlannerOutput.model_validate(planner_candidate)
     planner_out = normalize_outline_payload(planner_output.model_dump(mode="json", exclude_none=True))
+    planner_out = normalize_planner_canonical_titles(planner_out)
     assert_strategy_equal(extract_strategy(planner_out), request.highlight_strategy, "planner output")
     validate_payload(planner_out, request.schemas["outline"], schema_name=str(request.schema_paths["outline"]))
 

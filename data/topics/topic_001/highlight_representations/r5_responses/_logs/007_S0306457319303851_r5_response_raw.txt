@@ -1,0 +1,76 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457319303851_c1",
+      "claim_text": "The paper aims to identify breakthrough scientific papers by addressing the shortcomings of traditional citation analysis.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Citation analysis does not tell the whole story about the innovativeness of scientific papers."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319303851_c2",
+      "claim_text": "A novel method is proposed that uses a classifier for predicting publication years based on latent topic distributions and calculates real-number innovation scores to identify breakthrough papers.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "A real-number paper innovation score based on publication year prediction error is proposed."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319303851_c3",
+      "claim_text": "An LDA topic model and SVM classifier have been trained for predicting paper publication years.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "An LDA topic model and SVM classifier for predicting paper publication years have been trained."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319303851_c4",
+      "claim_text": "High citation counts usually correlate to high innovation scores.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "High citation counts usually correlate to high innovation scores."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319303851_c5",
+      "claim_text": "The proposed approach can complement existing citation-based measures and opens a novel research direction for time-based, innovation-centered scientific output evaluation.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The proposed approach can complement existing citation-based measures of article importance and author contribution analysis; it opens as well novel research direction for time-based, innovation-centered research scientific output evaluation."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319303851_c6",
+      "claim_text": "Traditional scientometric approaches have limitations, as citation analysis does not fully capture innovativeness and may favor prominent authors.",
+      "claim_type": "limitation",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Citation analysis does not tell the whole story about the innovativeness of scientific papers. Works by prominent authors tend to receive disproportionately many citations, while publications by less well-known researchers covering the same topics may not attract as much attention."
+        }
+      ]
+    }
+  ]
+}

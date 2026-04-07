@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S030645732100217X_c1",
+      "claim_text": "The paper leverages Natural Language Processing to create a domain-specific Named-Entity Recognition model from diverse online media for extracting historical floods, storms, and adaptation measures.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Leverage NLP to create a domain specific NER model from a diverse set of online media"
+        }
+      ]
+    },
+    {
+      "claim_id": "S030645732100217X_c2",
+      "claim_text": "The hybrid NER model employs domain-specific machine learning models, linguistic features, and rule-based matching to extract information from newspapers.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Rely on domain-specific statistical models, linguistics, and rule-based matching"
+        }
+      ]
+    },
+    {
+      "claim_id": "S030645732100217X_c3",
+      "claim_text": "The approach bolsters acceptable corpus formats and maintains similar accuracy and reliability compared to previous methods, with minimal accuracy loss.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Bolsters the acceptable corpus formats and maintains similar accuracy and reliability"
+        }
+      ]
+    },
+    {
+      "claim_id": "S030645732100217X_c4",
+      "claim_text": "The result is a highly reliable and geographically relevant dataset of flood events, risk reduction projects, and storm locations across the United States.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Result is a highly reliable and geographically relevant dataset"
+        }
+      ]
+    },
+    {
+      "claim_id": "S030645732100217X_c5",
+      "claim_text": "The model extracted precise locations of nearly 650,000 flood events, including 27,444 streets, 181,076 flood risk reduction projects, and 435,353 storm locations in the United States over the past two decades.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "Find precise locations of nearly 650k flood events in the US in the past two decades"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "The interaction effect of Hotel Star Class (HSC) and Review Rating (RR) is confirmed to affect review helpfulness.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "The concept of review helpfulness is posed to include three variables. All had a varying and significant effect on review helpfulness.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Model tree (M5P) outperformed linear regression and support vector regression.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Certain predictors (such as badges earned) are back-traced to the time when a review was written in order to improve prediction accuracy of existing studies.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Prediction accuracy improves after review visibility, interaction effect and improved data collection are taken into account.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

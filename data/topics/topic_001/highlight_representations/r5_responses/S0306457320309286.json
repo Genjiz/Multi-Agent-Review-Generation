@@ -1,0 +1,69 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457320309286_c1",
+      "claim_text": "Co-LSTM is a classifier designed for sentiment analysis of consumer reviews posted on social media.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Co-LSTM is a classifier for sentiment analysis of social media reviews."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457320309286_c2",
+      "claim_text": "Co-LSTM leverages the best features of both convolutional neural network and Long short-term memory to model the classifier.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Co-LSTM leverages the best features of both convolutional neural network and Long short-term memory in order to model the classifier."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457320309286_c3",
+      "claim_text": "Word embedding model has been applied in constructing vocabulary dictionary for the Co-LSTM model.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Word embedding model has been applied in constructing vocabulary dictionary."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457320309286_c4",
+      "claim_text": "Co-LSTM outperforms other machine learning and deep learning models in terms of accuracy and other parameters, as shown in experimental comparisons.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Co-LSTM is compared with other machine learning and deep learning models."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The experimental results show that the proposed ensemble model outperforms other machine learning approaches in terms of accuracy and other parameters."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457320309286_c5",
+      "claim_text": "Co-LSTM is highly adaptable to big social data, scalable, and domain-agnostic, making it suitable for diverse applications.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The proposed Co-LSTM model is mainly aimed at two objectives in sentiment analysis. First, it is highly adaptable in examining big social data, keeping scalability in mind, and secondly, unlike the conventional machine learning approaches, it is free from any particular domain."
+        }
+      ]
+    }
+  ]
+}

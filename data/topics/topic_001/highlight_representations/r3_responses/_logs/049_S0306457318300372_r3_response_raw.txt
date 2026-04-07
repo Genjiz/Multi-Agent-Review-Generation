@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "A theoretical connection is made between sentence retrieval and the extraction of a transversal in a hypergraph.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "A new computationally efficient topic model is proposed, based on the semantic clustering of terms.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "In our hypergraph model, each hyperedge represents a topic of the corpus, and each sentence is tagged with multiple topics.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "The proposed algorithms are computationally cheaper than existing hypergraph-based summarizers.",
+      "facet": "practical_value"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "On real-world datasets, our model outperforms existing graph-based summarization systems by 6% of ROUGE-SU4 F-measure.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

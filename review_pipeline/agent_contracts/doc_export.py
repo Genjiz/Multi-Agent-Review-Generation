@@ -10,13 +10,21 @@ from typing import Any
 from pydantic import BaseModel
 
 from review_pipeline.agent_contracts.auditor import AuditorInput, AuditorOutput
-from review_pipeline.agent_contracts.common import ClaimCitation, HighlightStrategy, PaperRecord, ReferenceRegistry
+from review_pipeline.agent_contracts.common import (
+    AgentPaperContext,
+    ClaimCitation,
+    HighlightPayload,
+    HighlightPayloadMeta,
+    HighlightStrategy,
+    ReferenceRegistry,
+)
 from review_pipeline.agent_contracts.comparator import ComparatorInput, ComparatorOutput
 from review_pipeline.agent_contracts.intro_conclusion_writer import (
     IntroConclusionWriterInput,
     IntroConclusionWriterOutput,
 )
 from review_pipeline.agent_contracts.planner import PlannerInput, PlannerOutput
+from review_pipeline.agent_contracts.review_editor import ReviewEditorInput, ReviewEditorOutput
 from review_pipeline.agent_contracts.section_writer import SectionWriterInput, SectionWriterOutput
 
 
@@ -61,9 +69,19 @@ def get_shared_model_bindings() -> list[SharedModelBinding]:
             summary="整次运行共享的高亮策略对象，负责固定 representation、source、injection_mode 等实验变量。",
         ),
         SharedModelBinding(
-            title="PaperRecord",
-            model_cls=PaperRecord,
-            summary="单篇论文的标准化输入记录，是 planner、comparator 和 section_writer 的共同输入基元。",
+            title="AgentPaperContext",
+            model_cls=AgentPaperContext,
+            summary="传递给各 agent 的基础论文视图，不再直接暴露原始 highlights 字段。",
+        ),
+        SharedModelBinding(
+            title="HighlightPayload",
+            model_cls=HighlightPayload,
+            summary="runtime 根据当前 representation 选中的预计算高亮工件，按注入策略选择性透传给各 agent。",
+        ),
+        SharedModelBinding(
+            title="HighlightPayloadMeta",
+            model_cls=HighlightPayloadMeta,
+            summary="与 HighlightPayload 配套的附加元数据，记录 representation、schema_version、strategy_id 与工件路径。",
         ),
         SharedModelBinding(
             title="ReferenceRegistry",
@@ -73,7 +91,7 @@ def get_shared_model_bindings() -> list[SharedModelBinding]:
         SharedModelBinding(
             title="ClaimCitation",
             model_cls=ClaimCitation,
-            summary="正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 section_writer 首次生成，后续继续传给 intro_conclusion_writer 与 auditor。",
+            summary="正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 section_writer 首次生成，后续继续传给 intro_conclusion_writer、review_editor 与 auditor。",
         ),
     ]
 
@@ -112,6 +130,13 @@ def get_agent_doc_bindings() -> list[AgentDocBinding]:
             output_model_cls=IntroConclusionWriterOutput,
         ),
         AgentDocBinding(
+            title="Review Editor",
+            prompt_path="prompts/review_editor.md",
+            schema_note="当前阶段没有独立的仓库内 schema 快照，结构真值由 ReviewEditorOutput 直接承载。",
+            input_model_cls=ReviewEditorInput,
+            output_model_cls=ReviewEditorOutput,
+        ),
+        AgentDocBinding(
             title="Auditor",
             prompt_path="prompts/auditor.md",
             schema_path="schemas/audit_report.schema.json",
@@ -130,7 +155,7 @@ def render_agent_contracts_doc(root: Path) -> str:
         "## 1. 文档定位",
         "",
         "本文档由 `review_pipeline/agent_contracts/doc_export.py` 自动生成，结构真值来自 Python 合同模型。",
-        "它的职责是为人类阅读者提供统一入口，帮助快速理解共享对象、5 个 agent 的输入输出字段及其语义。",
+        "它的职责是为人类阅读者提供统一入口，帮助快速理解共享对象、6 个 agent 的输入输出字段及其语义。",
         "",
         "当前约束如下：",
         "",

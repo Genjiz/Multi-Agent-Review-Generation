@@ -6,7 +6,13 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from review_pipeline.agent_contracts.common import ClaimCitation, HighlightStrategy, ReferenceRegistry
+from review_pipeline.agent_contracts.common import (
+    ClaimCitation,
+    HighlightPayload,
+    HighlightPayloadMeta,
+    HighlightStrategy,
+    ReferenceRegistry,
+)
 
 
 class AuditThresholds(BaseModel):
@@ -78,12 +84,17 @@ class AuditorInput(BaseModel):
     topic_id: str = Field(description="当前主题标识")
     highlight_strategy: HighlightStrategy = Field(description="本次运行使用的高亮策略")
     review_file: str = Field(description="待审计综述文件路径")
-    review_markdown: str = Field(description="待审计综述正文 markdown")
+    review_markdown: str = Field(description="待审计综述 markdown")
     claim_citation_file: str = Field(description="待审计 claim_citation 文件路径")
     claim_citation: ClaimCitation = Field(description="待审计的论断级引用映射")
     reference_registry_file: str = Field(description="待审计 reference_registry 文件路径")
     reference_registry: ReferenceRegistry = Field(description="整次运行共享的引用注册表真值")
     thresholds: AuditThresholds = Field(description="当前审计使用的阈值配置")
+    highlight_payload: HighlightPayload | None = Field(default=None, description="当前 agent 可见的高亮表征工件")
+    highlight_payload_meta: HighlightPayloadMeta | None = Field(
+        default=None,
+        description="当前高亮表征工件的附加元数据",
+    )
 
 
 class AuditorOutput(BaseModel):

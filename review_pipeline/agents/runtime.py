@@ -10,10 +10,16 @@ from typing import Any, Callable
 
 from review_pipeline.artifacts import resolve_run_output, save_json
 from review_pipeline.agent_contracts.auditor import AuditorOutput
+from review_pipeline.agent_contracts.common import AgentPaperContext, HighlightStrategy
 from review_pipeline.agent_contracts.comparator import ComparatorOutput
 from review_pipeline.agent_contracts.format_instructions import render_model_instructions
 from review_pipeline.agent_contracts.intro_conclusion_writer import IntroConclusionWriterOutput
-from review_pipeline.agent_contracts.planner import PlannerLLMOutput, PlannerOutput
+from review_pipeline.agent_contracts.planner import (
+    DEFAULT_CANONICAL_SECTION_TITLES,
+    PlannerLLMOutput,
+    PlannerOutput,
+)
+from review_pipeline.agent_contracts.review_editor import ReviewEditorOutput
 from review_pipeline.agent_contracts.section_writer import SectionWriterOutput
 from review_pipeline.config import load_run_config
 from review_pipeline.data.reference_registry import build_registry
@@ -24,17 +30,26 @@ from review_pipeline.llm.adapter import (
     invoke_json,
     invoke_json_with_mock,
 )
+from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
+from review_pipeline.highlight_representation.policy import build_agent_visibility
 from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.validation.schema_runtime import load_schema_file
 
 
-REQUIRED_SECTION_TITLES = [
-    "Introduction",
-    "Comparison",
-    "Research Gaps",
-    "Future Directions",
-    "Conclusion",
-]
+REQUIRED_SECTION_TITLES = list(DEFAULT_CANONICAL_SECTION_TITLES)
+
+CANONICAL_SECTION_TITLE_ALIASES = {
+    "introduction": "引言",
+    "comparison": "比较分析",
+    "research gaps": "研究空白",
+    "future directions": "未来方向",
+    "conclusion": "结论",
+    "引言": "引言",
+    "比较分析": "比较分析",
+    "研究空白": "研究空白",
+    "未来方向": "未来方向",
+    "结论": "结论",
+}
 
 
 @dataclass
@@ -52,6 +67,11 @@ class AgentRunRequest:
     highlight_strategy: dict[str, Any]
     papers_file: Path
     papers: list[dict[str, Any]]
+    agent_papers: list[dict[str, Any]]
+    highlight_payload: dict[str, Any] | None
+    highlight_payload_meta: dict[str, Any] | None
+    highlight_payloads: dict[str, dict[str, Any] | None]
+    highlight_payload_metas: dict[str, dict[str, Any] | None]
     reference_registry: dict[str, Any]
     reference_registry_path: Path
     prompt_texts: dict[str, str]
@@ -112,6 +132,42 @@ def _default_review_constraints() -> dict[str, Any]:
     }
 
 
+def canonicalize_section_title(title: object) -> str:
+    """将章节标题收口到当前约定的中文 canonical title。"""
+    token = str(title or "").strip()
+    if not token:
+        return token
+    return CANONICAL_SECTION_TITLE_ALIASES.get(token.casefold(), token)
+
+
+def canonicalize_required_sections(required_sections: object) -> list[str]:
+    """规范化 planner 约束中的 required_sections 列表。"""
+    if not isinstance(required_sections, list):
+        return list(REQUIRED_SECTION_TITLES)
+
+    normalized: list[str] = []
+    for item in required_sections:
+        title = canonicalize_section_title(item)
+        if title:
+            normalized.append(title)
+    return normalized or list(REQUIRED_SECTION_TITLES)
+
+
+def normalize_planner_canonical_titles(payload: dict[str, Any]) -> dict[str, Any]:
+    """将 planner 输出中的 canonical title 与约束统一收口到中文。"""
+    sections = payload.get("sections")
+    if isinstance(sections, list):
+        for section in sections:
+            if not isinstance(section, dict):
+                continue
+            section["title"] = canonicalize_section_title(section.get("title"))
+
+    constraints = payload.get("constraints")
+    if isinstance(constraints, dict):
+        constraints["required_sections"] = canonicalize_required_sections(constraints.get("required_sections"))
+    return payload
+
+
 def _resolve_run_identity(
     project_root: Path,
     project_cfg: dict[str, Any],
@@ -137,7 +193,62 @@ def _require_highlight_strategy(strategy_cfg: dict[str, Any]) -> dict[str, Any]:
     missing_strategy = sorted(required_strategy_keys - set(highlight_strategy.keys()))
     if missing_strategy:
         raise ValueError(f"Missing highlight_strategy keys in run.yaml: {missing_strategy}")
-    return highlight_strategy
+    try:
+        return HighlightStrategy.model_validate(highlight_strategy).model_dump(mode="json", exclude_none=True)
+    except Exception as exc:
+        raise ValueError(f"Invalid highlight_strategy in run.yaml: {exc}") from exc
+
+
+def build_agent_papers(papers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """将原始论文记录裁剪为不含 highlights 的基础 agent 视图。"""
+
+    return [
+        AgentPaperContext.model_validate(paper).model_dump(mode="json", exclude_none=True)
+        for paper in papers
+    ]
+
+
+def build_agent_highlight_views(
+    injection_mode: str,
+    highlight_payload: dict[str, Any] | None,
+    highlight_payload_meta: dict[str, Any] | None,
+) -> tuple[dict[str, dict[str, Any] | None], dict[str, dict[str, Any] | None]]:
+    """按注入策略为各 agent 构造 highlight payload 可见性映射。"""
+
+    visibility = build_agent_visibility(injection_mode)
+    payloads = {
+        agent: highlight_payload if is_visible else None
+        for agent, is_visible in visibility.items()
+    }
+    payload_metas = {
+        agent: highlight_payload_meta if is_visible else None
+        for agent, is_visible in visibility.items()
+    }
+    return payloads, payload_metas
+
+
+def load_runtime_highlight_context(
+    project_root: Path,
+    papers_file: Path,
+    topic_id: str,
+    highlight_strategy: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """根据当前实验条件加载预计算高亮工件与附加元数据。"""
+
+    highlight_output_dir = papers_file.parent / "highlight_representations"
+    highlight_payload, highlight_payload_meta = load_highlight_payload_bundle(
+        output_dir=highlight_output_dir,
+        representation=str(highlight_strategy["representation"]),
+        source=str(highlight_strategy["source"]),
+        strategy_id=str(highlight_strategy.get("strategy_id") or ""),
+        project_root=project_root,
+    )
+    if str(highlight_payload.get("topic_id")) != topic_id:
+        raise ValueError(
+            "Loaded highlight payload topic_id does not match run config: "
+            f"payload={highlight_payload.get('topic_id')}, expected={topic_id}"
+        )
+    return highlight_payload, highlight_payload_meta
 
 
 def _load_agent_assets(
@@ -291,7 +402,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "sections": [
                 {
                     "section_id": "sec_1",
-                    "title": "Thematic Comparison",
+                    "title": "比较分析",
                     "objective": "Compare representative approaches",
                     "subsections": [
                         {
@@ -356,7 +467,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         sections = planner_outline.get("sections", []) if isinstance(planner_outline, dict) else []
         target_section = sections[0] if isinstance(sections, list) and sections and isinstance(sections[0], dict) else {}
         section_id = str(target_section.get("section_id", "sec_1"))
-        section_title = str(target_section.get("title", "Thematic Comparison"))
+        section_title = str(target_section.get("title", "比较分析"))
         used_paper_ids = [
             paper["paper_id"]
             for paper in papers[:2]
@@ -402,6 +513,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "version": 1,
             "topic_id": topic_id,
             "highlight_strategy": strategy,
+            "review_title": "面向主题的自动综述",
             "intro_markdown": "This review summarizes representative methods and evidence patterns.",
             "conclusion_markdown": "Evidence strength varies across methods and motivates future work.",
             "future_directions": ["Stronger evaluation protocols", "Better reporting of limitations"],
@@ -447,6 +559,15 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             },
         }
 
+    if agent_name == "review_editor":
+        return {
+            "version": 1,
+            "topic_id": topic_id,
+            "highlight_strategy": strategy,
+            "edited_review_markdown": str(payload.get("review_markdown", "")),
+            "edit_notes": ["统一了全文术语与衔接语气。"],
+        }
+
     raise ValueError(f"Unknown agent name for mock responder: {agent_name}")
 
 
@@ -481,9 +602,21 @@ def build_agent_run_request(
     run_dir.mkdir(parents=True, exist_ok=True)
 
     highlight_strategy = _require_highlight_strategy(experiment_cfg)
+    topic_id = str(input_cfg.get("topic_id", "topic_001"))
     papers_file = _resolve_path(project_root, str(input_cfg.get("papers_file")))
     papers = _load_jsonl(papers_file)
-    topic_id = str(input_cfg.get("topic_id", "topic_001"))
+    agent_papers = build_agent_papers(papers)
+    highlight_payload, highlight_payload_meta = load_runtime_highlight_context(
+        project_root=project_root,
+        papers_file=papers_file,
+        topic_id=topic_id,
+        highlight_strategy=highlight_strategy,
+    )
+    highlight_payloads, highlight_payload_metas = build_agent_highlight_views(
+        str(highlight_strategy["injection_mode"]),
+        highlight_payload=highlight_payload,
+        highlight_payload_meta=highlight_payload_meta,
+    )
 
     reference_registry = build_registry(papers=papers, source_path=papers_file)
     ref_path = resolve_run_output(run_dir, str(outputs_cfg.get("reference_registry_file", "final/reference_registry_final.json")))
@@ -502,6 +635,7 @@ def build_agent_run_request(
             "comparator": render_model_instructions(ComparatorOutput),
             "section_writer": render_model_instructions(SectionWriterOutput),
             "intro_conclusion_writer": render_model_instructions(IntroConclusionWriterOutput),
+            "review_editor": render_model_instructions(ReviewEditorOutput),
             "auditor": render_model_instructions(AuditorOutput),
         },
         stream_enabled=stream_enabled,
@@ -520,6 +654,11 @@ def build_agent_run_request(
         highlight_strategy=highlight_strategy,
         papers_file=papers_file,
         papers=papers,
+        agent_papers=agent_papers,
+        highlight_payload=highlight_payload,
+        highlight_payload_meta=highlight_payload_meta,
+        highlight_payloads=highlight_payloads,
+        highlight_payload_metas=highlight_payload_metas,
         reference_registry=reference_registry,
         reference_registry_path=ref_path,
         prompt_texts=prompt_texts,

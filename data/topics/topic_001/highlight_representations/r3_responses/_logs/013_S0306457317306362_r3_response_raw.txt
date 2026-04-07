@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "It combines multiple sentiment dictionaries to improve word coverage limit.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "It integrates negation, but-clause, sarcasm, subjective/objective, question/ conditional handling.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "It integrates the semantic relations between words, and their syntactic composition to capture the meaning in comparison between a sentence and the user query.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "It expands the words in the query and sentences to tackle the problem of information limit.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Experiment results on Blog06 & DUC2006 displayed that it is to be preferred over the existing methods.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

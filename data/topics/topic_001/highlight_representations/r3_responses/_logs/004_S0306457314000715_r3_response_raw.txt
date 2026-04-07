@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We extend citation-based summarization techniques to use both cited and citing documents.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Our method combines citation text with other elements of cited and citing documents, such as the full text and catchphrases.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "We investigate using citations to extract information from the target document.",
+      "facet": "research_object"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "We apply these techniques on the domain of legal judgements, a new area for citations-based summarization.",
+      "facet": "practical_value"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "On a legal summarization corpus, our methods outperform competitive baselines.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

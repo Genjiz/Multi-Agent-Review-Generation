@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "This paper proposes a new model for financial crisis prediction.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "The Ant Colony optimization (ACO) is used to build the proposed model.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "The proposed model is verified using five benchmark datasets.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "The proposed ACO model outperform different existing AI models.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

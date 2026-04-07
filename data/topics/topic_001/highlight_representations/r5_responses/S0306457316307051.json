@@ -1,0 +1,72 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457316307051_c1",
+      "claim_text": "The paper identifies a drawback in the Balanced Accuracy (ACC2) feature ranking metric: it ignores relative document frequencies when ranking terms.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We analyzed Balanced Accuracy (ACC2) feature ranking metrics and identified its draw backs."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "This however results in assigning equal ranks to terms having equal difference, ignoring their relative document frequencies in the classes."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316307051_c2",
+      "claim_text": "A new feature ranking metric, Normalized Difference Measure (NDM), is proposed to address ACC2's limitation by normalizing with the minimum of true positive rate and false positive rate.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "We proposed to normalize Balanced Accuracy by minimum of tpr and fpr values."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "In this paper we propose a new feature ranking (FR) metric, called normalized difference measure (NDM), which takes into account the relative document frequencies."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316307051_c3",
+      "claim_text": "The proposed NDM metric is compared against seven well-known feature ranking metrics on seven text classification datasets using multinomial naive Bayes and support vector machines.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "We compared results of proposed feature ranking metric with seven well known feature ranking metrics on seven datasets."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The performance of NDM is investigated against seven well known feature ranking metrics including odds ratio (OR), chi squared (CHI), information gain (IG), distinguishing feature selector (DFS), gini index (GINI) ,balanced accuracy measure (ACC2) and Poisson ratio (POIS) on seven datasets namely WebACE(WAP,K1a,K1b), Reuters (RE0, RE1),spam email dataset and 20 newsgroups using the multinomial naive Bayes (MNB) and supports vector machines (SVM) classifiers."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316307051_c4",
+      "claim_text": "In experimental trials, the NDM metric outperforms the seven other metrics in 66% of cases for macro-F1 and 51% for micro-F1 measures.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Newly proposed metric outperforms in more than 60% cases of our experimental trials."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Our results show that the NDM metric outperforms the seven metrics in 66% cases in terms of macro-F1 measure and in 51% cases in terms of micro F1 measure in our experimental trials on these datasets."
+        }
+      ]
+    }
+  ]
+}

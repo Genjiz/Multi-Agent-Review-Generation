@@ -4,7 +4,20 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from review_pipeline.agent_contracts.common import HighlightStrategy, PaperRecord
+from review_pipeline.agent_contracts.common import (
+    AgentPaperContext,
+    HighlightPayload,
+    HighlightPayloadMeta,
+    HighlightStrategy,
+)
+
+DEFAULT_CANONICAL_SECTION_TITLES = [
+    "引言",
+    "比较分析",
+    "研究空白",
+    "未来方向",
+    "结论",
+]
 
 
 class PlannerConstraints(BaseModel):
@@ -12,7 +25,10 @@ class PlannerConstraints(BaseModel):
 
     target_words_min: int = Field(description="目标最小字数")
     target_words_max: int = Field(description="目标最大字数")
-    required_sections: list[str] = Field(description="必须覆盖的章节标题列表")
+    required_sections: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_CANONICAL_SECTION_TITLES),
+        description="必须覆盖的章节标题列表",
+    )
 
 
 class PlannerInput(BaseModel):
@@ -20,7 +36,12 @@ class PlannerInput(BaseModel):
 
     topic_id: str = Field(description="当前主题标识")
     highlight_strategy: HighlightStrategy = Field(description="本次运行的高亮策略")
-    papers: list[PaperRecord] = Field(description="当前主题下的论文集合")
+    papers: list[AgentPaperContext] = Field(description="当前主题下的基础论文视图集合")
+    highlight_payload: HighlightPayload | None = Field(default=None, description="当前 agent 可见的高亮表征工件")
+    highlight_payload_meta: HighlightPayloadMeta | None = Field(
+        default=None,
+        description="当前高亮表征工件的附加元数据",
+    )
     constraints: PlannerConstraints | None = Field(default=None, description="规划阶段的字数与章节约束")
 
 
@@ -38,10 +59,7 @@ class SectionPlan(BaseModel):
     section_id: str = Field(description="章节唯一标识")
     title: str = Field(description="章节标题")
     objective: str = Field(description="该章节的核心写作目标")
-    subsections: list[SubsectionPlan] = Field(
-        default_factory=list,
-        description="该章节下的小节规划列表",
-    )
+    subsections: list[SubsectionPlan] = Field(default_factory=list, description="该章节下的小节规划列表")
 
 
 class CoveragePlanItem(BaseModel):

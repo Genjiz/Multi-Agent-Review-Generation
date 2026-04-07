@@ -16,10 +16,12 @@ from typing import Any, Callable
 from review_pipeline.artifacts import resolve_run_output, save_json, save_markdown
 from review_pipeline.agents.auditor import run_auditor_agent
 from review_pipeline.agents.comparator import run_comparator_agent
-from review_pipeline.agents.intro_conclusion_writer import run_intro_conclusion_writer_agent
+from review_pipeline.agents.intro_conclusion_writer import compose_final_review, run_intro_conclusion_writer_agent
 from review_pipeline.agents.planner import run_planner_agent
+from review_pipeline.agents.review_editor import run_review_editor_agent
 from review_pipeline.agents.runtime import build_agent_run_request
 from review_pipeline.agents.section_writer import run_section_writer_agent
+from review_pipeline.agent_contracts.common import HighlightStrategy
 from review_pipeline.agent_contracts.comparator import ComparatorInput, ComparatorOutput
 from review_pipeline.agent_contracts.format_instructions import render_model_instructions
 from review_pipeline.agent_contracts.auditor import AuditorInput, AuditorOutput
@@ -27,8 +29,13 @@ from review_pipeline.agent_contracts.intro_conclusion_writer import (
     IntroConclusionWriterInput,
     IntroConclusionWriterOutput,
 )
-from review_pipeline.agent_contracts.planner import PlannerInput, PlannerOutput
-from review_pipeline.agent_contracts.planner import PlannerLLMOutput
+from review_pipeline.agent_contracts.planner import (
+    DEFAULT_CANONICAL_SECTION_TITLES,
+    PlannerInput,
+    PlannerLLMOutput,
+    PlannerOutput,
+)
+from review_pipeline.agent_contracts.review_editor import ReviewEditorOutput
 from review_pipeline.agent_contracts.section_writer import SectionWriterInput, SectionWriterOutput
 from review_pipeline.config import load_run_config
 from review_pipeline.contracts import (
@@ -45,13 +52,7 @@ from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.validation.schema_runtime import load_schema_file, validate_payload
 
 
-REQUIRED_SECTION_TITLES = [
-    "Introduction",
-    "Comparison",
-    "Research Gaps",
-    "Future Directions",
-    "Conclusion",
-]
+REQUIRED_SECTION_TITLES = list(DEFAULT_CANONICAL_SECTION_TITLES)
 
 
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -121,7 +122,10 @@ def _require_highlight_strategy(strategy_cfg: dict[str, Any]) -> dict[str, Any]:
     missing_strategy = sorted(required_strategy_keys - set(highlight_strategy.keys()))
     if missing_strategy:
         raise ValueError(f"Missing highlight_strategy keys in run.yaml: {missing_strategy}")
-    return highlight_strategy
+    try:
+        return HighlightStrategy.model_validate(highlight_strategy).model_dump(mode="json", exclude_none=True)
+    except Exception as exc:
+        raise ValueError(f"Invalid highlight_strategy in run.yaml: {exc}") from exc
 
 
 def _load_agent_assets(
@@ -223,15 +227,13 @@ def _build_invoker(
     return _invoke
 
 
-def _compose_review_markdown(intro_out: dict[str, Any]) -> str:
-    """生成最终 markdown；如缺失完整正文，则回退为最小骨架。"""
-    review_markdown = str(intro_out.get("review_markdown", ""))
-    if review_markdown.strip():
-        return review_markdown
-    return (
-        "# Auto Review Draft\n\n"
-        f"## Introduction\n{intro_out.get('intro_markdown', '')}\n\n"
-        f"## Conclusion\n{intro_out.get('conclusion_markdown', '')}\n"
+def _compose_review_markdown(intro_out: dict[str, Any], section_drafts: list[dict[str, Any]]) -> str:
+    """根据结构化字段装配最终综述。"""
+    return compose_final_review(
+        review_title=intro_out.get("review_title"),
+        intro_markdown=intro_out.get("intro_markdown"),
+        section_drafts=section_drafts,
+        conclusion_markdown=intro_out.get("conclusion_markdown"),
     )
 
 
@@ -256,7 +258,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "sections": [
                 {
                     "section_id": "sec_1",
-                    "title": "Thematic Comparison",
+                    "title": "比较分析",
                     "objective": "Compare representative approaches",
                     "subsections": [
                         {
@@ -276,7 +278,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "constraints": {
                 "target_words_min": 3000,
                 "target_words_max": 5000,
-                "required_sections": ["Introduction", "Comparison", "Research Gaps", "Future Directions", "Conclusion"],
+                "required_sections": list(REQUIRED_SECTION_TITLES),
             },
         }
 
@@ -329,7 +331,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "section_drafts": [
                 {
                     "section_id": "sec_1",
-                    "title": "Thematic Comparison",
+                    "title": "比较分析",
                     "markdown": (
                         f"Representative methods differ in evidence strength [@{first_pid}; @{second_pid}]."
                     ),
@@ -361,6 +363,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "version": 1,
             "topic_id": topic_id,
             "highlight_strategy": strategy,
+            "review_title": "面向主题的自动综述",
             "intro_markdown": "This review summarizes representative methods and evidence patterns.",
             "conclusion_markdown": "Evidence strength varies across methods and motivates future work.",
             "future_directions": ["Stronger evaluation protocols", "Better reporting of limitations"],
@@ -404,6 +407,15 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
                 "missing_registry_for_claim_ids": [],
                 "claim_ids_missing_in_text": [],
             },
+        }
+
+    if agent_name == "review_editor":
+        return {
+            "version": 1,
+            "topic_id": topic_id,
+            "highlight_strategy": strategy,
+            "edited_review_markdown": str(payload.get("review_markdown", "")),
+            "edit_notes": ["统一了全文术语与衔接语气。"],
         }
 
     raise ValueError(f"Unknown agent name for mock responder: {agent_name}")
@@ -462,6 +474,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
             "comparator": render_model_instructions(ComparatorOutput),
             "section_writer": render_model_instructions(SectionWriterOutput),
             "intro_conclusion_writer": render_model_instructions(IntroConclusionWriterOutput),
+            "review_editor": render_model_instructions(ReviewEditorOutput),
             "auditor": render_model_instructions(AuditorOutput),
         },
         stream_enabled=stream_enabled,
@@ -540,7 +553,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
 
     # 阶段 4：组装审计器与后续校验器消费的最终产物。
     final_review_path = resolve_run_output(run_dir, str(outputs_cfg.get("final_review_file", "final/review_final.md")))
-    review_markdown = _compose_review_markdown(intro_out)
+    review_markdown = _compose_review_markdown(intro_out, section_out.get("section_drafts", []))
     save_markdown(final_review_path, review_markdown)
 
     claim_output_path = resolve_run_output(run_dir, str(outputs_cfg.get("claim_citation_file", "final/claim_citation_final.json")))
@@ -593,7 +606,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
 def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
     """执行当前主流程。
 
-    当前 5 个 agent 都已经拆为独立运行模块。
+    当前 6 个 agent 都已经拆为独立运行模块。
     这里复用共享 request，并串行调用各阶段 runtime。
     """
     request = build_agent_run_request(config_path=config_path, use_mock=use_mock)
@@ -602,9 +615,11 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
     run_comparator_agent(request)
     run_section_writer_agent(request)
     run_intro_conclusion_writer_agent(request)
+    run_review_editor_agent(request)
     run_auditor_agent(request)
 
     intro_path = request.artifact_paths["intro_conclusion_draft"]
+    review_editor_path = request.artifact_paths["review_editor_draft"]
     final_review_path = request.artifact_paths["final_review"]
     claim_output_path = request.artifact_paths["claim_citation"]
     audit_summary_path = request.artifact_paths["audit_summary"]
@@ -621,6 +636,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
             "comparison_matrix": str(request.artifact_paths["comparison_matrix"]).replace("\\", "/"),
             "section_draft": str(request.artifact_paths["section_draft"]).replace("\\", "/"),
             "intro_conclusion_draft": str(intro_path).replace("\\", "/"),
+            "review_editor_draft": str(review_editor_path).replace("\\", "/"),
             "final_review": str(final_review_path).replace("\\", "/"),
             "claim_citation": str(claim_output_path).replace("\\", "/"),
             "audit_summary": str(audit_summary_path).replace("\\", "/"),

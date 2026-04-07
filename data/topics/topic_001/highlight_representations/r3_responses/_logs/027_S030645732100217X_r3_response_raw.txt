@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Leverage NLP to create a domain specific NER model from a diverse set of online media",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Rely on domain-specific statistical models, linguistics, and rule-based matching",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Bolsters the acceptable corpus formats and maintains similar accuracy and reliability",
+      "facet": "practical_value"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Result is a highly reliable and geographically relevant dataset",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Find precise locations of nearly 650k flood events in the US in the past two decades",
+      "facet": "empirical_gain"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457315000515_c1",
+      "claim_text": "The paper proposes MEANS, a semantic question answering system for the medical domain.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We propose a semantic question answering system (MEANS) for the medical domain."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457315000515_c2",
+      "claim_text": "A novel query relaxation approach is introduced for question answering in MEANS.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "We introduce a novel query relaxation approach for question answering."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457315000515_c3",
+      "claim_text": "MEANS integrates NLP methods for deep analysis of questions and documents.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "MEANS integrates NLP methods allowing a deep analysis of questions and documents."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457315000515_c4",
+      "claim_text": "MEANS utilizes semantic Web technologies and standards for data sharing and integration.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "MEANS uses semantic Web technologies and standards for data sharing and integration."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457315000515_c5",
+      "claim_text": "Experimental results show promising performance of MEANS in terms of MRR and precision.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "Our experiments show promising results in terms of MRR and precision."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1323 @@
+{
+  "topic_id": "topic_001",
+  "representation": "r3",
+  "source": "author_highlights",
+  "schema_version": "1",
+  "papers": [
+    {
+      "paper_id": "S0306457316306318",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "First large-scale and fine-grained evaluation of query-based sampling techniques.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Learned keyword queries perform substantially better than queries derived from tuples.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Focusing on—and processing exhaustively—effective queries leads to high efficiency.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Focusing on—and processing in rounds—less-effective queries favors quality.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Filtering underperforming queries favors sampling efficiency but hurts quality.",
+          "facet": "limitation"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318300153",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We introduce a new classification algorithm based on LDA topic models.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The model benefits from a topic-categories mixture model in addition to the original LDA.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The proposed model can be used for classifying text to categories/domains.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "A set of 2800 Persian questions and a set of 1000 German questions from CQA websites have been annotated for our experiments.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Our model was compared to the state-of-the-art classification algorithms.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457322000681",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We study a novel problem of applying supervised graph contrastive learning to text classification, and propose a contrastive graph representation learning framework called CGA2TC.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The CGA2TC not only makes full use of labeled and unlabeled data but also randomly utilizes some nodes in the contrastive training process instead of all nodes to reduce resource consumption.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The CGA2TC with adaptive augmentation enables more effective preservation of the graph’s structure and obtains robust text representations for the text classification task.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We select two centrality measures for nodes in the adaptive augmentation section to measure the importance of the nodes, and then remove the edges of the nodes based on their importance to produce two contrastive views.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "We skillfully divide the GNN model into two parts, namely, a feature extractor and a classifier to better match the contrastive learning framework.",
+          "facet": "technical_key"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000715",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We extend citation-based summarization techniques to use both cited and citing documents.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Our method combines citation text with other elements of cited and citing documents, such as the full text and catchphrases.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We investigate using citations to extract information from the target document.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We apply these techniques on the domain of legal judgements, a new area for citations-based summarization.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "On a legal summarization corpus, our methods outperform competitive baselines.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000272",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We combine active and semi-supervised learning for cross-lingual sentiment classification.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Density analysis of unlabeled data is used in active learning.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We test our proposed model on three different languages.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "This model reduce manual labelling efforts in cross-lingual sentiment classification.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Results show that incorporating density analysis can speed up learning process.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315000515",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We propose a semantic question answering system (MEANS) for the medical domain.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We introduce a novel query relaxation approach for question answering.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "MEANS integrates NLP methods allowing a deep analysis of questions and documents.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "MEANS uses semantic Web technologies and standards for data sharing and integration.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Our experiments show promising results in terms of MRR and precision.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319303851",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "An LDA topic model and SVM classifier for predicting paper publication years have been trained.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "A real-number paper innovation score based on publication year prediction error is proposed.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "High citation counts usually correlate to high innovation scores.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457313000964",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "The impact of preprocessing on text classification in terms of various aspects is extensively examined.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Experiments are conducted on two different domains and in two different languages.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Choosing appropriate preprocessing tasks may improve classification accuracy significantly.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319303267",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Analyses of nine centrality measures with Structural Holes used for the first time in keyword extraction.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Centrality measures are correlated and with statistical similar performance when finding keywords.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Proposal of the multi-centrality index (MCI) to combine the most representative measures.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "MCI achieves a high precision, recall, and F1-score with statistical significance.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Clustering algorithms could not identify well the keyword group as the MCI approach.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319308441",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "This study contributes to generating the Roman Urdu corpus by annotating 10,021 reviews for the task of sentiment analysis.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The deep learning models such as RCNN can help in text classification task for the under resource Urdu language.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The RCNN outperforms Rule-based and N-gram methods, due to its ability to learn a language-independent textual context.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319300500",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "To our best knowledge, the Adversarial-neural Topic Model (ATM), proposed in this work, is the first attempt to model topics using adversarial training.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The proposed ATM could generate more coherent topics (considering five coherence measures) compared with the state-of-the-art baselines.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "In practical, the proposed ATM has good portability for other NLP task with limited modification of the model.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317300298",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "The impact of vocabulary reduction on topic modeling is explored for three data sets.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Results are compared using four document and topic-centered measures.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Removal of singly occurring terms has minimal influence on topics.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Removal of frequently occurring terms greatly influences topic outcomes for three measures.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317306362",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "It combines multiple sentiment dictionaries to improve word coverage limit.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "It integrates negation, but-clause, sarcasm, subjective/objective, question/ conditional handling.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "It integrates the semantic relations between words, and their syntactic composition to capture the meaning in comparison between a sentence and the user query.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "It expands the words in the query and sentences to tackle the problem of information limit.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Experiment results on Blog06 & DUC2006 displayed that it is to be preferred over the existing methods.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457322002655",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We propose the contrastive disentangled neural topic model based on topic embedding.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We use an explainable way to introduce contrastive learning to neural topic modeling.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We interpret the contrastive learning objective with MI maximization theory.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Experimental results demonstrate our proposed model’s disentanglement effectiveness.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319311227",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We propose a novel pipeline for the task of text classification, i.e., Pre-train Interact Fine-tune (PIF).",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "To the best of our knowledge, ours is the first attempt to model word interactions for text representation.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We introduce a two-perspective interaction representation for text classification.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We propose the Hybrid Language Model Pretrain-finetuning.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "We find that our proposal outperforms the state-of-the-art methods for text classification in terms of accuracy.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316307051",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We analyzed Balanced Accuracy (ACC2)feature ranking metrics and identified its draw backs.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We proposed to normalize Balanced Accuracy by minimum of tpr and fpr values.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We compared results of proposed feature ranking metric with seven well known feature ranking metrics on seven datasets.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Newly proposed metric outperforms in more than 60% cases of our experimental trials.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315000667",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We explore state-of-the-art supervised machine learning methods for sentiment analysis of Czech social media.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We provide a large human-annotated Czech social media corpus.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We explore different pre-processing techniques and employ various features and classifiers.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We experiment with five different feature selection algorithms.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Results are also reported on other widely popular domains, such as movie and product reviews.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321003137",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "A multi-feature entity recognition model is designed.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "A multi-feature word embedding algorithm is proposed, which integrates pinyin, radical and the meaning of the character itself, so that the word embedding vector has the characteristics of Chinese characters and the characteristics of diabetes text.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "In modeling, CNN and BiLSTM are used to extract the local and global features before and after the text sequence respectively, which solved the problem that the traditional method can not capture the dependence before and after the text sequence.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "CRF is used to output the predicted tag sequence.",
+          "facet": "technical_key"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457322000747",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "The interactive aspect words and contexts are employed for the sentence encoder and conduct parameters sharing.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The syntactic sentence relations, prior sentiment dictionary and some part-of-speech tagging information, are fused in the heterogeneous graph.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Experimental results show that our approach can outperform most state-of-the-art aspect sentiment classification methods.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000892",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "The rise of social media has fueled interest in sentiment classification.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "POS-RS is proposed for sentiment analysis based on part-of-speech analysis.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Ten public datasets were investigated to verify the effectiveness of POS-RS.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Experimental results reveal POS-RS can be used as a viable method.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315000497",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "To capture the sentiment of messages, several expressive forms are investigated.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Expressive signals enrich the feature space of baseline and ensemble classifiers.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Only adjectives play a fundamental role as expressive signal.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Pragmatic particles and expressive lengthening could lead to the de finition of erratic polarity classifiers.",
+          "facet": "limitation"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0268401218313914",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We propose a new procedure for text co-clustering.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We implement on textual data models developed for social network analysis.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We test the procedure on several corpora.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We highlight the implications in adopting this procedure, focusing on business sector.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316302825",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Targeted summarization technique for patent material.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Segment as intra-sentence summarization unit.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Exploitation of lexical chains across the whole patent document.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Full-fledged text generation techniques for summarization.",
+          "facet": "technical_key"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457322000656",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We show it is more challenging for the FSA than TBSA.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "SSENM employs semantic and syntactic knowledge to capture discriminative features.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "E-GCN enables each node representation to realize in-depth dependency connections.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We integrate the model-based and data-driven approach to construct the regressor.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Quality assessment methods are compared in two publicly available datasets.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0268401215000389",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We investigate current problems at the identified case study by means of interviews.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We analyze 20 official documents worldwide based on content analysis technique.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Findings will show the current state of classification system in Malaysia.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Findings conclude the strength and limitations of current official documents for managing records management, specifically for classification part.",
+          "facet": "limitation"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Findings from both data will contribute to the requirements of function-based classification.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457323002492",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We construct hierarchical and heterogeneous graphs to record dynamics of the citation network .",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We propose a novel model H2CGL to aggregate structural and temporal features.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The sensitivity of graph representations to potential citations is improved by contrastive learning.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Experimental results show that our model can reasonably make predictions.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S030645732100217X",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Leverage NLP to create a domain specific NER model from a diverse set of online media",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Rely on domain-specific statistical models, linguistics, and rule-based matching",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Bolsters the acceptable corpus formats and maintains similar accuracy and reliability",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Result is a highly reliable and geographically relevant dataset",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Find precise locations of nearly 650k flood events in the US in the past two decades",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457323002960",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Hierarchical constraint relationships between arguments help improve the precision of argument extraction.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Abstractive summarization can capture the global features of the document.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Dynamic branch thresholds can minimize over- or under-extraction of arguments.",
+          "facet": "technical_key"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317300614",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "In this work, we study query performance prediction (QPP) in the microblog search domain",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "a domain in which QPP is still understudied.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Our study is considered the most comprehensive in this domain in terms of the number of predictors, retrieval models, and test collections used.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We propose a set of predictors that generally outperform the state-of-the-art predictors across different retrieval models and with different collections.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Our results show that using expanded queries in predicting the performance of query expansion retrieval models gives much better prediction quality than using the original unexpanded queries.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[6]",
+          "text": "We found that temporal predictors that ignore the fact that not all queries are temporal are not very effective. We also noticed that the prediction of a set of best-performing predictors is much more effective over temporal queries than non-temporal ones.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[7]",
+          "text": "The strong performance of our proposed predictors shows their high potential to be utilized to improve microblog search and other closely-related tasks such as tweet timeline generation.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457320309286",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Co-LSTM is a classifier for sentiment analysis of social media reviews.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Co-LSTM leverages the best features of both convolutional neural network and Long short-term memory in order to model the classifier.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Word embedding model has been applied in constructing vocabulary dictionary.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Co-LSTM is compared with other machine learning and deep learning models.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318305612",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Current word embedding methods have several limitations despite of their usefulness.",
+          "facet": "limitation"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "This paper proposes sentiment lexicon embedding method to mitigate the limitation.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The proposed embedding does not require external sentiment lexicon resources.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The proposed method can represent better sentiment word's semantic relation.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "The proposed approach improves the performance of aspect-level sentiment analysis.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457320307950",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "This paper showcases the usage of author sequence in publication bylines in mapping knowledge domains and in co-citation analysis.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "This paper combines both quantitative and qualitative methods in evaluating knowledge domain maps.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "This paper offers a new framework of evaluating knowledge domain maps.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "This paper summarizes previous studies regarding author co-citation analysis in a good manner.",
+          "facet": "other"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0268401215301845",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "The interaction effect of Hotel Star Class (HSC) and Review Rating (RR) is confirmed to affect review helpfulness.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The concept of review helpfulness is posed to include three variables. All had a varying and significant effect on review helpfulness.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Model tree (M5P) outperformed linear regression and support vector regression.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Certain predictors (such as badges earned) are back-traced to the time when a review was written in order to improve prediction accuracy of existing studies.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Prediction accuracy improves after review visibility, interaction effect and improved data collection are taken into account.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457313001155",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "CST was refined by formalizing, pruning and organizing relations.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Refinements improved the annotation agreement in CSTNews corpus.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "A parser was built based on the refined version of CST.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The results obtained by the parser outperformed previous CST based parsers.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319308623",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Previous pharmacovigilance research fails to accurately discover drug side effects.",
+          "facet": "limitation"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We introduce a novel adverse drug event extraction algorithm using deep learning.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "We introduce the use of novel contextual word and sentence embeddings.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Results show that our model outperforms current pharmacovigilance models.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "This model can be applied to a wide variety of information extraction tasks.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321003149",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Proposes a deep learning recommendation model which integrates textual review sentiments and rating matrix.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The proposed model combines cross-grained sentiment of reviews and user-item rating-based matrix factorization.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The scheme extracts both fine-grained sentiments at the subsentence level and coarse-grained sentiments at the sentence level of reviews.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Experimental results show that the proposed model achieved better prediction results than other existing models.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321001102",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We propose a SR-NSTM for sparse and explainable text representation.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We extend SR-NSTM to supervised learning tasks with the max-margin posterior constraints.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Experimental results demonstrate the superiority of our models in perplexity, topic coherence and text classification accuracy.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321001345",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "A shift in writer’s opinions poses a challenge to author analysis solutions.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Time-related changes have to be considered in an authorship analysis task.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Drop in performance of solution highest for fiction books due to topical diversity.",
+          "facet": "limitation"
+        }
+      ]
+    },
+    {
+      "paper_id": "S026840122200038X",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Competitor identification requires advanced search strategies such as expert-based search queries.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The use of data mining applications in competitor identification requires regular updates of document collections.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Competitor identification requires the integration of different data source types to unfold the potential of data mining.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "A challenge is to identify competitors in business ecosystems consisting of business partners, customers and collaborators.",
+          "facet": "limitation"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457323003679",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We designed a syntax representation encoder to obtain syntax vectors.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We designed a syntax-guided transformer to model fine-grained syntax relations.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Experimental results show that our SRE-BERT performs exceptionally well in ABSA.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321002739",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Abundant newspaper articles are utilized to nowcast a business sentiment index.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The index shows a strong positive correlation with a traditional survey-based one.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Its properties are studied in comparison with other business conditions indicators.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The index and its temporal analysis could benefit policymakers and economists.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457324001110",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "A human-centered transparent artificial intelligence model towards promoting seniors to accept health misinformation detection results.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "A knowledge graph-aware two-stage framework driven by dual-process theory.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "A knowledge breath retrieval stage to efficiently distill essential knowledge pieces from knowledge graphs driven by human heuristic process.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "A knowledge depth reasoning stage with a hierarchical attention network to emulate coarse-to-fine human analytic process.",
+          "facet": "technical_key"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0268401218310910",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "This paper proposes a new model for financial crisis prediction.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "The Ant Colony optimization (ACO) is used to build the proposed model.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The proposed model is verified using five benchmark datasets.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The proposed ACO model outperform different existing AI models.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457323003539",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "First practical exploration of syntax elements in ancient Chinese understanding.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Novel confidence-based Syntax Encoding Network (cSEN) proposed.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "cSEN handles syntax noise effectively and performs brilliantly in downstream tasks.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "New dataset created for ancient Chinese poetry classification.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457324001122",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Learning continuous features of entities and relations.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Aggregating information from multiple sub-structures.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Mining the importance of different relation types to entity.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "Predicting missing triples through learned features and scoring function.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0740624X21000800",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "This paper aims to explore the potential of AI to better understand the dynamics of public budgeting.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Methods are based on the mul",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "layer perceptron and a multi-objective genetic algorithm.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The research analyzes data from the World Bank from 1960 to 2019, including 217 countries.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "The results provide evidence on the potential of AI-based analyses to support government decisionmaking.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318300165",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "Evaluation measures have been used arbitrarily in multilabel classification experiments, without an objective analysis of correlation or bias.",
+          "facet": "limitation"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "A comprehensive and detailed analysis of the correlation that exists between multilabel measures is presented.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Hamming Loss is a highly recommended measure, as it is not correlated with others and it is the most employed measure in the literature.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "At least 12 out of 16 multilabel measures adopted in the literature are highly correlated with each other.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317306581",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "The model is designed to learn a convolutional N-gram BiLSTM word embedding.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "Words are encoded by semantic and contextual information in short-long periods.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "The approach is robust across domains as well as languages.",
+          "facet": "empirical_gain"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The approach does not rely on linguistic resources.",
+          "facet": "practical_value"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318300372",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "A theoretical connection is made between sentence retrieval and the extraction of a transversal in a hypergraph.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "A new computationally efficient topic model is proposed, based on the semantic clustering of terms.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "In our hypergraph model, each hyperedge represents a topic of the corpus, and each sentence is tagged with multiple topics.",
+          "facet": "technical_key"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "The proposed algorithms are computationally cheaper than existing hypergraph-based summarizers.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "On real-world datasets, our model outperforms existing graph-based summarization systems by 6% of ROUGE-SU4 F-measure.",
+          "facet": "empirical_gain"
+        }
+      ]
+    },
+    {
+      "paper_id": "S030645732200320X",
+      "highlight_units": [
+        {
+          "highlight_id": "author_highlights[1]",
+          "text": "We present a literature review on NLP fact-checking research.",
+          "facet": "research_object"
+        },
+        {
+          "highlight_id": "author_highlights[2]",
+          "text": "We emphasize human-centered fact-checking research.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[3]",
+          "text": "Human-in-the-loop and interactive fact-checking research is crucial for user adoption.",
+          "facet": "practical_value"
+        },
+        {
+          "highlight_id": "author_highlights[4]",
+          "text": "We motivate a greater role for Human–Computer Interaction (HCI) in NLP work in fact-checking.",
+          "facet": "proposed_idea"
+        },
+        {
+          "highlight_id": "author_highlights[5]",
+          "text": "Research on human factors (e.g., intelligibility, trust) will complement prior work.",
+          "facet": "proposed_idea"
+        }
+      ]
+    }
+  ]
+}

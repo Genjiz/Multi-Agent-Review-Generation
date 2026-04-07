@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Proposes a deep learning recommendation model which integrates textual review sentiments and rating matrix.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "The proposed model combines cross-grained sentiment of reviews and user-item rating-based matrix factorization.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "The scheme extracts both fine-grained sentiments at the subsentence level and coarse-grained sentiments at the sentence level of reviews.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Experimental results show that the proposed model achieved better prediction results than other existing models.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

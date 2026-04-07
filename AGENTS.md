@@ -37,6 +37,7 @@ conda run -n mac_auto_review pip install <package>
 - 每次改动项目后，必须评估是否需要更新 `docs/architecture/current-system-architecture.md`。
 - 每次改动项目后，必须评估是否需要重新导出 `docs/architecture/agent-io-contracts.md`。
 - 每次改动项目后，必须评估是否需要更新 `docs/plans/07-target-multi-agent-implementation-spec.md`。
+- 每次完成一个 `docs/plans/` 下的实施计划或 design/implementation plan 后，必须向用户确认是否要归档到 `docs/plans/archive/`，未经确认不要自行移动。
 - 以下场景必须更新 `README.md`：
 1. 新增/删除关键脚本或目录结构变化。
 2. 输入输出格式变化（如 `papers.jsonl`、`reference_registry.json`）。

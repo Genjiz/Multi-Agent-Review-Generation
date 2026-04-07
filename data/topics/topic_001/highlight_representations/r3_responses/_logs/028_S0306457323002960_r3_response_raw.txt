@@ -1,0 +1,19 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "Hierarchical constraint relationships between arguments help improve the precision of argument extraction.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Abstractive summarization can capture the global features of the document.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Dynamic branch thresholds can minimize over- or under-extraction of arguments.",
+      "facet": "technical_key"
+    }
+  ]
+}

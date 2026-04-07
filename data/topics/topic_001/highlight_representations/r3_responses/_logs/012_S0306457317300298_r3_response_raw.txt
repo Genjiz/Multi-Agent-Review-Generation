@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "The impact of vocabulary reduction on topic modeling is explored for three data sets.",
+      "facet": "research_object"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Results are compared using four document and topic-centered measures.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Removal of singly occurring terms has minimal influence on topics.",
+      "facet": "empirical_gain"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Removal of frequently occurring terms greatly influences topic outcomes for three measures.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

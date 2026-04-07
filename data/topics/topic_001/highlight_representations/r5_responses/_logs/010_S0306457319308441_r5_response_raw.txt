@@ -1,0 +1,40 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457319308441_c1",
+      "claim_text": "This study contributes to generating a human-annotated benchmark corpus for Roman Urdu sentiment analysis by annotating 10,021 reviews.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "This study contributes to generating the Roman Urdu corpus by annotating 10,021 reviews for the task of sentiment analysis."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319308441_c2",
+      "claim_text": "Deep learning models such as Recurrent Convolutional Neural Network (RCNN) can help in text classification tasks for the under-resourced Urdu language.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "The deep learning models such as RCNN can help in text classification task for the under resource Urdu language."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457319308441_c3",
+      "claim_text": "The RCNN model outperforms Rule-based and N-gram methods in sentiment analysis for Roman Urdu, due to its ability to learn language-independent textual context.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "The RCNN outperforms Rule-based and N-gram methods, due to its ability to learn a language-independent textual context."
+        }
+      ]
+    }
+  ]
+}

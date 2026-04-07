@@ -1,0 +1,72 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_S0306457321001102_c1",
+      "claim_text": "We propose a semantic reinforcement neural variational sparse topic model (SR-NSTM) for sparse and explainable text representation learning.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "We propose a SR-NSTM for sparse and explainable text representation."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "we propose a semantic reinforcement neural variational sparse topic model (SR-NSTM) towards explainable and sparse latent text representation learning."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321001102_c2",
+      "claim_text": "SR-NSTM incorporates Bi-directional LSTM to embed document-level contextual information and uses zero-mean Laplace distribution and sparsemax to achieve sparse posterior representations.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "incorporates Bi-directional LSTM to embed contextual information at the document level."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "It achieves sparse posterior representations over documents and words with zero-mean Laplace distribution and topics with sparsemax."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321001102_c3",
+      "claim_text": "We extend SR-NSTM to supervised learning tasks by adding max-margin posterior regularization.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "We extend SR-NSTM to supervised learning tasks with the max-margin posterior constraints."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "we propose a supervised extension of SR-NSTM via adding the max-margin posterior regularization to tackle the supervised tasks."
+        }
+      ]
+    },
+    {
+      "claim_id": "paper_S0306457321001102_c4",
+      "claim_text": "Experimental results show that SR-NSTM achieves superior performance in perplexity, topic coherence, and text classification accuracy on datasets like Web Snippets, 20Newsgroups, BBC, and Biomedical.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Experimental results demonstrate the superiority of our models in perplexity, topic coherence and text classification accuracy."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Experimental results on Web Snippets, 20Newsgroups, BBC, and Biomedical datasets demonstrate that the contextual information and revisiting generative process can improve the performance, leading to the competitive performance of our models in learning coherent topics and explainable sparse representations for texts."
+        }
+      ]
+    }
+  ]
+}

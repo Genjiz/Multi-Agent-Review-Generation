@@ -1,0 +1,40 @@
+你正在为论文 S0306457322000681 生成 R5 claim cards。
+标题: Contrastive Graph Convolutional Networks with adaptive augmentation for text classification
+摘要: Text classification is an important research topic in natural language processing (NLP), and Graph Neural Networks (GNNs) have recently been applied in this task. However, in existing graph-based models, text graphs constructed by rules are not real graph data and introduce massive noise. More importantly, for fixed corpus-level graph structure, these models cannot sufficiently exploit the labeled and unlabeled information of nodes. Meanwhile, contrastive learning has been developed as an effective method in graph domain to fully utilize the information of nodes. Therefore, we propose a new graph-based model for text classification named CGA2TC, which introduces contrastive learning with an adaptive augmentation strategy into obtaining more robust node representation. First, we explore word co-occurrence and document word relationships to construct a text graph. Then, we design an adaptive augmentation strategy for the text graph with noise to generate two contrastive views that effectively solve the noise problem and preserve essential structure. Specifically, we design noise-based and centrality-based augmentation strategies on the topological structure of text graph to disturb the unimportant connections and thus highlight the relatively important edges. As for the labeled nodes, we take the nodes with same label as multiple positive samples and assign them to anchor node, while we employ consistency training on unlabeled nodes to constrain model predictions. Finally, to reduce the resource consumption of contrastive learning, we adopt a random sample method to select some nodes to calculate contrastive loss. The experimental results on several benchmark datasets can demonstrate the effectiveness of CGA2TC on the text classification task.
+作者高亮:
+- author_highlights[1]: We study a novel problem of applying supervised graph contrastive learning to text classification, and propose a contrastive graph representation learning framework called CGA2TC.
+- author_highlights[2]: The CGA2TC not only makes full use of labeled and unlabeled data but also randomly utilizes some nodes in the contrastive training process instead of all nodes to reduce resource consumption.
+- author_highlights[3]: The CGA2TC with adaptive augmentation enables more effective preservation of the graph’s structure and obtains robust text representations for the text classification task.
+- author_highlights[4]: We select two centrality measures for nodes in the adaptive augmentation section to measure the importance of the nodes, and then remove the edges of the nodes based on their importance to produce two contrastive views.
+- author_highlights[5]: We skillfully divide the GNN model into two parts, namely, a feature extractor and a classifier to better match the contrastive learning framework.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

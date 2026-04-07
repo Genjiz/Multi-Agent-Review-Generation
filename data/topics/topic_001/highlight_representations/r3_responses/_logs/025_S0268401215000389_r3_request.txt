@@ -1,0 +1,32 @@
+你正在为论文 S0268401215000389 生成 R3 facet-tagged highlights。
+标题: The requirement for developing functional records classification
+摘要: Records and information management (RIM) is managed based on the lifecycle concept which significantly marks three phases consist of the creation, maintenance and disposal. Classification is one of the elements in the creation phase alongside with capture. However, not much research were conducted on function-based classification making records left unclassified. Function-based classification is an approach to classify records based on respect des fonds and provenance. This study investigates the requirements for developing functional records classification in Malaysia. The study used qualitative approach to investigate the classification problems encountered by the identified case study using interview and content analysis techniques to collect data. The technique was used to seek the requirement for developing the function-based classification system. This paper reports the findings from the analyzed data.
+作者高亮:
+- author_highlights[1]: We investigate current problems at the identified case study by means of interviews.
+- author_highlights[2]: We analyze 20 official documents worldwide based on content analysis technique.
+- author_highlights[3]: Findings will show the current state of classification system in Malaysia.
+- author_highlights[4]: Findings conclude the strength and limitations of current official documents for managing records management, specifically for classification part.
+- author_highlights[5]: Findings from both data will contribute to the requirements of function-based classification.
+可用 facet 标签: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 highlight_units。
+返回格式示例:
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "示例高亮",
+      "facet": "technical_key"
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 highlights 等其他顶层键名。
+3. highlight_id 必须直接使用 author_highlights[n] 字符串。
+4. facet 必须是单个字符串，且只能从给定标签集中选一个。
+5. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r3)
+{}
+
+Return ONLY one JSON object.

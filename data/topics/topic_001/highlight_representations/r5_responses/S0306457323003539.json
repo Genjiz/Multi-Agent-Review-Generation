@@ -1,0 +1,52 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457323003539_c1",
+      "claim_text": "This study conducts the first practical exploration of integrating syntactic elements for ancient Chinese understanding.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "First practical exploration of syntax elements in ancient Chinese understanding."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457323003539_c2",
+      "claim_text": "A novel confidence-based Syntax Encoding Network (cSEN) is proposed to encode syntactic information while mitigating noise from unsupervised derivations and modern Chinese parsers.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Novel confidence-based Syntax Encoding Network (cSEN) proposed."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457323003539_c3",
+      "claim_text": "The cSEN effectively handles syntax noise and improves performance in downstream tasks, including ancient poetry theme classification and ancient-modern Chinese translation.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "cSEN handles syntax noise effectively and performs brilliantly in downstream tasks."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457323003539_c4",
+      "claim_text": "A new dataset for ancient Chinese poetry classification is created to facilitate experimental validation and advance research in ancient Chinese understanding.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "New dataset created for ancient Chinese poetry classification."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457324001122_c1",
+      "claim_text": "Knowledge graph representation learning aims to solve the incompleteness of knowledge graphs.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract_line1",
+          "text": "Knowledge graph representation learning (KGRL) aims to study the feature representations to solve the incompleteness of knowledge graphs (KGs)."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457324001122_c2",
+      "claim_text": "The proposed RGAI method uses relation-guided aggregation and interaction to learn entity and relation features.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Learning continuous features of entities and relations."
+        },
+        {
+          "source": "abstract",
+          "ref": "proposal",
+          "text": "we propose a novel KGRL method (RGAI) with relation-guided aggregation (RGA) and relation-guided interaction (RGI)."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457324001122_c3",
+      "claim_text": "The relation-guided aggregation module generates multiple sub-structures based on relation types to capture rich entity attributes.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Aggregating information from multiple sub-structures."
+        },
+        {
+          "source": "abstract",
+          "ref": "RGA_desc",
+          "text": "the RGA module generates multiple sub-structures according to relation types, and aggregates the semantic information among them."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457324001122_c4",
+      "claim_text": "The relation-guided interaction module calculates the importance of each relation to the central entity to mine specific semantic features.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Mining the importance of different relation types to entity."
+        },
+        {
+          "source": "abstract",
+          "ref": "RGI_desc",
+          "text": "the RGI module calculates the importance of each relation to the central entity, and generates final entity features through aggregating representations of neighbors."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457324001122_c5",
+      "claim_text": "RGAI achieves state-of-the-art performance on standard KG datasets, improving metrics like Hits@10 on FB15K-237, Hits@3 on YAGO3-10, and Hits@1 on WN18RR.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "experiments",
+          "text": "RGAI achieves state-of-the-art performance compared to existing approaches (e.g., compared to state-of-the-art approaches, RGAI improves Hits@10 from 0.548 to 0.562 on FB15K-237, Hits@3 from 0.561 to 0.582 on YAGO3-10, and Hits@1 from 0.449 to 0.455 on WN18RR)."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457324001122_c6",
+      "claim_text": "The learned features and scoring function are used for predicting missing triples in knowledge graphs.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Predicting missing triples through learned features and scoring function."
+        }
+      ]
+    }
+  ]
+}

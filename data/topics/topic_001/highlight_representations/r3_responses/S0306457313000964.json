@@ -1,0 +1,19 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "The impact of preprocessing on text classification in terms of various aspects is extensively examined.",
+      "facet": "research_object"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "Experiments are conducted on two different domains and in two different languages.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "Choosing appropriate preprocessing tasks may improve classification accuracy significantly.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

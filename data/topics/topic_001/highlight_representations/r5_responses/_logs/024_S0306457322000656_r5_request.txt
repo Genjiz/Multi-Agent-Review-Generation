@@ -1,0 +1,40 @@
+你正在为论文 S0306457322000656 生成 R5 claim cards。
+标题: A semantic and syntactic enhanced neural model for financial sentiment analysis
+摘要: This paper studies the methodology of inferring bullish or bearish sentiments in the financial domain. The task aims to predict a real value to represent the sentiment intensity concerning a target (company or stock symbol) in a text. Previous researches have proved the validity of using deep neural networks to automatically learn semantic and syntactic information for sentiment prediction. Despite the promising performance, these approaches implicitly obtain the target-sentiment representation by a sentence-level vector, lacking explicitly modeling the semantic relatedness between a target and its context. In this paper, we tackle the task by a novel semantic and syntactic enhanced neural model (SSENM), which incorporates dependency graph and context words to guide a target representation. In particular, we devise a self-attentive mechanism to capture semantic contextual information and an edge-enhanced graph convolutional network (E-GCN) to aggregate node-to-node features. In addition, the existing FSA is limited in size, which is prone to the overfitting problem for modern neural models. We further develop a Manifold Mixup strategy to generate pseudo data in training. We perform extensive experiments on two public benchmarks, SemEval2017task5 and FiQA challenges. Results show that our model outperforms the state-of-the-art model by 2% wcs scores on SemEval2017task5 and 3% R2 scores on FiQA, respectively. Finally, we present detailed analysis to indicate the effectiveness of each proposed component.
+作者高亮:
+- author_highlights[1]: We show it is more challenging for the FSA than TBSA.
+- author_highlights[2]: SSENM employs semantic and syntactic knowledge to capture discriminative features.
+- author_highlights[3]: E-GCN enables each node representation to realize in-depth dependency connections.
+- author_highlights[4]: We integrate the model-based and data-driven approach to construct the regressor.
+- author_highlights[5]: Quality assessment methods are compared in two publicly available datasets.
+claim_type 必须来自: research_object, proposed_idea, technical_key, empirical_gain, practical_value, limitation, other
+请严格返回一个 JSON 对象，顶层唯一键必须是 claim_cards。
+返回格式示例:
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "示例陈述",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "示例证据"
+        }
+      ]
+    }
+  ]
+}
+要求:
+1. 不要返回数组。
+2. 不要使用 claims 等其他顶层键名。
+3. claim_id 必须是字符串。
+4. claim_type 必须是单个字符串，且只能从给定标签集中选一个。
+5. evidence_refs 必须是对象数组。
+6. 不要输出 Markdown、代码块、解释文本或额外字段。
+
+# Runtime Input (highlight_r5)
+{}
+
+Return ONLY one JSON object.

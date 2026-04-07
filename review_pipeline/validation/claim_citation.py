@@ -58,7 +58,6 @@ def build_expected_strategy(args: argparse.Namespace) -> dict[str, Any]:
         "representation": args.highlight_representation,
         "source": args.highlight_source,
         "injection_mode": args.highlight_injection_mode,
-        "planner_view": args.highlight_planner_view,
     }
     if args.highlight_notes:
         strategy["notes"] = args.highlight_notes
@@ -105,17 +104,17 @@ def parse_args() -> argparse.Namespace:
         default="schemas/audit_report.schema.json",
         help="Path to audit_report schema JSON",
     )
-    parser.add_argument("--strategy-id", default="hs_rb_paw_v1", help="Expected highlight strategy id")
-    parser.add_argument("--highlight-representation", default="raw_bullets", help="Expected highlight representation")
-    parser.add_argument("--highlight-source", default="auto_highlights", help="Expected highlight source")
+    parser.add_argument("--strategy-id", default="hs_r1_psw_v1", help="Expected highlight strategy id")
+    parser.add_argument("--highlight-representation", default="r1", help="Expected highlight representation")
+    parser.add_argument("--highlight-source", default="author_highlights", help="Expected highlight source")
     parser.add_argument(
         "--highlight-injection-mode",
-        default="planner_and_writer",
+        default="planner_and_section_writer",
         help="Expected highlight injection mode",
     )
     parser.add_argument(
         "--highlight-planner-view",
-        default="abstract_plus_highlights",
+        default=None,
         help="Expected planner view for highlights",
     )
     parser.add_argument("--highlight-notes", default="", help="Expected notes (optional)")

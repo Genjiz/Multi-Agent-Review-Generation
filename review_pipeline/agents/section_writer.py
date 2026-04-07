@@ -13,6 +13,7 @@ from review_pipeline.agent_contracts.section_writer import (
     SectionWriterOutput,
     SectionWriterRevisionRequest,
 )
+from review_pipeline.agents.context_pruning import scope_highlight_payload, scope_reference_registry
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
@@ -461,15 +462,27 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
             section_id,
             section_paper_ids,
         )
-        scoped_papers = _filter_papers_for_section(request.papers, section_paper_ids)
+        scoped_papers = _filter_papers_for_section(request.agent_papers, section_paper_ids)
+        scoped_reference_registry = scope_reference_registry(
+            request.reference_registry,
+            allowed_paper_ids=section_paper_ids,
+        )
+        scoped_highlight_payload = None
+        if request.highlight_payloads.get("section_writer") is not None:
+            scoped_highlight_payload = scope_highlight_payload(
+                request.highlight_payloads["section_writer"],
+                allowed_paper_ids=section_paper_ids,
+            )
 
         section_input = SectionWriterInput(
             topic_id=request.topic_id,
             highlight_strategy=request.highlight_strategy,
             planner_outline=scoped_planner_outline,
             comparison_matrix=scoped_comparison_matrix,
-            reference_registry=request.reference_registry,
+            reference_registry=scoped_reference_registry,
             papers=scoped_papers,
+            highlight_payload=scoped_highlight_payload,
+            highlight_payload_meta=request.highlight_payload_metas.get("section_writer"),
         )
         section_payload = section_input.model_dump(mode="json", exclude_none=True)
         scoped_section_out = _invoke_section_writer_with_optional_repair(request, section_payload, section_id)

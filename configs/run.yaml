@@ -31,16 +31,15 @@ input:
   topic_id: topic_001
   papers_file: data/topics/topic_001/papers.jsonl
   use_highlights: true
-  highlight_field: auto_highlights
+  highlight_field: author_highlights
 
 experiment:
   highlight_strategy:
-    strategy_id: hs_rb_paw_v1
-    representation: raw_bullets
-    source: auto_highlights
-    injection_mode: planner_and_writer
-    planner_view: abstract_plus_highlights
-    notes: planner_and_writer is the default robust setting; switch in ablation only.
+    strategy_id: hs_r1_psw_v1
+    representation: r1
+    source: author_highlights
+    injection_mode: planner_and_section_writer
+    notes: r1 + planner_and_section_writer is the current default integration setting.
 
 graph:
   enabled_agents:
@@ -48,6 +47,7 @@ graph:
     - comparator
     - section_writer
     - intro_conclusion_writer
+    - review_editor
     - auditor
   revision_loops:
     planner:
@@ -85,6 +85,8 @@ agents:
     output_schema: schemas/claim_citation.schema.json
   intro_conclusion_writer:
     prompt: prompts/intro_conclusion_writer.md
+  review_editor:
+    prompt: prompts/review_editor.md
   auditor:
     prompt: prompts/auditor.md
     output_schema: schemas/audit_report.schema.json
@@ -116,4 +118,5 @@ outputs:
   comparison_matrix_file: intermediate/comparison_matrix.json
   section_draft_file: intermediate/section_draft.json
   intro_conclusion_draft_file: intermediate/intro_conclusion_draft.json
+  review_editor_draft_file: intermediate/review_editor_draft.json
   auditor_report_file: intermediate/auditor_report.json

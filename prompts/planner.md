@@ -53,6 +53,15 @@
 - 该章节需要完成的核心写作目标
 
 如果输入提供了 `constraints.required_sections`，优先满足这些章节要求；章节标题应尽量与这些要求保持一致。
+当前 canonical section title 统一使用中文；默认优先对齐：
+
+- `引言`
+- `比较分析`
+- `研究空白`
+- `未来方向`
+- `结论`
+
+不要把 `Introduction`、`Comparison`、`Research Gaps`、`Future Directions`、`Conclusion` 当成最终输出标题真值。
 
 只有在确有必要时才添加 `subsections`。如果添加，小节也必须有明确目标，不要为了形式而拆分。
 

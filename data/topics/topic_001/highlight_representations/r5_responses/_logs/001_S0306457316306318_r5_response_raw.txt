@@ -1,0 +1,64 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457316306318_c1",
+      "claim_text": "This paper presents the first large-scale and fine-grained evaluation of query-based sampling techniques for information extraction over the deep web.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "First large-scale and fine-grained evaluation of query-based sampling techniques."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316306318_c2",
+      "claim_text": "Learned keyword queries perform substantially better than queries derived from tuples for sampling documents from deep-web text collections.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "Learned keyword queries perform substantially better than queries derived from tuples."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316306318_c3",
+      "claim_text": "Focusing on and processing exhaustively effective queries leads to high efficiency in document sampling for information extraction.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Focusing on—and processing exhaustively—effective queries leads to high efficiency."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316306318_c4",
+      "claim_text": "Focusing on and processing in rounds less-effective queries favors the quality of document sampling.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Focusing on—and processing in rounds—less-effective queries favors quality."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457316306318_c5",
+      "claim_text": "Filtering underperforming queries favors sampling efficiency but hurts the quality of the sample.",
+      "claim_type": "limitation",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[5]",
+          "text": "Filtering underperforming queries favors sampling efficiency but hurts quality."
+        }
+      ]
+    }
+  ]
+}

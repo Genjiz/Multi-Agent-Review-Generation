@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from scripts.freeze_config import parse_simple_yaml
+from review_pipeline.config_parser import parse_simple_yaml
 
 
 CANONICAL_AGENT_ORDER = [
@@ -13,6 +13,7 @@ CANONICAL_AGENT_ORDER = [
     "comparator",
     "section_writer",
     "intro_conclusion_writer",
+    "review_editor",
     "auditor",
 ]
 

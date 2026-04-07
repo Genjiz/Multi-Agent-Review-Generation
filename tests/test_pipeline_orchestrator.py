@@ -5,6 +5,7 @@ from pathlib import Path
 
 from review_pipeline.config import load_run_config
 from review_pipeline.orchestrator import (
+    REQUIRED_SECTION_TITLES,
     _load_agent_assets,
     _require_highlight_strategy,
     _resolve_run_identity,
@@ -31,6 +32,31 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
         with self.assertRaises(ValueError):
             _require_highlight_strategy({"strategy_id": "only_id"})
 
+    def test_require_highlight_strategy_accepts_new_representation_axes(self) -> None:
+        strategy = _require_highlight_strategy(
+            {
+                "strategy_id": "hs_r1_planner",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_only",
+            }
+        )
+
+        self.assertEqual(strategy["representation"], "r1")
+        self.assertEqual(strategy["source"], "author_highlights")
+        self.assertEqual(strategy["injection_mode"], "planner_only")
+
+    def test_require_highlight_strategy_rejects_legacy_values(self) -> None:
+        with self.assertRaises(ValueError):
+            _require_highlight_strategy(
+                {
+                    "strategy_id": "legacy",
+                    "representation": "raw_bullets",
+                    "source": "auto_highlights",
+                    "injection_mode": "planner_and_writer",
+                }
+            )
+
     def test_load_agent_assets_reads_prompt_text_and_required_schema_bindings(self) -> None:
         prompt_texts, schema_paths, schemas = _load_agent_assets(
             project_root=self.root,
@@ -44,6 +70,28 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
         self.assertEqual(schema_paths["claim_citation"].name, "claim_citation.schema.json")
         self.assertEqual(schema_paths["audit_report"].name, "audit_report.schema.json")
         self.assertIn("type", schemas["outline"])
+
+    def test_required_section_titles_use_chinese_canonical_defaults(self) -> None:
+        self.assertEqual(REQUIRED_SECTION_TITLES, ["引言", "比较分析", "研究空白", "未来方向", "结论"])
+        self.assertNotIn("Comparison", REQUIRED_SECTION_TITLES)
+        self.assertNotIn("Research Gaps", REQUIRED_SECTION_TITLES)
+
+    def test_run_config_agent_order_includes_review_editor_before_auditor(self) -> None:
+        self.assertEqual(
+            self.resolved_config["agent_order"],
+            [
+                "planner",
+                "comparator",
+                "section_writer",
+                "intro_conclusion_writer",
+                "review_editor",
+                "auditor",
+            ],
+        )
+        self.assertEqual(
+            self.resolved_config["agents"]["review_editor"]["prompt"],
+            "prompts/review_editor.md",
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,14 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "paper_001_h1",
+      "text": "Uses cross-modal attention to fuse text and image features.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "paper_001_h2",
+      "text": "Improves retrieval performance on multimodal benchmarks.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

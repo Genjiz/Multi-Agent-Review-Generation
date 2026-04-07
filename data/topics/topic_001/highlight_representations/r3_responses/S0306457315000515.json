@@ -1,0 +1,29 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We propose a semantic question answering system (MEANS) for the medical domain.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We introduce a novel query relaxation approach for question answering.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "MEANS integrates NLP methods allowing a deep analysis of questions and documents.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "MEANS uses semantic Web technologies and standards for data sharing and integration.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[5]",
+      "text": "Our experiments show promising results in terms of MRR and precision.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

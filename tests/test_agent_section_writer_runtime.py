@@ -5,15 +5,22 @@ import shutil
 import unittest
 from pathlib import Path
 
+from tests.highlight_runtime_test_helper import (
+    cleanup_highlight_runtime_fixture,
+    create_highlight_runtime_fixture,
+)
+
 
 class TestSectionWriterRuntime(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(__file__).resolve().parents[1]
-        self.config_path = self.root / "configs" / "run.yaml"
-        self.run_dir = self.root / "runs" / "_mock" / "test_agent_runtime_section_writer"
+        self.fixture = create_highlight_runtime_fixture(self.root, name="test_agent_runtime_section_writer")
+        self.config_path = self.fixture.config_path
+        self.run_dir = self.fixture.run_dir
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
     def tearDown(self) -> None:
+        cleanup_highlight_runtime_fixture(self.fixture)
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
     def test_run_section_writer_agent_reuses_upstream_artifacts(self) -> None:
@@ -472,6 +479,107 @@ class TestSectionWriterRuntime(unittest.TestCase):
             result.output["claim_citation"]["claims"][0]["evidence_spans"],
             [f"{paper_one['paper_id']}:abstract:1"],
         )
+
+    def test_run_section_writer_agent_passes_visible_highlight_payload_and_sanitized_papers(self) -> None:
+        from review_pipeline.agents.runtime import build_agent_run_request
+        from review_pipeline.agents.section_writer import run_section_writer_agent
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        paper_one = request.agent_papers[0]
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {"section_id": "sec_1", "title": "Introduction", "objective": "Introduce the topic", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "sec_1", "paper_ids": [paper_one["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_sections": ["Introduction"],
+            },
+        }
+        request.stage_outputs["comparison_matrix"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "dimensions": ["method_core"],
+            "items": [
+                {
+                    "item_id": "cmp_1",
+                    "section_id": "sec_1",
+                    "normalized_statement": "Section one statement.",
+                    "dimension_values": {"method_core": "intro"},
+                    "supporting_paper_ids": [paper_one["paper_id"]],
+                    "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                }
+            ],
+            "claim_bank": [],
+            "evidence_bank": [],
+        }
+
+        captured_payload: dict[str, object] = {}
+
+        def invoke_stage(agent_name: str, payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "section_writer")
+            captured_payload.update(payload)
+            return {
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "section_drafts": [
+                    {
+                        "section_id": "sec_1",
+                        "title": "Introduction",
+                        "markdown": "Intro draft",
+                        "used_paper_ids": [paper_one["paper_id"]],
+                    }
+                ],
+                "claim_citation": {
+                    "topic_id": request.topic_id,
+                    "highlight_strategy": request.highlight_strategy,
+                    "claims": [
+                        {
+                            "claim_id": "sec_1_claim_1",
+                            "section_id": "sec_1",
+                            "claim_text": "Intro claim",
+                            "cited_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                            "support_level": "strong",
+                            "status": "supported",
+                            "evidence_source": "mixed",
+                        }
+                    ],
+                },
+            }
+
+        request.invoke_stage = invoke_stage
+        run_section_writer_agent(request)
+
+        self.assertIn("highlight_payload", captured_payload)
+        self.assertIn("highlight_payload_meta", captured_payload)
+        self.assertEqual(captured_payload["highlight_payload"]["representation"], "r1")
+        self.assertEqual(
+            [paper["paper_id"] for paper in captured_payload["highlight_payload"]["papers"]],
+            [paper_one["paper_id"]],
+        )
+        self.assertEqual(captured_payload["reference_registry"]["count"], 1)
+        self.assertEqual(
+            captured_payload["reference_registry"]["ordered_paper_ids"],
+            [paper_one["paper_id"]],
+        )
+        self.assertEqual(
+            sorted(captured_payload["reference_registry"]["entries"].keys()),
+            [paper_one["paper_id"]],
+        )
+        self.assertNotIn("author_highlights", captured_payload["papers"][0])
+        self.assertNotIn("auto_highlights", captured_payload["papers"][0])
 
 
 if __name__ == "__main__":

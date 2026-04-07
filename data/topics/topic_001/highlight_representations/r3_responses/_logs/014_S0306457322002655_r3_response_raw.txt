@@ -1,0 +1,24 @@
+{
+  "highlight_units": [
+    {
+      "highlight_id": "author_highlights[1]",
+      "text": "We propose the contrastive disentangled neural topic model based on topic embedding.",
+      "facet": "proposed_idea"
+    },
+    {
+      "highlight_id": "author_highlights[2]",
+      "text": "We use an explainable way to introduce contrastive learning to neural topic modeling.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[3]",
+      "text": "We interpret the contrastive learning objective with MI maximization theory.",
+      "facet": "technical_key"
+    },
+    {
+      "highlight_id": "author_highlights[4]",
+      "text": "Experimental results demonstrate our proposed model’s disentanglement effectiveness.",
+      "facet": "empirical_gain"
+    }
+  ]
+}

@@ -96,7 +96,9 @@ def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
         topic_id=request.topic_id,
         highlight_strategy=request.highlight_strategy,
         planner_outline=planner_out,
-        papers=request.papers,
+        papers=request.agent_papers,
+        highlight_payload=request.highlight_payloads.get("comparator"),
+        highlight_payload_meta=request.highlight_payload_metas.get("comparator"),
     )
     comparator_payload = comparator_input.model_dump(mode="json", exclude_none=True)
     raw_output = request.invoke_stage("comparator", comparator_payload)

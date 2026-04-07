@@ -1,0 +1,21 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "paper_001_c1",
+      "claim_text": "Uses cross-modal attention to fuse text and image features.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Uses cross-modal attention to fuse text and image features."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract.sentences[2]",
+          "text": "The method fuses text and image features with cross-modal attention."
+        }
+      ]
+    }
+  ]
+}

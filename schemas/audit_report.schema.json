@@ -199,7 +199,7 @@
       "type": "object"
     },
     "HighlightStrategy": {
-      "description": "描述一次运行中使用的高亮策略。",
+      "description": "描述一次运行中使用的高亮实验策略。",
       "properties": {
         "strategy_id": {
           "description": "本次高亮策略的唯一标识",
@@ -207,47 +207,31 @@
           "type": "string"
         },
         "representation": {
-          "description": "高亮信息的表征方式",
+          "description": "高亮表征方式",
           "enum": [
-            "raw_bullets",
-            "compressed_claims",
-            "hybrid"
+            "r1",
+            "r3",
+            "r5"
           ],
           "title": "Representation",
           "type": "string"
         },
         "source": {
-          "description": "高亮信息的来源",
-          "enum": [
-            "auto_highlights",
-            "author_highlights",
-            "mixed"
-          ],
+          "const": "author_highlights",
+          "description": "高亮来源",
           "title": "Source",
           "type": "string"
         },
         "injection_mode": {
           "description": "高亮信息注入到哪些 agent",
+          "enum": [
+            "planner_only",
+            "section_writer_only",
+            "planner_and_section_writer",
+            "all_highlight_consumers"
+          ],
           "title": "Injection Mode",
           "type": "string"
-        },
-        "planner_view": {
-          "anyOf": [
-            {
-              "enum": [
-                "none",
-                "highlights_only",
-                "abstract_plus_highlights"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "planner 如何组合使用 abstract 与 highlights",
-          "title": "Planner View"
         },
         "notes": {
           "anyOf": [

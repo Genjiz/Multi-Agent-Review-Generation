@@ -1,0 +1,69 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457322000747_c1",
+      "claim_text": "The paper proposes a unified framework called heterogeneous graph neural networks (Hete_GNNs) for aspect sentiment analysis.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "In this paper, we discuss these problems by encoding sentence syntax tree, words relations and opinion dictionary information in a unified framework. We called this method heterogeneous graph neural networks (Hete_GNNs)."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322000747_c2",
+      "claim_text": "The method employs interactive aspect words and contexts for sentence encoding with parameter sharing.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "The interactive aspect words and contexts are employed for the sentence encoder and conduct parameters sharing."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322000747_c3",
+      "claim_text": "It fuses syntactic sentence relations, prior sentiment dictionary, and part-of-speech tagging information in a heterogeneous graph.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "The syntactic sentence relations, prior sentiment dictionary and some part-of-speech tagging information, are fused in the heterogeneous graph."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322000747_c4",
+      "claim_text": "Experimental results show that the approach outperforms most state-of-the-art aspect sentiment classification methods on five domain datasets.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "Experimental results show that our approach can outperform most state-of-the-art aspect sentiment classification methods."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "We perform the Hete_GNNs sentiment judgment and report the experiments on five domain datasets, and the results confirm that the heterogeneous context information can be better captured with heterogeneous graph neural networks."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457322000747_c5",
+      "claim_text": "Aspect-based sentiment analysis has practical value for applications such as securities trading, commodity sales, and movie rating websites.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Aspect-based sentiment analysis technologies may be a very practical methodology for securities trading, commodity sales, movie rating websites, etc."
+        }
+      ]
+    }
+  ]
+}

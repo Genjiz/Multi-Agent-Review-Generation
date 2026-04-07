@@ -21,13 +21,16 @@ class TestAgentContractDocExport(TestCase):
         self.assertIn("## 5. Comparator", markdown)
         self.assertIn("## 6. Section Writer", markdown)
         self.assertIn("## 7. Intro / Conclusion Writer", markdown)
-        self.assertIn("## 8. Auditor", markdown)
+        self.assertIn("## 8. Review Editor", markdown)
+        self.assertIn("## 9. Auditor", markdown)
         self.assertIn("[planner.md](", markdown)
+        self.assertIn("[review_editor.md](", markdown)
         self.assertIn("[outline.schema.json](", markdown)
         self.assertIn("`coverage_plan[].paper_ids`", markdown)
         self.assertIn("`items[].section_id`", markdown)
         self.assertNotIn("`claim_slots[].description`", markdown)
         self.assertIn("`highlight_strategy.representation`", markdown)
+        self.assertIn("`edited_review_markdown`", markdown)
 
     def test_repository_agent_contract_doc_matches_generated_output(self) -> None:
         from review_pipeline.agent_contracts.doc_export import render_agent_contracts_doc

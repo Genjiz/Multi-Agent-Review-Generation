@@ -1,0 +1,74 @@
+{
+  "claim_cards": [
+    {
+      "claim_id": "S0306457321003149_c1",
+      "claim_text": "The study aims to overcome the limitations of matrix factorization models in recommender systems, such as data sparsity, cold-start, and poor explainability, by incorporating cross-grained sentiment analysis from textual reviews.",
+      "claim_type": "research_object",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "The matrix factorization model based on user-item rating data has been widely studied and applied in recommender systems. However, data sparsity, the cold-start problem, and poor explainability have restricted its performance. Textual reviews usually contain rich information about items’ features and users’ sentiments and preferences, which can solve the problem of insufficient information from only user ratings."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457321003149_c2",
+      "claim_text": "Proposes DeepCGSR, a deep learning recommendation model that integrates textual review sentiments and the rating matrix.",
+      "claim_type": "proposed_idea",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[1]",
+          "text": "Proposes a deep learning recommendation model which integrates textual review sentiments and rating matrix."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457321003149_c3",
+      "claim_text": "DeepCGSR combines cross-grained sentiment analysis, extracting both fine-grained sentiments at the subsentence level and coarse-grained sentiments at the sentence level from reviews to generate sentiment feature vectors.",
+      "claim_type": "technical_key",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[2]",
+          "text": "The proposed model combines cross-grained sentiment of reviews and user-item rating-based matrix factorization."
+        },
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[3]",
+          "text": "The scheme extracts both fine-grained sentiments at the subsentence level and coarse-grained sentiments at the sentence level of reviews."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457321003149_c4",
+      "claim_text": "Experimental evaluations on Amazon datasets demonstrate that DeepCGSR consistently outperforms existing models like LFM, SVD++, DeepCoNN, TOPICMF, and NARRE, with improvement percentages ranging from 2.765% to 14.113%.",
+      "claim_type": "empirical_gain",
+      "evidence_refs": [
+        {
+          "source": "author_highlights",
+          "ref": "author_highlights[4]",
+          "text": "Experimental results show that the proposed model achieved better prediction results than other existing models."
+        },
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Iterative experiments on e-commerce datasets from Amazon show that DeepCGSR consistently outperforms the recommendation models LFM, SVD++, DeepCoNN, TOPICMF, and NARRE. Overall, comparing with other recommendation models, the DeepCGSR model demonstrated improved evaluation results by 14.113% over LFM, 13.786% over SVD++, 9.920% over TOPICMF, 5.122% over DeepCoNN, and 2.765% over NARRE."
+        }
+      ]
+    },
+    {
+      "claim_id": "S0306457321003149_c5",
+      "claim_text": "DeepCGSR has great potential in addressing overfitting and cold-start problems, advancing the state-of-the-art in recommendation algorithm design with improved accuracy.",
+      "claim_type": "practical_value",
+      "evidence_refs": [
+        {
+          "source": "abstract",
+          "ref": "abstract",
+          "text": "Meanwhile, the DeepCGSR has great potential in fixing the overfitting and cold-start problems. Built upon previous studies and findings, the DeepCGSR is the state of the art, moving the design and development of the recommendation algorithms forward with improved recommendation accuracy."
+        }
+      ]
+    }
+  ]
+}
