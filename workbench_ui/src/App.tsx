@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { TaskWorkbenchPage } from "./pages/TaskWorkbenchPage";
+
 const panels = [
   {
     id: "tasks",
@@ -65,20 +67,24 @@ export default function App() {
           <p>{currentPanel.summary}</p>
         </section>
 
-        <section className="workbench-grid">
-          <article className="workbench-card">
-            <span className="workbench-card__label">布局方向</span>
-            <p>三栏控制台：任务目录、参数与命令预览、活动状态与日志。</p>
-          </article>
-          <article className="workbench-card">
-            <span className="workbench-card__label">当前阶段</span>
-            <p>前端脚手架已接入，后续页面会逐步替换为真实 API 驱动视图。</p>
-          </article>
-          <article className="workbench-card workbench-card--accent">
-            <span className="workbench-card__label">设计基调</span>
-            <p>本地研究工作台 / 工程控制台，强调命令可见、状态可追踪、产物可回看。</p>
-          </article>
-        </section>
+        {activePanel === "tasks" ? (
+          <TaskWorkbenchPage />
+        ) : (
+          <section className="workbench-grid">
+            <article className="workbench-card">
+              <span className="workbench-card__label">布局方向</span>
+              <p>三栏控制台：任务目录、参数与命令预览、活动状态与日志。</p>
+            </article>
+            <article className="workbench-card">
+              <span className="workbench-card__label">当前阶段</span>
+              <p>当前仍是占位视图，后续任务会替换成真实 API 驱动页面。</p>
+            </article>
+            <article className="workbench-card workbench-card--accent">
+              <span className="workbench-card__label">设计基调</span>
+              <p>本地研究工作台 / 工程控制台，强调命令可见、状态可追踪、产物可回看。</p>
+            </article>
+          </section>
+        )}
       </main>
     </div>
   );

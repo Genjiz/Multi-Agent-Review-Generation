@@ -138,6 +138,139 @@ button {
   gap: 1rem;
 }
 
+.task-workbench-layout {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(260px, 320px);
+  gap: 1rem;
+}
+
+.task-workbench-center {
+  display: grid;
+  gap: 1rem;
+}
+
+.task-panel {
+  padding: 1.15rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(10, 15, 13, 0.84);
+}
+
+.task-panel__header h3 {
+  margin: 0.3rem 0 0.4rem;
+  font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+  font-weight: 500;
+}
+
+.task-panel__header p,
+.task-catalog-item p,
+.task-empty {
+  margin: 0;
+  color: var(--workbench-muted);
+  line-height: 1.5;
+}
+
+.task-panel__eyebrow,
+.task-catalog-group__title {
+  display: block;
+  margin-bottom: 0.6rem;
+  color: var(--workbench-muted);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.task-catalog-group + .task-catalog-group {
+  margin-top: 1rem;
+}
+
+.task-catalog-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.task-catalog-item {
+  padding: 0.85rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(255, 255, 255, 0.02);
+  text-align: left;
+  color: var(--workbench-text);
+  cursor: pointer;
+}
+
+.task-catalog-item.is-active {
+  border-color: rgba(210, 255, 114, 0.3);
+  background: linear-gradient(135deg, var(--workbench-accent-soft), rgba(255, 255, 255, 0.04));
+}
+
+.task-catalog-item strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.task-form-grid {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.task-form-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.task-form-field span {
+  color: var(--workbench-muted);
+  font-size: 0.88rem;
+}
+
+.task-form-field input {
+  border: 1px solid var(--workbench-border);
+  background: rgba(12, 18, 15, 0.9);
+  color: var(--workbench-text);
+  padding: 0.75rem 0.85rem;
+}
+
+.task-command-preview {
+  min-height: 130px;
+  margin: 0 0 1rem;
+  padding: 0.9rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(8, 11, 10, 0.96);
+  color: #d6ffc1;
+  white-space: pre-wrap;
+  font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+  font-size: 0.85rem;
+}
+
+.task-primary-button {
+  border: none;
+  padding: 0.85rem 1rem;
+  background: var(--workbench-accent);
+  color: #11170d;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.task-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.task-log-stream {
+  min-height: 260px;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.task-log-line {
+  padding: 0.65rem 0.75rem;
+  border-left: 2px solid rgba(210, 255, 114, 0.35);
+  background: rgba(255, 255, 255, 0.02);
+  white-space: pre-wrap;
+  font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+  font-size: 0.82rem;
+}
+
 .workbench-card {
   min-height: 180px;
   padding: 1.25rem;
@@ -162,6 +295,10 @@ button {
   }
 
   .workbench-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-workbench-layout {
     grid-template-columns: 1fr;
   }
 }
