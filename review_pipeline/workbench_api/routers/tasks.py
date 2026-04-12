@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+
+router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+
+class TaskActionRequest(BaseModel):
+    task_id: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.get("/catalog")
+def get_task_catalog(request: Request) -> dict[str, Any]:
+    return request.app.state.task_catalog.to_dict()
+
+
+@router.post("/preview")
+def preview_task_command(payload: TaskActionRequest, request: Request) -> dict[str, Any]:
+    try:
+        task = request.app.state.task_catalog.get(payload.task_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {
+        "task_id": task.id,
+        "command": task.build_command(payload.params),
+        "command_preview": task.preview_command(payload.params),
+    }
+
+
+@router.post("/start")
+def start_task(payload: TaskActionRequest, request: Request) -> dict[str, Any]:
+    try:
+        task = request.app.state.task_catalog.get(payload.task_id)
+        record = request.app.state.task_runner.start(task, payload.params)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return record.to_dict()
+
+
+@router.get("/active")
+def get_active_task(request: Request) -> dict[str, Any]:
+    active = request.app.state.task_runner.get_active()
+    return {"task": active.to_dict() if active else None}
+
+
+@router.get("/history")
+def get_task_history(request: Request) -> dict[str, Any]:
+    return {
+        "tasks": [record.to_dict() for record in request.app.state.task_runner.get_history()],
+    }
