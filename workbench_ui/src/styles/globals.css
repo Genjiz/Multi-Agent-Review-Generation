@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --workbench-bg: #0f1412;
+  --workbench-panel: rgba(18, 26, 21, 0.88);
+  --workbench-border: rgba(171, 196, 155, 0.14);
+  --workbench-text: #f2f4ec;
+  --workbench-muted: #93a18e;
+  --workbench-accent: #d2ff72;
+  --workbench-accent-soft: rgba(210, 255, 114, 0.16);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(210, 255, 114, 0.14), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(104, 167, 255, 0.16), transparent 24%),
+    var(--workbench-bg);
+  color: var(--workbench-text);
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.workbench-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) 1fr;
+}
+
+.workbench-sidebar {
+  position: relative;
+  padding: 2rem 1.4rem;
+  border-right: 1px solid var(--workbench-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 42%),
+    rgba(9, 12, 10, 0.88);
+}
+
+.workbench-brand {
+  padding-bottom: 1.5rem;
+}
+
+.workbench-brand__eyebrow,
+.workbench-hero__eyebrow,
+.workbench-card__label,
+.workbench-nav__index {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--workbench-muted);
+  font-size: 0.72rem;
+}
+
+.workbench-brand h1,
+.workbench-hero h2 {
+  margin: 0.45rem 0;
+  font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+  font-weight: 500;
+}
+
+.workbench-brand p,
+.workbench-hero p,
+.workbench-card p {
+  margin: 0;
+  color: var(--workbench-muted);
+  line-height: 1.6;
+}
+
+.workbench-nav {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.workbench-nav__item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  align-items: start;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--workbench-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.workbench-nav__item strong,
+.workbench-nav__item small {
+  display: block;
+}
+
+.workbench-nav__item small {
+  margin-top: 0.3rem;
+  color: var(--workbench-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.workbench-nav__item:hover,
+.workbench-nav__item.is-active {
+  transform: translateX(6px);
+  border-color: rgba(210, 255, 114, 0.3);
+  background: linear-gradient(135deg, var(--workbench-accent-soft), rgba(255, 255, 255, 0.04));
+}
+
+.workbench-main {
+  padding: 2rem;
+}
+
+.workbench-hero {
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--workbench-border);
+  background: var(--workbench-panel);
+  backdrop-filter: blur(18px);
+}
+
+.workbench-grid {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.workbench-card {
+  min-height: 180px;
+  padding: 1.25rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(10, 15, 13, 0.84);
+}
+
+.workbench-card--accent {
+  background:
+    linear-gradient(160deg, rgba(210, 255, 114, 0.12), transparent 55%),
+    rgba(10, 15, 13, 0.84);
+}
+
+@media (max-width: 960px) {
+  .workbench-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .workbench-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--workbench-border);
+  }
+
+  .workbench-grid {
+    grid-template-columns: 1fr;
+  }
+}
