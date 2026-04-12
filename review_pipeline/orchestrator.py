@@ -50,6 +50,7 @@ from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model, invoke_json, invoke_json_with_mock
 from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.validation.schema_runtime import load_schema_file, validate_payload
+from review_pipeline.workbench_api.run_index import write_run_index
 
 
 REQUIRED_SECTION_TITLES = list(DEFAULT_CANONICAL_SECTION_TITLES)
@@ -617,6 +618,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
     run_intro_conclusion_writer_agent(request)
     run_review_editor_agent(request)
     run_auditor_agent(request)
+    write_run_index(request)
 
     intro_path = request.artifact_paths["intro_conclusion_draft"]
     review_editor_path = request.artifact_paths["review_editor_draft"]
