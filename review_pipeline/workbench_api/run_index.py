@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -59,3 +60,23 @@ def write_run_index(request: "AgentRunRequest") -> Path:
     save_json(run_index_path, build_run_index_payload(request, task_history_path))
     request.artifact_paths["run_index"] = run_index_path
     return run_index_path
+
+
+def list_run_indices(repo_root: Path) -> list[dict[str, Any]]:
+    run_root = repo_root / "runs"
+    records: list[dict[str, Any]] = []
+    if not run_root.exists():
+        return records
+
+    for path in run_root.glob("**/run_index.json"):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            records.append(payload)
+    return sorted(records, key=lambda item: str(item.get("generated_at_utc", "")), reverse=True)
+
+
+def get_run_index(repo_root: Path, run_id: str) -> dict[str, Any] | None:
+    for record in list_run_indices(repo_root):
+        if str(record.get("run_id")) == run_id:
+            return record
+    return None

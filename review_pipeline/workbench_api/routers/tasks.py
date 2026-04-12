@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 
@@ -55,3 +57,15 @@ def get_task_history(request: Request) -> dict[str, Any]:
     return {
         "tasks": [record.to_dict() for record in request.app.state.task_runner.get_history()],
     }
+
+
+@router.get("/stream/{task_id}")
+def stream_task_events(task_id: str, request: Request) -> StreamingResponse:
+    if request.app.state.task_runner.get_task(task_id) is None:
+        raise HTTPException(status_code=404, detail=f"Unknown task_id: {task_id}")
+
+    def _event_stream():
+        for event in request.app.state.task_runner.stream_events(task_id):
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_event_stream(), media_type="text/event-stream")
