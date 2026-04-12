@@ -12,7 +12,7 @@ from review_pipeline.agent_contracts.comparator import ComparatorInput, Comparat
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
-    artifact_path_from_output_key,
+    artifact_path_for,
     build_agent_run_request,
     load_json_artifact,
 )
@@ -89,8 +89,7 @@ def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
     planner_out = load_json_artifact(
         request,
         stage_key="planner_outline",
-        output_cfg_key="planner_outline_file",
-        default_relative_path="intermediate/planner_outline.json",
+        artifact_key="planner_outline",
     )
     comparator_input = ComparatorInput(
         topic_id=request.topic_id,
@@ -111,11 +110,7 @@ def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
         schema_name=str(request.schema_paths["comparison_matrix"]),
     )
 
-    comparison_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="comparison_matrix_file",
-        default_relative_path="intermediate/comparison_matrix.json",
-    )
+    comparison_path = artifact_path_for(request, "comparison_matrix")
     save_json(comparison_path, comparator_out)
     request.stage_outputs["comparison_matrix"] = comparator_out
     request.artifact_paths["comparison_matrix"] = comparison_path

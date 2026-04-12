@@ -5,9 +5,29 @@ import unittest
 from pathlib import Path
 
 from review_pipeline.artifacts import resolve_run_output, save_json, save_markdown
+from review_pipeline.run_layout import build_run_layout
 
 
 class TestPipelineArtifacts(unittest.TestCase):
+    def test_run_layout_builds_versioned_agent_paths(self) -> None:
+        run_dir = Path("C:/tmp/example_run")
+        layout = build_run_layout(run_dir, outputs_cfg={})
+
+        self.assertEqual(layout.prepare_reference_registry, (run_dir / "00_prepare" / "reference_registry_v1.json").resolve())
+        self.assertEqual(layout.planner_outline, (run_dir / "01_planner" / "outline_v1.json").resolve())
+        self.assertEqual(layout.comparison_matrix, (run_dir / "02_comparator" / "comparison_matrix_v1.json").resolve())
+        self.assertEqual(layout.section_draft, (run_dir / "03_sections" / "section_draft_v1.json").resolve())
+        self.assertEqual(
+            layout.intro_conclusion_draft,
+            (run_dir / "04_intro_conclusion" / "intro_conclusion_draft_v1.json").resolve(),
+        )
+        self.assertEqual(layout.review_editor_draft, (run_dir / "05_review_editor" / "review_editor_draft_v1.json").resolve())
+        self.assertEqual(layout.auditor_report, (run_dir / "06_auditor" / "auditor_report_v1.json").resolve())
+        self.assertEqual(layout.final_review, (run_dir / "final" / "review_final.md").resolve())
+        self.assertEqual(layout.claim_citation, (run_dir / "final" / "claim_citation_final.json").resolve())
+        self.assertEqual(layout.reference_registry, (run_dir / "final" / "reference_registry_final.json").resolve())
+        self.assertEqual(layout.audit_summary, (run_dir / "final" / "audit_summary.json").resolve())
+
     def test_resolve_run_output_supports_relative_and_absolute_paths(self) -> None:
         run_dir = Path("C:/tmp/example_run")
         self.assertEqual(resolve_run_output(run_dir, "final/review.md"), (run_dir / "final/review.md").resolve())

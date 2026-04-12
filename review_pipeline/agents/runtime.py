@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from review_pipeline.artifacts import resolve_run_output, save_json
+from review_pipeline.artifacts import save_json
 from review_pipeline.agent_contracts.auditor import AuditorOutput
 from review_pipeline.agent_contracts.common import AgentPaperContext, HighlightStrategy
 from review_pipeline.agent_contracts.comparator import ComparatorOutput
@@ -32,6 +32,7 @@ from review_pipeline.llm.adapter import (
 )
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.highlight_representation.policy import build_agent_visibility
+from review_pipeline.run_layout import RunLayout, build_run_layout
 from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.validation.schema_runtime import load_schema_file
 
@@ -61,6 +62,7 @@ class AgentRunRequest:
     resolved_config: dict[str, Any]
     run_id: str
     run_dir: Path
+    run_layout: RunLayout
     use_mock: bool
     topic_id: str
     agent_order: list[str]
@@ -313,7 +315,7 @@ def _create_runtime_model(llm_cfg: dict[str, Any], use_mock: bool) -> tuple[Any 
 def _build_invoker(
     use_mock: bool,
     model: Any | None,
-    run_dir: Path,
+    logs_dir: Path,
     prompt_texts: dict[str, str],
     format_instruction_texts: dict[str, str] | None,
     stream_enabled: bool,
@@ -321,7 +323,6 @@ def _build_invoker(
 ) -> Callable[[str, dict[str, Any]], dict[str, Any]]:
     """统一封装 mock 与真实模型调用。"""
 
-    logs_dir = run_dir / "logs"
     call_index = 0
 
     def _next_log_paths(agent_name: str) -> tuple[Path, Path]:
@@ -600,6 +601,7 @@ def build_agent_run_request(
     if run_dir_override is not None:
         run_dir = Path(run_dir_override).resolve()
     run_dir.mkdir(parents=True, exist_ok=True)
+    run_layout = build_run_layout(run_dir, outputs_cfg=outputs_cfg)
 
     highlight_strategy = _require_highlight_strategy(experiment_cfg)
     topic_id = str(input_cfg.get("topic_id", "topic_001"))
@@ -619,8 +621,9 @@ def build_agent_run_request(
     )
 
     reference_registry = build_registry(papers=papers, source_path=papers_file)
-    ref_path = resolve_run_output(run_dir, str(outputs_cfg.get("reference_registry_file", "final/reference_registry_final.json")))
-    save_json(ref_path, reference_registry)
+    save_json(run_layout.prepare_resolved_config, resolved_config)
+    save_json(run_layout.prepare_reference_registry, reference_registry)
+    save_json(run_layout.reference_registry, reference_registry)
 
     agents_cfg = resolved_config["agents"]
     prompt_texts, schema_paths, schemas = _load_agent_assets(project_root, agents_cfg)
@@ -628,7 +631,7 @@ def build_agent_run_request(
     invoke_stage = _build_invoker(
         use_mock=use_mock,
         model=model,
-        run_dir=run_dir,
+        logs_dir=run_layout.logs_dir,
         prompt_texts=prompt_texts,
         format_instruction_texts={
             "planner": render_model_instructions(PlannerLLMOutput),
@@ -648,6 +651,7 @@ def build_agent_run_request(
         resolved_config=resolved_config,
         run_id=run_id,
         run_dir=run_dir,
+        run_layout=run_layout,
         use_mock=use_mock,
         topic_id=topic_id,
         agent_order=list(resolved_config["agent_order"]),
@@ -660,7 +664,7 @@ def build_agent_run_request(
         highlight_payloads=highlight_payloads,
         highlight_payload_metas=highlight_payload_metas,
         reference_registry=reference_registry,
-        reference_registry_path=ref_path,
+        reference_registry_path=run_layout.reference_registry,
         prompt_texts=prompt_texts,
         schema_paths=schema_paths,
         schemas=schemas,
@@ -668,34 +672,32 @@ def build_agent_run_request(
         validation_thresholds=validation_cfg,
         invoke_stage=invoke_stage,
         stage_outputs={"reference_registry": reference_registry},
-        artifact_paths={"reference_registry": ref_path},
+        artifact_paths={
+            "prepare_resolved_config": run_layout.prepare_resolved_config,
+            "prepare_reference_registry": run_layout.prepare_reference_registry,
+            "reference_registry": run_layout.reference_registry,
+        },
     )
 
 
-def artifact_path_from_output_key(
+def artifact_path_for(
     request: AgentRunRequest,
-    output_cfg_key: str,
-    default_relative_path: str,
+    artifact_key: str,
 ) -> Path:
     """根据输出配置键解析某个运行产物的路径。"""
-    return resolve_run_output(request.run_dir, str(request.outputs_cfg.get(output_cfg_key, default_relative_path)))
+    return getattr(request.run_layout, artifact_key)
 
 
 def load_json_artifact(
     request: AgentRunRequest,
     stage_key: str,
-    output_cfg_key: str,
-    default_relative_path: str,
+    artifact_key: str,
 ) -> dict[str, Any]:
     """优先复用内存中的上游产物，否则从 run_dir 读取。"""
     if stage_key in request.stage_outputs:
         return request.stage_outputs[stage_key]
 
-    path = request.artifact_paths.get(stage_key) or artifact_path_from_output_key(
-        request,
-        output_cfg_key=output_cfg_key,
-        default_relative_path=default_relative_path,
-    )
+    path = request.artifact_paths.get(stage_key) or artifact_path_for(request, artifact_key)
     if not path.exists():
         raise FileNotFoundError(f"Required upstream artifact is missing for {stage_key}: {path}")
     payload = json.loads(path.read_text(encoding="utf-8"))

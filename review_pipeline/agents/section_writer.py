@@ -17,7 +17,7 @@ from review_pipeline.agents.context_pruning import scope_highlight_payload, scop
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
-    artifact_path_from_output_key,
+    artifact_path_for,
     build_agent_run_request,
     load_json_artifact,
 )
@@ -433,14 +433,12 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
     planner_out = load_json_artifact(
         request,
         stage_key="planner_outline",
-        output_cfg_key="planner_outline_file",
-        default_relative_path="intermediate/planner_outline.json",
+        artifact_key="planner_outline",
     )
     comparator_out = load_json_artifact(
         request,
         stage_key="comparison_matrix",
-        output_cfg_key="comparison_matrix_file",
-        default_relative_path="intermediate/comparison_matrix.json",
+        artifact_key="comparison_matrix",
     )
 
     planner_sections = planner_out.get("sections")
@@ -501,16 +499,8 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
         schema_name=str(request.schema_paths["claim_citation"]),
     )
 
-    section_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="section_draft_file",
-        default_relative_path="intermediate/section_draft.json",
-    )
-    claim_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="claim_citation_file",
-        default_relative_path="final/claim_citation_final.json",
-    )
+    section_path = artifact_path_for(request, "section_draft")
+    claim_path = artifact_path_for(request, "claim_citation")
     save_json(section_path, section_out)
     save_json(claim_path, claim_citation)
 

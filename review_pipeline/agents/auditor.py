@@ -11,7 +11,7 @@ from review_pipeline.agent_contracts.auditor import AuditorInput, AuditorOutput
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
-    artifact_path_from_output_key,
+    artifact_path_for,
     build_agent_run_request,
     load_json_artifact,
 )
@@ -36,26 +36,16 @@ def run_auditor_agent(request: AgentRunRequest) -> AgentRunResult:
     intro_out = load_json_artifact(
         request,
         stage_key="intro_conclusion_draft",
-        output_cfg_key="intro_conclusion_draft_file",
-        default_relative_path="intermediate/intro_conclusion_draft.json",
+        artifact_key="intro_conclusion_draft",
     )
     claim_citation = load_json_artifact(
         request,
         stage_key="claim_citation",
-        output_cfg_key="claim_citation_file",
-        default_relative_path="final/claim_citation_final.json",
+        artifact_key="claim_citation",
     )
 
-    final_review_path = request.artifact_paths.get("final_review") or artifact_path_from_output_key(
-        request,
-        output_cfg_key="final_review_file",
-        default_relative_path="final/review_final.md",
-    )
-    claim_output_path = request.artifact_paths.get("claim_citation") or artifact_path_from_output_key(
-        request,
-        output_cfg_key="claim_citation_file",
-        default_relative_path="final/claim_citation_final.json",
-    )
+    final_review_path = request.artifact_paths.get("final_review") or artifact_path_for(request, "final_review")
+    claim_output_path = request.artifact_paths.get("claim_citation") or artifact_path_for(request, "claim_citation")
 
     review_markdown = (
         final_review_path.read_text(encoding="utf-8")
@@ -89,16 +79,8 @@ def run_auditor_agent(request: AgentRunRequest) -> AgentRunResult:
     assert_strategy_equal(extract_strategy(auditor_out), request.highlight_strategy, "auditor output")
     validate_payload(auditor_out, request.schemas["audit_report"], schema_name=str(request.schema_paths["audit_report"]))
 
-    auditor_report_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="auditor_report_file",
-        default_relative_path="intermediate/auditor_report.json",
-    )
-    audit_summary_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="audit_summary_file",
-        default_relative_path="final/audit_summary.json",
-    )
+    auditor_report_path = artifact_path_for(request, "auditor_report")
+    audit_summary_path = artifact_path_for(request, "audit_summary")
 
     save_json(auditor_report_path, auditor_out)
     save_json(audit_summary_path, auditor_out)

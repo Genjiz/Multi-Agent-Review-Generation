@@ -16,7 +16,7 @@ from review_pipeline.agents.context_pruning import scope_highlight_payload, scop
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
-    artifact_path_from_output_key,
+    artifact_path_for,
     build_agent_run_request,
     load_json_artifact,
 )
@@ -147,20 +147,17 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
     planner_out = load_json_artifact(
         request,
         stage_key="planner_outline",
-        output_cfg_key="planner_outline_file",
-        default_relative_path="intermediate/planner_outline.json",
+        artifact_key="planner_outline",
     )
     section_out = load_json_artifact(
         request,
         stage_key="section_draft",
-        output_cfg_key="section_draft_file",
-        default_relative_path="intermediate/section_draft.json",
+        artifact_key="section_draft",
     )
     claim_citation = load_json_artifact(
         request,
         stage_key="claim_citation",
-        output_cfg_key="claim_citation_file",
-        default_relative_path="final/claim_citation_final.json",
+        artifact_key="claim_citation",
     )
     section_drafts = section_out.get("section_drafts", [])
     scoped_paper_ids = _collect_intro_conclusion_paper_ids(section_drafts, claim_citation)
@@ -192,16 +189,8 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
     intro_out = normalize_intro_payload(intro_output.model_dump(mode="json", exclude_none=True))
     assert_strategy_equal(extract_strategy(intro_out), request.highlight_strategy, "intro_conclusion_writer output")
 
-    intro_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="intro_conclusion_draft_file",
-        default_relative_path="intermediate/intro_conclusion_draft.json",
-    )
-    final_review_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="final_review_file",
-        default_relative_path="final/review_final.md",
-    )
+    intro_path = artifact_path_for(request, "intro_conclusion_draft")
+    final_review_path = artifact_path_for(request, "final_review")
     review_markdown = _compose_review_markdown(intro_out, section_drafts)
 
     save_json(intro_path, intro_out)

@@ -68,6 +68,17 @@ class TestRunPipelineMock(unittest.TestCase):
         for key, value in artifact_paths.items():
             self.assertTrue(Path(value).exists(), msg=f"{key} missing: {value}")
 
+        self.assertTrue(artifact_paths["planner_outline"].endswith("/01_planner/outline_v1.json"))
+        self.assertTrue(artifact_paths["comparison_matrix"].endswith("/02_comparator/comparison_matrix_v1.json"))
+        self.assertTrue(artifact_paths["section_draft"].endswith("/03_sections/section_draft_v1.json"))
+        self.assertTrue(artifact_paths["intro_conclusion_draft"].endswith("/04_intro_conclusion/intro_conclusion_draft_v1.json"))
+        self.assertTrue(artifact_paths["review_editor_draft"].endswith("/05_review_editor/review_editor_draft_v1.json"))
+        self.assertTrue(artifact_paths["final_review"].endswith("/final/review_final.md"))
+        self.assertTrue(artifact_paths["claim_citation"].endswith("/final/claim_citation_final.json"))
+        self.assertTrue(artifact_paths["audit_summary"].endswith("/final/audit_summary.json"))
+        self.assertTrue((run_dir / "00_prepare" / "reference_registry_v1.json").exists())
+        self.assertTrue((run_dir / "final" / "reference_registry_final.json").exists())
+
         review_text = Path(artifact_paths["final_review"]).read_text(encoding="utf-8")
         self.assertTrue(review_text.startswith("# "))
         self.assertIn("## 引言\n", review_text)

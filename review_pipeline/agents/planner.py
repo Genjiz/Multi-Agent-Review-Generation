@@ -12,7 +12,7 @@ from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
     _default_review_constraints,
-    artifact_path_from_output_key,
+    artifact_path_for,
     build_agent_run_request,
     normalize_planner_canonical_titles,
 )
@@ -41,11 +41,7 @@ def run_planner_agent(request: AgentRunRequest) -> AgentRunResult:
     assert_strategy_equal(extract_strategy(planner_out), request.highlight_strategy, "planner output")
     validate_payload(planner_out, request.schemas["outline"], schema_name=str(request.schema_paths["outline"]))
 
-    planner_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="planner_outline_file",
-        default_relative_path="intermediate/planner_outline.json",
-    )
+    planner_path = artifact_path_for(request, "planner_outline")
     save_json(planner_path, planner_out)
     request.stage_outputs["planner_outline"] = planner_out
     request.artifact_paths["planner_outline"] = planner_path

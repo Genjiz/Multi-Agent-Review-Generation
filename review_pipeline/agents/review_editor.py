@@ -13,7 +13,7 @@ from review_pipeline.agents.intro_conclusion_writer import compose_final_review
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
     AgentRunResult,
-    artifact_path_from_output_key,
+    artifact_path_for,
     build_agent_run_request,
     load_json_artifact,
 )
@@ -83,34 +83,26 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
     planner_out = load_json_artifact(
         request,
         stage_key="planner_outline",
-        output_cfg_key="planner_outline_file",
-        default_relative_path="intermediate/planner_outline.json",
+        artifact_key="planner_outline",
     )
     section_out = load_json_artifact(
         request,
         stage_key="section_draft",
-        output_cfg_key="section_draft_file",
-        default_relative_path="intermediate/section_draft.json",
+        artifact_key="section_draft",
     )
     claim_citation = load_json_artifact(
         request,
         stage_key="claim_citation",
-        output_cfg_key="claim_citation_file",
-        default_relative_path="final/claim_citation_final.json",
+        artifact_key="claim_citation",
     )
     intro_out = load_json_artifact(
         request,
         stage_key="intro_conclusion_draft",
-        output_cfg_key="intro_conclusion_draft_file",
-        default_relative_path="intermediate/intro_conclusion_draft.json",
+        artifact_key="intro_conclusion_draft",
     )
     section_drafts = section_out.get("section_drafts", [])
 
-    final_review_path = request.artifact_paths.get("final_review") or artifact_path_from_output_key(
-        request,
-        output_cfg_key="final_review_file",
-        default_relative_path="final/review_final.md",
-    )
+    final_review_path = request.artifact_paths.get("final_review") or artifact_path_for(request, "final_review")
     review_markdown = (
         final_review_path.read_text(encoding="utf-8")
         if final_review_path.exists()
@@ -140,11 +132,7 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
         reference_registry=request.reference_registry,
     )
 
-    review_editor_path = artifact_path_from_output_key(
-        request,
-        output_cfg_key="review_editor_draft_file",
-        default_relative_path="intermediate/review_editor_draft.json",
-    )
+    review_editor_path = artifact_path_for(request, "review_editor_draft")
     save_json(review_editor_path, editor_out)
     save_markdown(final_review_path, editor_out["edited_review_markdown"])
 
