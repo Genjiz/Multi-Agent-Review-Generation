@@ -531,7 +531,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 | `claim_citation` 归属 | 由 Comparator 形成或更早阶段定义 | 当前由 Section Writer 输出 | 数据流与目标规范仍有偏差 |
 | 独立验证接入 | 自动并入主流程 | 当前仍是独立 CLI | 主流程完成后仍需额外显式验证 |
 | 运行目录结构 | 分 agent、带版本化目录 | 当前是 `intermediate/` + `final/` | 可审计，但版本粒度不够 |
-| 多次实验运行 | 由 `execution.mode + execution.seeds` 驱动 | `execution.seeds` 已存在，但主流程未消费 | 还不是正式实验执行器 |
+| 多次实验运行 | 由正式批处理入口与实验运行组织策略驱动 | 当前仅保留 `execution.mode`，`execution.seeds` 已删除 | 还不是正式实验执行器 |
 
 简化判断：
 

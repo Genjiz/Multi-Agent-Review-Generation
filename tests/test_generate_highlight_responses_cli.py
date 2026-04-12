@@ -80,7 +80,6 @@ class TestGenerateHighlightResponsesCli(unittest.TestCase):
                     "    stream_print: false",
                     "execution:",
                     "  mode: single_run",
-                    "  seeds: [42]",
                     "input:",
                     f"  topic_id: topic_001",
                     f"  papers_file: {papers_file_text}",

@@ -90,7 +90,6 @@ def _build_manifest(config: dict[str, Any], config_path: Path) -> dict[str, Any]
                 "stream_print": llm.get("stream_print"),
                 "extra_body": llm.get("extra_body"),
             },
-            "seeds": runtime.get("seeds", []),
         },
         "experiment": {
             "highlight_strategy": {

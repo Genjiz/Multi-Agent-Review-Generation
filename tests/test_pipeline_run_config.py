@@ -4,6 +4,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
+from review_pipeline.config import load_run_config
 from review_pipeline.config_parser import parse_simple_yaml as package_parse_simple_yaml
 from scripts.freeze_config import parse_simple_yaml
 
@@ -13,6 +14,7 @@ class TestRunYamlV2Config(unittest.TestCase):
         self.root = Path(__file__).resolve().parents[1]
         self.config_path = self.root / "configs" / "run.yaml"
         self.config = parse_simple_yaml(self.config_path.read_text(encoding="utf-8"))
+        self.loaded = load_run_config(self.config_path)
 
     def test_run_yaml_uses_version_2(self) -> None:
         self.assertEqual(self.config.get("version"), 2)
@@ -24,11 +26,13 @@ class TestRunYamlV2Config(unittest.TestCase):
         self.assertEqual(orchestrator.get("backend"), "langgraph")
         self.assertEqual(orchestrator.get("graph_profile"), "focused_review_v1")
 
-    def test_execution_section_owns_seed_configuration(self) -> None:
-        execution = self.config.get("execution", {})
-        runtime = self.config.get("runtime", {})
-        self.assertEqual(execution.get("seeds"), [42, 43, 44])
+    def test_execution_block_does_not_require_seeds(self) -> None:
+        execution = self.loaded["execution"]
+        runtime = self.loaded["runtime"]
+
+        self.assertNotIn("seeds", execution)
         self.assertNotIn("seeds", runtime)
+        self.assertEqual(execution.get("mode"), "single_run")
 
     def test_agents_section_binds_prompts_and_output_schemas(self) -> None:
         agents = self.config.get("agents", {})

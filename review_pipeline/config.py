@@ -39,7 +39,8 @@ def load_run_config(config_path: Path) -> dict[str, Any]:
     if not orchestrator.get("graph_profile"):
         raise ValueError("runtime.orchestrator.graph_profile must be configured")
 
-    execution = config.get("execution", {}) or {}
+    execution = dict(config.get("execution", {}) or {})
+    execution.pop("seeds", None)
     graph = config.get("graph", {}) or {}
     agents = config.get("agents", {}) or {}
 

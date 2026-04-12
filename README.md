@@ -18,6 +18,7 @@
 6. `claim_citation`、引用一致性与 schema 校验。
 
 当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
+`configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
 
 ## 快速开始
 
@@ -121,7 +122,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agent
 - [03-final-research-direction-decision.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/03-final-research-direction-decision.md)：研究方向与边界。
 - [04-formal-research-design.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/04-formal-research-design.md)：正式研究设计。
 - [07-target-multi-agent-implementation-spec.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/07-target-multi-agent-implementation-spec.md)：目标态实现规范。
-- [08-尚未明确事项记录.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/08-%E5%B0%9A%E6%9C%AA%E6%98%8E%E7%A1%AE%E4%BA%8B%E9%A1%B9%E8%AE%B0%E5%BD%95.md)：当前仍未拍板的开放决策清单。
+- [08-开放决策清单.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/08-%E5%BC%80%E6%94%BE%E5%86%B3%E7%AD%96%E6%B8%85%E5%8D%95.md)：当前仍未拍板的开放决策清单。
 - [archive/README.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/README.md)：已完成 dated 计划的归档入口。
 
 ## 仓库结构
