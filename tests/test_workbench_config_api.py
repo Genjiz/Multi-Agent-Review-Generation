@@ -27,17 +27,42 @@ class TestWorkbenchConfigApi(unittest.TestCase):
         diagnostics_response = client.get("/api/config/diagnostics")
         self.assertEqual(effective_response.status_code, 200)
         self.assertEqual(diagnostics_response.status_code, 200)
+        llm_block = effective_response.json()["effective"]["runtime"]["llm"]
+        self.assertEqual(llm_block["base_url"], "https://api.deepseek.com")
+        self.assertEqual(llm_block["api_key_env"], "DEEPSEEK_API_KEY")
+        self.assertNotIn("provider", llm_block)
+        self.assertNotIn("graph", effective_response.json()["effective"])
 
         update_response = client.put(
             "/api/config/effective",
             json={
                 "effective": {
                     "project": {"run_id": "config_api_test_run"},
+                    "runtime": {
+                        "llm": {
+                            "model": "gpt-5.4",
+                            "base_url": "https://api.openai.com/v1",
+                            "api_key_env": "OPENAI_API_KEY",
+                        }
+                    },
+                    "experiment": {
+                        "highlight_strategy": {
+                            "representation": "r5",
+                            "injection_mode": "all_highlight_consumers",
+                        }
+                    },
                 }
             },
         )
         self.assertEqual(update_response.status_code, 200)
-        self.assertIn("config_api_test_run", self.config_path.read_text(encoding="utf-8"))
+        config_text = self.config_path.read_text(encoding="utf-8")
+        self.assertIn("config_api_test_run", config_text)
+        self.assertIn("model: gpt-5.4", config_text)
+        self.assertIn('base_url: "https://api.openai.com/v1"', config_text)
+        self.assertIn("api_key_env: OPENAI_API_KEY", config_text)
+        self.assertIn("representation: r5", config_text)
+        self.assertIn("injection_mode: all_highlight_consumers", config_text)
+        self.assertIn("strategy_id: hs_r5_ahc_v1", config_text)
 
 
 if __name__ == "__main__":

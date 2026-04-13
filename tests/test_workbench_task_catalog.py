@@ -6,11 +6,69 @@ from review_pipeline.workbench_api.task_catalog import build_task_catalog
 
 
 class TestWorkbenchTaskCatalog(unittest.TestCase):
-    def test_catalog_exposes_primary_task_groups(self) -> None:
+    def test_catalog_exposes_expected_task_order(self) -> None:
         catalog = build_task_catalog()
 
-        self.assertIn("pipeline_run", catalog.ids())
-        self.assertIn("highlight_build", catalog.ids())
+        self.assertEqual(
+            catalog.ids(),
+            [
+                "xlsx_to_papers",
+                "highlight_build",
+                "highlight_response_generate",
+                "pipeline_run",
+                "single_agent_replay",
+                "freeze_config",
+                "validate_claim_citation",
+                "validate_reference_consistency",
+                "export_runtime_schemas",
+                "export_agent_contract_docs",
+            ],
+        )
+
+    def test_pipeline_run_only_adds_mock_flag_when_explicitly_enabled(self) -> None:
+        task = build_task_catalog().get("pipeline_run")
+
+        without_mock = task.preview_command({"run_config": "configs/run.yaml", "mock": "false"})
+        with_mock = task.preview_command({"run_config": "configs/run.yaml", "mock": "true"})
+
+        self.assertNotIn("--mock", without_mock)
+        self.assertIn("--mock", with_mock)
+
+    def test_topic_managed_tasks_no_longer_expose_free_form_file_paths(self) -> None:
+        catalog = build_task_catalog()
+
+        rebuild_papers = catalog.get("xlsx_to_papers")
+        self.assertEqual([parameter.name for parameter in rebuild_papers.parameters], ["sheet_name"])
+        rebuild_preview = rebuild_papers.preview_command({"topic_id": "topic_999"})
+        self.assertIn("data/topics/topic_999/source_table.xlsx", rebuild_preview)
+        self.assertIn("data/topics/topic_999/papers.jsonl", rebuild_preview)
+        self.assertNotIn("input_xlsx", rebuild_preview)
+        self.assertNotIn("output_jsonl", rebuild_preview)
+
+        highlight_build = catalog.get("highlight_build")
+        self.assertEqual([parameter.name for parameter in highlight_build.parameters], [])
+        highlight_preview = highlight_build.preview_command({"topic_id": "topic_999"})
+        self.assertIn("--topic-id topic_999", highlight_preview)
+        self.assertIn("data/topics/topic_999/papers.jsonl", highlight_preview)
+        self.assertIn("data/topics/topic_999/highlight_representations", highlight_preview)
+
+        response_generate = catalog.get("highlight_response_generate")
+        self.assertEqual(
+            [parameter.name for parameter in response_generate.parameters],
+            ["run_config", "representation"],
+        )
+        response_preview = response_generate.preview_command(
+            {
+                "topic_id": "topic_999",
+                "run_config": "configs/run.yaml",
+                "representation": "r5",
+            }
+        )
+        self.assertIn("--papers-file data/topics/topic_999/papers.jsonl", response_preview)
+        self.assertIn(
+            "--output-dir data/topics/topic_999/highlight_representations/r5_responses",
+            response_preview,
+        )
 
 
 if __name__ == "__main__":

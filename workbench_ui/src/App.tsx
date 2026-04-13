@@ -7,10 +7,16 @@ import { TaskWorkbenchPage } from "./pages/TaskWorkbenchPage";
 
 const panels = [
   {
+    id: "config",
+    title: "配置",
+    eyebrow: "EFFECTIVE CONFIG",
+    summary: "先确认当前真实生效的模型、输入、研究亮点策略与校验阈值，再进入任务执行与结果比对。"
+  },
+  {
     id: "tasks",
     title: "任务操作台",
     eyebrow: "TASK DECK",
-    summary: "直接发起当前 CLI 任务，查看命令预览、活动状态和实时日志。"
+    summary: "按预处理、主流程和高级工具组织当前 CLI 入口，支持命令预览、活动状态和实时日志。"
   },
   {
     id: "experiments",
@@ -23,17 +29,11 @@ const panels = [
     title: "运行结果",
     eyebrow: "ARTIFACT BROWSER",
     summary: "浏览 JSON、Markdown、日志和命令历史，追踪每次运行的结构化产物。"
-  },
-  {
-    id: "config",
-    title: "配置",
-    eyebrow: "EFFECTIVE CONFIG",
-    summary: "只编辑当前真实生效的字段，把诊断项单独收口到只读区域。"
   }
 ] as const;
 
 export default function App() {
-  const [activePanel, setActivePanel] = useState<(typeof panels)[number]["id"]>("tasks");
+  const [activePanel, setActivePanel] = useState<(typeof panels)[number]["id"]>("config");
   const currentPanel = panels.find((panel) => panel.id === activePanel) ?? panels[0];
 
   return (
@@ -70,10 +70,10 @@ export default function App() {
           <p>{currentPanel.summary}</p>
         </section>
 
+        {activePanel === "config" ? <ConfigPage /> : null}
         {activePanel === "tasks" ? <TaskWorkbenchPage /> : null}
         {activePanel === "experiments" ? <ExperimentsPage /> : null}
         {activePanel === "results" ? <RunDetailPage /> : null}
-        {activePanel === "config" ? <ConfigPage /> : null}
       </main>
     </div>
   );

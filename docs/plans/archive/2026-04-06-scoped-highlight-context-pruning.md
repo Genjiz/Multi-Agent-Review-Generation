@@ -202,7 +202,7 @@ Expected:
 **Files:**
 - Modify: `README.md`
 - Modify: `docs/architecture/current-system-architecture.md`
-- Modify: `docs/plans/08-尚未明确事项记录.md`
+- Modify: `docs/plans/08-开放决策清单.md`
 
 **Step 1: 更新当前实现文档**
 
@@ -220,7 +220,7 @@ Expected:
 
 **Step 3: 更新开放决策清单**
 
-在 `docs/plans/08-尚未明确事项记录.md` 中：
+在 `docs/plans/08-开放决策清单.md` 中：
 - 下调“长上下文压力”的开放问题范围
 - 明确 `section_writer` 与 `intro_conclusion_writer` 的 scoped 注入已落地
 - 保留尚未拍板的 `comparator` 裁减策略与更大规模 topic 的上限问题

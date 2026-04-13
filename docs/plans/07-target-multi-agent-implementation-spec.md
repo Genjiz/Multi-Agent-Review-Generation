@@ -130,6 +130,8 @@
 
 ## 2.1 `papers.jsonl`（输入数据）
 
+上游原始输入表格应与 `papers.jsonl` 同 topic 托管，推荐位置为 `data/topics/<topic_id>/source_table.xlsx`。主流程运行时直接消费 `papers.jsonl`，但目标态目录结构应保留原始表格与派生产物的一对一对应关系。
+
 每篇论文最少字段：
 
 1. `paper_id`
@@ -381,6 +383,7 @@ project_root/
   data/
     topics/
       topic_001/
+        source_table.xlsx
         papers.jsonl
         highlight_representations/
           manifest.json

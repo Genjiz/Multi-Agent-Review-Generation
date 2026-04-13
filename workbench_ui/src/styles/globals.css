@@ -145,6 +145,12 @@ button {
   gap: 1rem;
 }
 
+.config-page-layout {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+
 .task-workbench-center {
   display: grid;
   gap: 1rem;
@@ -184,6 +190,12 @@ button {
   margin-top: 1rem;
 }
 
+.task-catalog-group__description {
+  margin: -0.1rem 0 0.7rem;
+  color: var(--workbench-muted);
+  line-height: 1.5;
+}
+
 .task-catalog-list {
   display: grid;
   gap: 0.65rem;
@@ -208,6 +220,47 @@ button {
   margin-bottom: 0.25rem;
 }
 
+.task-catalog-item__header,
+.task-summary-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.task-status-pill {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--workbench-border);
+  color: var(--workbench-text);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.task-status-pill.is-completed {
+  border-color: rgba(210, 255, 114, 0.35);
+  background: rgba(210, 255, 114, 0.12);
+}
+
+.task-status-pill.is-stale {
+  border-color: rgba(255, 186, 104, 0.35);
+  background: rgba(255, 186, 104, 0.12);
+}
+
+.task-status-pill.is-running {
+  border-color: rgba(104, 167, 255, 0.35);
+  background: rgba(104, 167, 255, 0.12);
+}
+
+.task-status-pill.is-failed {
+  border-color: rgba(255, 120, 120, 0.35);
+  background: rgba(255, 120, 120, 0.12);
+}
+
+.task-status-pill.is-pending {
+  border-color: rgba(171, 196, 155, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+}
+
 .task-form-grid {
   display: grid;
   gap: 0.9rem;
@@ -223,11 +276,120 @@ button {
   font-size: 0.88rem;
 }
 
+.task-summary-card {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.task-summary-card p {
+  margin: 0;
+  color: var(--workbench-muted);
+  line-height: 1.5;
+}
+
+.task-summary-list {
+  margin-top: 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.task-summary-list code {
+  margin-left: 0.35rem;
+  color: var(--workbench-text);
+  word-break: break-all;
+}
+
+.task-field-hint,
+.config-helper-text,
+.config-error-text {
+  margin: 0;
+  color: var(--workbench-muted);
+  line-height: 1.5;
+  font-size: 0.82rem;
+}
+
+.config-error-text {
+  margin-bottom: 0.8rem;
+  color: #ffb4b4;
+}
+
 .task-form-field input {
   border: 1px solid var(--workbench-border);
   background: rgba(12, 18, 15, 0.9);
   color: var(--workbench-text);
   padding: 0.75rem 0.85rem;
+}
+
+.task-form-field select {
+  border: 1px solid var(--workbench-border);
+  background: rgba(12, 18, 15, 0.9);
+  color: var(--workbench-text);
+  padding: 0.75rem 0.85rem;
+}
+
+.config-section-grid {
+  margin: 1rem 0 1.1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.config-section {
+  padding: 1rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.config-section__title {
+  margin: 0 0 0.9rem;
+  font-size: 0.95rem;
+  color: var(--workbench-text);
+}
+
+.config-checkbox-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(12, 18, 15, 0.9);
+  color: var(--workbench-text);
+}
+
+.config-checkbox-field span {
+  color: var(--workbench-muted);
+  font-size: 0.88rem;
+}
+
+.config-checkbox-field input {
+  width: 1rem;
+  height: 1rem;
+}
+
+.config-diagnostics-list {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.config-diagnostics-item {
+  padding: 0.85rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.config-diagnostics-item summary {
+  cursor: pointer;
+  color: var(--workbench-text);
+  font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+}
+
+.config-diagnostics-item p {
+  margin: 0.7rem 0 0.8rem;
+  color: var(--workbench-muted);
+  line-height: 1.55;
 }
 
 .task-command-preview {
@@ -254,6 +416,79 @@ button {
 .task-primary-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.task-secondary-button {
+  border: 1px solid rgba(210, 255, 114, 0.25);
+  padding: 0.75rem 0.95rem;
+  background: rgba(210, 255, 114, 0.1);
+  color: var(--workbench-text);
+  cursor: pointer;
+}
+
+.task-secondary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.topic-library-toolbar {
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.topic-library-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.topic-card {
+  padding: 1rem;
+  border: 1px solid var(--workbench-border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.topic-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.topic-card__header strong {
+  font-family: "IBM Plex Mono", "Cascadia Code", monospace;
+  font-size: 0.95rem;
+}
+
+.topic-card__meta {
+  margin: 0.85rem 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.topic-card__meta p {
+  margin: 0;
+  color: var(--workbench-muted);
+  line-height: 1.5;
+}
+
+.topic-card__meta code {
+  margin-left: 0.35rem;
+  color: var(--workbench-text);
+  word-break: break-all;
+}
+
+.topic-pill {
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--workbench-border);
+  color: var(--workbench-muted);
+  font-size: 0.78rem;
+}
+
+.topic-pill.is-current {
+  border-color: rgba(210, 255, 114, 0.35);
+  background: rgba(210, 255, 114, 0.12);
+  color: var(--workbench-text);
 }
 
 .task-log-stream {

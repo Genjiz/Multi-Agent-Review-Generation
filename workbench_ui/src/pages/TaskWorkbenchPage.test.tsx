@@ -1,10 +1,149 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { TaskWorkbenchPage } from "./TaskWorkbenchPage";
 
-
 beforeEach(() => {
+  let currentTopicId = "topic_001";
+
+  const topics = [
+    {
+      topic_id: "topic_001",
+      source_table_file: "data/topics/topic_001/source_table.xlsx",
+      papers_file: "data/topics/topic_001/papers.jsonl",
+      paper_count: 50,
+      is_current: true
+    },
+    {
+      topic_id: "topic_002",
+      source_table_file: "data/topics/topic_002/source_table.xlsx",
+      papers_file: "data/topics/topic_002/papers.jsonl",
+      paper_count: 12,
+      is_current: false
+    }
+  ];
+
+  const statusByTopic = {
+    topic_001: {
+      topic_id: "topic_001",
+      tasks: {
+        xlsx_to_papers: {
+          task_id: "xlsx_to_papers",
+          status: "completed",
+          summary: "papers.jsonl 已就绪。",
+          updated_at_utc: "2026-04-14T10:00:00+00:00",
+          input_path: "data/topics/topic_001/source_table.xlsx",
+          output_path: "data/topics/topic_001/papers.jsonl"
+        },
+        highlight_build: {
+          task_id: "highlight_build",
+          status: "stale",
+          summary: "papers.jsonl 更新后尚未重建研究亮点工件。",
+          updated_at_utc: "2026-04-14T09:00:00+00:00",
+          input_path: "data/topics/topic_001/papers.jsonl",
+          output_path: "data/topics/topic_001/highlight_representations/manifest.json"
+        },
+        highlight_response_generate: {
+          task_id: "highlight_response_generate",
+          status: "pending",
+          summary: "仍有研究亮点响应未生成完成。",
+          updated_at_utc: "2026-04-14T09:30:00+00:00",
+          variants: {
+            r3: {
+              representation: "r3",
+              status: "completed",
+              summary: "R3 响应已生成完成。",
+              updated_at_utc: "2026-04-14T09:30:00+00:00",
+              input_path: "data/topics/topic_001/papers.jsonl",
+              output_path: "data/topics/topic_001/highlight_representations/r3_responses",
+              generated_count: 50,
+              total_papers: 50
+            },
+            r5: {
+              representation: "r5",
+              status: "pending",
+              summary: "R5 响应尚未生成。",
+              updated_at_utc: null,
+              input_path: "data/topics/topic_001/papers.jsonl",
+              output_path: "data/topics/topic_001/highlight_representations/r5_responses",
+              generated_count: 0,
+              total_papers: 50
+            }
+          }
+        },
+        pipeline_run: {
+          task_id: "pipeline_run",
+          status: "completed",
+          summary: "当前 topic 已有主流程运行结果。",
+          updated_at_utc: "2026-04-14T10:10:00+00:00",
+          input_path: "data/topics/topic_001/papers.jsonl",
+          output_path: "runs/topic_001_run/run_index.json",
+          run_id: "topic_001_run",
+          run_dir: "runs/topic_001_run"
+        }
+      }
+    },
+    topic_002: {
+      topic_id: "topic_002",
+      tasks: {
+        xlsx_to_papers: {
+          task_id: "xlsx_to_papers",
+          status: "pending",
+          summary: "已托管 source_table.xlsx，尚未生成 papers.jsonl。",
+          updated_at_utc: "2026-04-14T11:00:00+00:00",
+          input_path: "data/topics/topic_002/source_table.xlsx",
+          output_path: "data/topics/topic_002/papers.jsonl"
+        },
+        highlight_build: {
+          task_id: "highlight_build",
+          status: "pending",
+          summary: "缺少 papers.jsonl，暂时无法构建研究亮点工件。",
+          updated_at_utc: null,
+          input_path: "data/topics/topic_002/papers.jsonl",
+          output_path: "data/topics/topic_002/highlight_representations/manifest.json"
+        },
+        highlight_response_generate: {
+          task_id: "highlight_response_generate",
+          status: "pending",
+          summary: "仍有研究亮点响应未生成完成。",
+          updated_at_utc: null,
+          variants: {
+            r3: {
+              representation: "r3",
+              status: "pending",
+              summary: "R3 响应尚未生成。",
+              updated_at_utc: null,
+              input_path: "data/topics/topic_002/papers.jsonl",
+              output_path: "data/topics/topic_002/highlight_representations/r3_responses",
+              generated_count: 0,
+              total_papers: 12
+            },
+            r5: {
+              representation: "r5",
+              status: "pending",
+              summary: "R5 响应尚未生成。",
+              updated_at_utc: null,
+              input_path: "data/topics/topic_002/papers.jsonl",
+              output_path: "data/topics/topic_002/highlight_representations/r5_responses",
+              generated_count: 0,
+              total_papers: 12
+            }
+          }
+        },
+        pipeline_run: {
+          task_id: "pipeline_run",
+          status: "pending",
+          summary: "当前 topic 尚未产出主流程运行结果。",
+          updated_at_utc: null,
+          input_path: "data/topics/topic_002/papers.jsonl",
+          output_path: null,
+          run_id: null,
+          run_dir: null
+        }
+      }
+    }
+  } as const;
+
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -15,17 +154,73 @@ beforeEach(() => {
           json: async () => ({
             tasks: [
               {
-                id: "pipeline_run",
-                title: "主流程运行",
+                id: "xlsx_to_papers",
+                title: "重建 papers.jsonl",
                 group: "strong_entry",
-                description: "执行当前 review_pipeline 主流程。",
+                description: "基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
+                parameters: [
+                  {
+                    name: "sheet_name",
+                    label: "sheet_name",
+                    required: false,
+                    default: "",
+                    description: "",
+                    options: []
+                  }
+                ]
+              },
+              {
+                id: "highlight_build",
+                title: "构建研究亮点工件",
+                group: "strong_entry",
+                description: "基于当前 topic 的 papers.jsonl 构建 highlight representations 工件。",
+                parameters: []
+              },
+              {
+                id: "highlight_response_generate",
+                title: "生成 R3/R5 研究亮点响应",
+                group: "strong_entry",
+                description: "基于当前 topic 的 papers.jsonl 生成离线 R3/R5 响应缓存。",
                 parameters: [
                   {
                     name: "run_config",
                     label: "run_config",
                     required: true,
                     default: "configs/run.yaml",
-                    description: ""
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "representation",
+                    label: "representation",
+                    required: true,
+                    default: "r3",
+                    description: "",
+                    options: ["r3", "r5"]
+                  }
+                ]
+              },
+              {
+                id: "pipeline_run",
+                title: "运行主流程",
+                group: "strong_entry",
+                description: "执行当前 review_pipeline 主流程，可选 mock 或 live 模式。",
+                parameters: [
+                  {
+                    name: "run_config",
+                    label: "run_config",
+                    required: true,
+                    default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "mock",
+                    label: "mock",
+                    required: false,
+                    default: false,
+                    description: "",
+                    options: []
                   }
                 ]
               }
@@ -41,13 +236,48 @@ beforeEach(() => {
         } as Response;
       }
 
-      if (url.endsWith("/api/tasks/preview") && init?.method === "POST") {
+      if (url.endsWith("/api/topics") && !init?.method) {
         return {
           ok: true,
           json: async () => ({
-            task_id: "pipeline_run",
-            command: ["conda", "run"],
-            command_preview: "conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml"
+            current_topic_id: currentTopicId,
+            topics: topics.map((topic) => ({
+              ...topic,
+              is_current: topic.topic_id === currentTopicId
+            }))
+          })
+        } as Response;
+      }
+
+      if (url.includes("/api/tasks/status")) {
+        const parsed = new URL(url, "http://localhost");
+        const topicId = parsed.searchParams.get("topic_id") ?? currentTopicId;
+        return {
+          ok: true,
+          json: async () => statusByTopic[topicId as keyof typeof statusByTopic]
+        } as Response;
+      }
+
+      if (url.endsWith("/api/tasks/preview") && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body ?? "{}")) as {
+          task_id?: string;
+          params?: Record<string, string | boolean>;
+        };
+        return {
+          ok: true,
+          json: async () => ({
+            command_preview: JSON.stringify(payload)
+          })
+        } as Response;
+      }
+
+      if (url.endsWith("/api/topics/topic_002/activate") && init?.method === "POST") {
+        currentTopicId = "topic_002";
+        return {
+          ok: true,
+          json: async () => ({
+            current_topic_id: "topic_002",
+            topic: topics[1]
           })
         } as Response;
       }
@@ -57,9 +287,38 @@ beforeEach(() => {
   );
 });
 
-test("shows command preview and start button for selected task", async () => {
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+test("renders topic selector, status badges, and constrained response parameters", async () => {
   render(<TaskWorkbenchPage />);
 
-  expect(await screen.findByText("执行命令")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "启动任务" })).toBeEnabled();
+  expect(await screen.findByDisplayValue("topic_001")).toBeInTheDocument();
+  expect((await screen.findAllByText("已完成")).length).toBeGreaterThan(0);
+  expect(screen.getByText("已过期")).toBeInTheDocument();
+  expect(screen.getAllByText("未处理").length).toBeGreaterThan(0);
+
+  fireEvent.click(screen.getByRole("button", { name: /生成 R3\/R5 研究亮点响应/ }));
+
+  const representationField = await screen.findByLabelText("representation");
+  expect(representationField.tagName).toBe("SELECT");
+  expect(screen.queryByLabelText("papers_file")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("output_dir")).not.toBeInTheDocument();
+  expect(screen.getByText("仍有研究亮点响应未生成完成。")).toBeInTheDocument();
+  expect(screen.getByText("R3 响应已生成完成。")).toBeInTheDocument();
+});
+
+test("switching topic activates it and refreshes task summary", async () => {
+  render(<TaskWorkbenchPage />);
+
+  const [topicSelect] = await screen.findAllByLabelText("topic_id");
+  fireEvent.change(topicSelect, { target: { value: "topic_002" } });
+
+  await waitFor(() => {
+    expect(screen.getByDisplayValue("topic_002")).toBeInTheDocument();
+  });
+  expect(screen.getByText("已托管 source_table.xlsx，尚未生成 papers.jsonl。")).toBeInTheDocument();
+  expect(screen.getAllByText("data/topics/topic_002/source_table.xlsx").length).toBeGreaterThan(0);
 });

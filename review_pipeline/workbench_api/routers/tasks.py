@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+
+from review_pipeline.workbench_api.task_status import resolve_task_statuses
 
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -50,6 +53,18 @@ def start_task(payload: TaskActionRequest, request: Request) -> dict[str, Any]:
 def get_active_task(request: Request) -> dict[str, Any]:
     active = request.app.state.task_runner.get_active()
     return {"task": active.to_dict() if active else None}
+
+
+@router.get("/status")
+def get_task_status(request: Request, topic_id: str | None = None) -> dict[str, Any]:
+    repo_root = Path(request.app.state.repo_root)
+    config_path = Path(request.app.state.config_path)
+    return resolve_task_statuses(
+        repo_root,
+        config_path,
+        request.app.state.task_runner,
+        topic_id=topic_id,
+    )
 
 
 @router.get("/history")

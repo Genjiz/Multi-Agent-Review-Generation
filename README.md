@@ -3,7 +3,7 @@
 本项目面向固定论文集场景，生成带文内引用的自动综述，并对 `claim_citation` 与引用一致性进行结构化校验。当前系统重点是：
 
 1. 固定 `topic` 下的论文集输入，而不是联网检索。
-2. `highlight_strategy` 驱动的高亮实验变量。
+2. `highlight_strategy` 驱动的研究亮点实验变量。
 3. 可落盘、可回放、可校验的中间产物。
 
 ## 当前定位
@@ -12,7 +12,7 @@
 
 1. `xlsx -> papers.jsonl` 数据预处理。
 2. `papers.jsonl -> reference_registry.json` 引用注册表构建。
-3. `R1/R3/R5` 高亮表征工件构建与 runtime 注入；其中 `section_writer` / `intro_conclusion_writer` 已支持按论文子集裁剪注入。
+3. `R1/R3/R5` 研究亮点表征工件构建与 runtime 注入；其中 `section_writer` / `intro_conclusion_writer` 已支持按论文子集裁剪注入。
 4. 6-agent 串行主流程：`planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`。
 5. `intro_conclusion_writer` 负责 `review_title + 引言 + 结论`，runtime 负责结构化组装最终综述，`review_editor` 负责全文一致性修订。
 6. `claim_citation`、引用一致性与 schema 校验。
@@ -59,9 +59,10 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 运行前需要准备：
 
-1. `data/topics/<topic_id>/papers.jsonl`
-2. `data/topics/<topic_id>/highlight_representations/manifest.json`
-3. 与 `experiment.highlight_strategy.representation` 对应的高亮工件文件
+1. `data/topics/<topic_id>/source_table.xlsx`（新上传 topic 的原始表格托管位置；历史 topic 可能暂时缺失）
+2. `data/topics/<topic_id>/papers.jsonl`
+3. `data/topics/<topic_id>/highlight_representations/manifest.json`
+4. 与 `experiment.highlight_strategy.representation` 对应的研究亮点工件文件
 
 当前 runtime 不会回退为空 highlights 映射；工件缺失时会直接报错。
 run 级 manifest 不属于运行前置输入，而是 shared runtime phase-0 自动生成的复现快照。
@@ -71,10 +72,12 @@ run 级 manifest 不属于运行前置输入，而是 shared runtime phase-0 自
 从 Excel 生成 `papers.jsonl`：
 
 ```powershell
-conda run -n mac_auto_review python scripts/convert_xlsx_to_papers_jsonl.py --input-xlsx 论文详细数据_筛选后_50篇.xlsx --output-jsonl data/topics/topic_001/papers.jsonl
+conda run -n mac_auto_review python scripts/convert_xlsx_to_papers_jsonl.py --input-xlsx data/topics/topic_001/source_table.xlsx --output-jsonl data/topics/topic_001/papers.jsonl
 ```
 
-构建默认 `R1` 高亮工件：
+如果是历史 topic，也仍可先用仓库外部路径或当前根目录遗留的 Excel 作为 `--input-xlsx`，但新的 workbench 上传入口会统一把表格托管到 `data/topics/<topic_id>/source_table.xlsx`。
+
+构建默认 `R1` 研究亮点工件：
 
 ```powershell
 conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations
@@ -94,7 +97,7 @@ conda run -n mac_auto_review python scripts/generate_highlight_responses.py --ru
 
 `scripts/generate_highlight_responses.py` 会按论文逐篇调用模型；若模型输出不满足约定 JSON 合同，会对该论文重试，不做离线兼容修补。已生成的 `<paper_id>.json` 默认会被跳过，便于断点续跑。
 
-批量构建 `R1/R3/R5` 高亮工件：
+批量构建 `R1/R3/R5` 研究亮点工件：
 
 ```powershell
 conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations --representations r1 r3 r5 --r3-response-dir data/topics/topic_001/highlight_representations/r3_responses --r5-response-dir data/topics/topic_001/highlight_representations/r5_responses
@@ -156,6 +159,68 @@ npm --prefix workbench_ui run dev -- --host 127.0.0.1 --port 5173
 npm --prefix workbench_ui test -- --run
 ```
 
+### 一键启动（Windows）
+
+仓库根目录提供 `start_workbench.bat`。双击后会按下面顺序自动执行：
+
+1. 打开 `Workbench API` 窗口，并运行：
+   `conda run -n mac_auto_review python scripts/run_workbench_api.py --host 127.0.0.1 --port 8000 --reload`
+2. 打开 `Workbench UI` 窗口，并运行前端开发服务器；如果 `workbench_ui/node_modules` 不存在，会先自动执行一次 `npm --prefix workbench_ui install`
+3. 轮询 `http://127.0.0.1:5173/api/health`；只有当前后端都 ready 后，才自动打开 `http://127.0.0.1:5173`
+4. 若 2 分钟内仍未 ready，启动脚本会停住并提示检查 `Workbench API` 和 `Workbench UI` 两个窗口中的报错
+
+说明：
+`start_workbench.bat` 内部会分别调用 `scripts/start_workbench_api.bat` 与 `scripts/start_workbench_ui.bat`，以避免 Windows 对嵌套引号和链式命令的解析问题。
+
+停止时直接关闭 `Workbench API` 和 `Workbench UI` 两个窗口即可。
+
+### 配置页当前边界
+
+当前工作台默认首先进入“配置”页。默认可编辑字段收口为：
+
+1. `project.run_id`
+2. `runtime.llm.model`
+3. `runtime.llm.base_url`
+4. `runtime.llm.api_key_env`
+5. `input.topic_id / papers_file / use_highlights / highlight_field`
+6. `experiment.highlight_strategy.representation / injection_mode`
+7. `validation.thresholds.*`
+
+同一页现在还包含“表格 Topic”面板，用于：
+1. 上传 `.xlsx` 表格并自动创建新的 `topic_id`
+2. 将上传文件托管到 `data/topics/<topic_id>/source_table.xlsx`
+3. 立即生成 `data/topics/<topic_id>/papers.jsonl`
+4. 在多个 topic 之间执行“设为当前输入”，把 `configs/run.yaml` 的 `input.topic_id` 与 `input.papers_file` 切换到目标 topic
+
+以下字段只在“未启用配置”只读诊断区展示：
+
+1. `runtime.llm.provider / adapter / extra_body / stream / stream_print`
+2. `runtime.orchestrator.*`
+3. `experiment.highlight_strategy.strategy_id / source / notes`
+4. `graph.enabled_agents / graph.revision_loops`
+5. `outputs`
+
+说明：
+1. `provider` 当前主要是标签字段，真实模型调用主要由 `adapter + model + base_url + api_key_env` 决定。
+2. `experiment.highlight_strategy.strategy_id` 会根据当前 `representation + injection_mode` 自动派生，不再作为手填字段暴露。
+3. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
+
+### 2026-04-13 收口补充
+
+以下内容代表当前工作台的准确行为，可覆盖上方较早阶段的旧描述：
+
+1. 工作台默认首先进入“配置”页，然后再进入任务操作台、实验对比台和运行结果页。
+2. 配置页默认可编辑字段为：
+   `project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.topic_id/papers_file/use_highlights/highlight_field`、`experiment.highlight_strategy.representation/injection_mode`、`validation.thresholds.*`
+3. `experiment.highlight_strategy.strategy_id` 不再手工填写，而是根据当前 `representation + injection_mode` 自动派生；默认组合会派生为 `hs_r1_psw_v1`。
+4. `runtime.llm.provider / adapter / extra_body / stream / stream_print`、`runtime.orchestrator.*`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents / graph.revision_loops`、`outputs` 当前只在“未启用配置”只读诊断区展示。
+5. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”组织已有 CLI 入口。
+6. 主入口任务包括：`xlsx -> papers.jsonl`、构建研究亮点工件、生成 `R3/R5` 研究亮点响应、运行主流程（mock / live）。
+7. 高级工具包括：单 agent 回放、`freeze_config`、`claim_citation` 与引用一致性校验、schema / agent 合同文档导出。
+8. 工作台和配置界面统一使用“研究亮点”表达实验里的 highlight，不再翻译成“高亮”。
+9. `freeze_config` 仍是独立工具，不会在 `python -m review_pipeline` 中自动执行。
+10. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
+
 ## 运行目录结构
 
 当前主流程运行目录已收口为按阶段分目录、按中间产物版本命名的结构，典型形态如下：
@@ -215,6 +280,7 @@ prompts/
 review_pipeline/
 schemas/
 scripts/
+start_workbench.bat
 tests/
 ```
 
@@ -231,3 +297,21 @@ tests/
 2. workbench 当前仍会把 `freeze_config` 暴露为独立高级工具，但它已不再是主流程必需的手动前置步骤。
 3. 独立验证脚本尚未自动并入主流程闭环。
 4. 截至 2026-04-06，已落地 `section_writer` / `intro_conclusion_writer` 的 scoped highlight 上下文裁剪；真实 live run 的剩余上下文上限仍需继续验证。
+
+## 2026-04-14 任务操作台补充
+
+当前任务操作台已经进一步收口为 `topic` 驱动，而不是让普通用户手填工作目录里的文件路径。
+
+1. 任务页顶部会先选择当前 `topic_id`，切换后会同步调用 topic 激活接口，更新 `configs/run.yaml` 中的当前输入。
+2. `重建 papers.jsonl` 不再暴露 `input_xlsx / output_jsonl`，只针对 `data/topics/<topic_id>/source_table.xlsx -> papers.jsonl`。
+3. `构建研究亮点工件` 不再暴露 `papers_file / output_dir`，统一使用当前 topic 下的托管路径。
+4. `生成 R3/R5 研究亮点响应` 不再暴露 `papers_file / output_dir`，只保留 `run_config` 与 `representation` 选择。
+5. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。
+6. 中间摘要面板会显示当前任务的输入路径、输出路径、最近处理时间，以及 `R3/R5` 的分表征状态或主流程最近一次 `run_id`。
+
+状态判断当前按 topic 托管产物收口：
+
+1. `重建 papers.jsonl`：比较 `source_table.xlsx` 与 `papers.jsonl`
+2. `构建研究亮点工件`：比较 `papers.jsonl` 与 `highlight_representations/manifest.json`
+3. `生成 R3/R5 响应`：比较 `papers.jsonl` 与 `r3_responses/`、`r5_responses/`
+4. `运行主流程`：比较当前 topic 的 `papers.jsonl` 与最近一次 `run_index.json`

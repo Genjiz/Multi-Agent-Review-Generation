@@ -299,7 +299,7 @@ Expected:
 - Modify: `README.md`
 - Modify: `docs/architecture/current-system-architecture.md`
 - Modify: `docs/plans/07-target-multi-agent-implementation-spec.md`
-- Modify: `docs/plans/08-尚未明确事项记录.md`
+- Modify: `docs/plans/08-开放决策清单.md`
 - Modify: `docs/architecture/agent-io-contracts.md`
 
 **Step 1: Update current-state docs**

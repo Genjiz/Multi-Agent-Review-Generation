@@ -41,6 +41,7 @@ runs/
 .idea/
 .DS_Store
 Thumbs.db
+workbench_ui/node_modules/
 
 # Local AI / tool metadata
 .agent/

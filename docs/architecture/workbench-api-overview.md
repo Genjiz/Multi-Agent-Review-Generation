@@ -131,3 +131,23 @@ workbench_ui/
 3. 批量实验调度
 4. 图编排可视化
 5. 自动 revision loops
+
+## 2026-04-14 API 补充
+
+任务相关 API 在 2026-04-14 新增一条状态接口：
+
+- `GET /api/tasks/status?topic_id=<id>`
+
+该接口用于给任务操作台返回 topic 维度的主入口任务状态，当前返回内容包括：
+
+1. `xlsx_to_papers`
+2. `highlight_build`
+3. `highlight_response_generate` 以及 `r3/r5` 分表征状态
+4. `pipeline_run`
+
+前端使用方式也同步调整：
+
+1. 任务页顶部先选择 `topic_id`
+2. 切换 topic 时调用 `/api/topics/{topic_id}/activate`
+3. 再调用 `/api/tasks/status` 刷新左侧状态徽标和中间摘要面板
+4. 主入口任务的命令预览与启动请求统一携带 `topic_id`，由后端派生 topic 内部路径

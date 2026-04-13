@@ -14,6 +14,7 @@ class TestWorkbenchEndpointsSmoke(unittest.TestCase):
         self.assertEqual(client.get("/api/health").status_code, 200)
         self.assertEqual(client.get("/api/tasks/catalog").status_code, 200)
         self.assertEqual(client.get("/api/config/effective").status_code, 200)
+        self.assertEqual(client.get("/api/topics").status_code, 200)
 
 
 if __name__ == "__main__":

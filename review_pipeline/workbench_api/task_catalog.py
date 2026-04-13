@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from review_pipeline.workbench_api.highlight_strategy import derive_strategy_id
+
 
 @dataclass(frozen=True)
 class TaskParameterSpec:
@@ -13,6 +15,7 @@ class TaskParameterSpec:
     required: bool = False
     default: Any = None
     description: str = ""
+    options: tuple[str, ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -21,6 +24,7 @@ class TaskParameterSpec:
             "required": self.required,
             "default": self.default,
             "description": self.description,
+            "options": list(self.options),
         }
 
 
@@ -75,63 +79,295 @@ def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
-    run_config = str(params.get("run_config") or "configs/run.yaml")
-    command = [
-        "conda",
-        "run",
-        "--no-capture-output",
-        "-n",
-        "mac_auto_review",
-        "python",
-        "-m",
-        "review_pipeline",
-        "--run-config",
-        run_config,
-    ]
-    if bool(params.get("mock")):
-        command.append("--mock")
+def _string_param(params: dict[str, Any], key: str, default: str) -> str:
+    value = params.get(key)
+    if value is None:
+        return default
+    text = str(value).strip()
+    return text or default
+
+
+def _optional_string_param(params: dict[str, Any], key: str) -> str | None:
+    value = params.get(key)
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _bool_param(params: dict[str, Any], key: str, default: bool = False) -> bool:
+    value = params.get(key)
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"true", "1", "yes", "on"}:
+            return True
+        if normalized in {"false", "0", "no", "off", ""}:
+            return False
+    return bool(value)
+
+
+def _base_python_command(*, no_capture_output: bool = False) -> list[str]:
+    command = ["conda", "run"]
+    if no_capture_output:
+        command.append("--no-capture-output")
+    command.extend(["-n", "mac_auto_review", "python"])
+    return command
+
+
+def _topic_id_param(params: dict[str, Any]) -> str:
+    return _string_param(params, "topic_id", "topic_001")
+
+
+def _topic_path(topic_id: str, *parts: str) -> str:
+    return str(Path("data") / "topics" / topic_id / Path(*parts)).replace("\\", "/")
+
+
+def _build_xlsx_to_papers_command(params: dict[str, Any]) -> list[str]:
+    topic_id = _topic_id_param(params)
+    command = _base_python_command()
+    command.extend(
+        [
+            "scripts/convert_xlsx_to_papers_jsonl.py",
+            "--input-xlsx",
+            _topic_path(topic_id, "source_table.xlsx"),
+            "--output-jsonl",
+            _topic_path(topic_id, "papers.jsonl"),
+        ]
+    )
+    sheet_name = _optional_string_param(params, "sheet_name")
+    if sheet_name:
+        command.extend(["--sheet-name", sheet_name])
     return command
 
 
 def _build_highlight_command(params: dict[str, Any]) -> list[str]:
-    return [
-        "conda",
-        "run",
-        "-n",
-        "mac_auto_review",
-        "python",
-        "scripts/build_highlight_representation.py",
-        "--topic-id",
-        str(params.get("topic_id") or "topic_001"),
-        "--papers-file",
-        str(params.get("papers_file") or "data/topics/topic_001/papers.jsonl"),
-        "--output-dir",
-        str(params.get("output_dir") or "data/topics/topic_001/highlight_representations"),
-    ]
+    topic_id = _topic_id_param(params)
+    command = _base_python_command()
+    command.extend(
+        [
+            "scripts/build_highlight_representation.py",
+            "--topic-id",
+            topic_id,
+            "--papers-file",
+            _topic_path(topic_id, "papers.jsonl"),
+            "--output-dir",
+            _topic_path(topic_id, "highlight_representations"),
+        ]
+    )
+    return command
+
+
+def _build_highlight_response_command(params: dict[str, Any]) -> list[str]:
+    topic_id = _topic_id_param(params)
+    representation = _string_param(params, "representation", "r3").lower()
+    command = _base_python_command()
+    command.extend(
+        [
+            "scripts/generate_highlight_responses.py",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+            "--representation",
+            representation,
+            "--output-dir",
+            _topic_path(topic_id, "highlight_representations", f"{representation}_responses"),
+            "--papers-file",
+            _topic_path(topic_id, "papers.jsonl"),
+        ]
+    )
+    return command
+
+
+def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
+    command = _base_python_command(no_capture_output=True)
+    command.extend(
+        [
+            "-m",
+            "review_pipeline",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+        ]
+    )
+    if _bool_param(params, "mock"):
+        command.append("--mock")
+    return command
+
+
+def _build_single_agent_replay_command(params: dict[str, Any]) -> list[str]:
+    agent = _string_param(params, "agent", "planner")
+    command = _base_python_command(no_capture_output=True)
+    command.extend(
+        [
+            "-m",
+            f"review_pipeline.agents.{agent}",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+        ]
+    )
+    run_dir = _optional_string_param(params, "run_dir")
+    if run_dir:
+        command.extend(["--run-dir", run_dir])
+    if _bool_param(params, "mock"):
+        command.append("--mock")
+    return command
 
 
 def _build_freeze_config_command(params: dict[str, Any]) -> list[str]:
-    return [
-        "conda",
-        "run",
-        "-n",
-        "mac_auto_review",
-        "python",
-        "scripts/freeze_config.py",
-        "--run-config",
-        str(params.get("run_config") or "configs/run.yaml"),
-    ]
+    command = _base_python_command()
+    command.extend(
+        [
+            "scripts/freeze_config.py",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+        ]
+    )
+    output_manifest = _optional_string_param(params, "output_manifest")
+    if output_manifest:
+        command.extend(["--output-manifest", output_manifest])
+    return command
+
+
+def _build_claim_validator_command(params: dict[str, Any]) -> list[str]:
+    representation = _string_param(params, "representation", "r1")
+    injection_mode = _string_param(params, "injection_mode", "planner_and_section_writer")
+    strategy_id = derive_strategy_id(representation, injection_mode) or "hs_r1_psw_v1"
+
+    command = _base_python_command()
+    command.extend(
+        [
+            "scripts/validate_claim_citation.py",
+            "--claim-citation-file",
+            _string_param(params, "claim_citation_file", "runs/dev_topic001/final/claim_citation_final.json"),
+            "--reference-registry",
+            _string_param(params, "reference_registry", "runs/dev_topic001/final/reference_registry_final.json"),
+            "--output-report",
+            _string_param(params, "output_report", "runs/dev_topic001/tools/validators/claim_citation_validation.json"),
+            "--min-coverage",
+            _string_param(params, "min_coverage", "0.90"),
+            "--max-unsupported-rate",
+            _string_param(params, "max_unsupported_rate", "0.10"),
+            "--strategy-id",
+            strategy_id,
+            "--highlight-representation",
+            representation,
+            "--highlight-source",
+            _string_param(params, "source", "author_highlights"),
+            "--highlight-injection-mode",
+            injection_mode,
+        ]
+    )
+    return command
+
+
+def _build_reference_validator_command(params: dict[str, Any]) -> list[str]:
+    representation = _string_param(params, "representation", "r1")
+    injection_mode = _string_param(params, "injection_mode", "planner_and_section_writer")
+    strategy_id = derive_strategy_id(representation, injection_mode) or "hs_r1_psw_v1"
+
+    command = _base_python_command()
+    command.extend(
+        [
+            "scripts/validate_reference_consistency.py",
+            "--review-file",
+            _string_param(params, "review_file", "runs/dev_topic001/final/review_final.md"),
+            "--reference-registry",
+            _string_param(params, "reference_registry", "runs/dev_topic001/final/reference_registry_final.json"),
+            "--claim-citation-file",
+            _string_param(params, "claim_citation_file", "runs/dev_topic001/final/claim_citation_final.json"),
+            "--output-report",
+            _string_param(
+                params,
+                "output_report",
+                "runs/dev_topic001/tools/validators/reference_consistency_report.json",
+            ),
+            "--strategy-id",
+            strategy_id,
+            "--highlight-representation",
+            representation,
+            "--highlight-source",
+            _string_param(params, "source", "author_highlights"),
+            "--highlight-injection-mode",
+            injection_mode,
+        ]
+    )
+    return command
+
+
+def _build_schema_export_command(params: dict[str, Any]) -> list[str]:
+    command = _base_python_command()
+    command.extend(
+        [
+            "-m",
+            "review_pipeline.agent_contracts.schema_export",
+            "--output-dir",
+            _string_param(params, "output_dir", "schemas"),
+        ]
+    )
+    return command
+
+
+def _build_doc_export_command(params: dict[str, Any]) -> list[str]:
+    command = _base_python_command()
+    command.extend(
+        [
+            "-m",
+            "review_pipeline.agent_contracts.doc_export",
+            "--output",
+            _string_param(params, "output", "docs/architecture/agent-io-contracts.md"),
+        ]
+    )
+    return command
 
 
 def build_task_catalog() -> TaskCatalog:
     repo_root = _repo_root()
     tasks = {
+        "xlsx_to_papers": TaskSpec(
+            id="xlsx_to_papers",
+            title="重建 papers.jsonl",
+            group="strong_entry",
+            description="基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec("sheet_name", "sheet_name", required=False, default=""),
+            ),
+            command_builder=_build_xlsx_to_papers_command,
+        ),
+        "highlight_build": TaskSpec(
+            id="highlight_build",
+            title="构建研究亮点工件",
+            group="strong_entry",
+            description="基于当前 topic 的 papers.jsonl 构建 highlight representations 工件。",
+            cwd=repo_root,
+            parameters=(),
+            command_builder=_build_highlight_command,
+        ),
+        "highlight_response_generate": TaskSpec(
+            id="highlight_response_generate",
+            title="生成 R3/R5 研究亮点响应",
+            group="strong_entry",
+            description="基于当前 topic 的 papers.jsonl 生成离线 R3/R5 响应缓存。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec(
+                    "representation",
+                    "representation",
+                    required=True,
+                    default="r3",
+                    options=("r3", "r5"),
+                ),
+            ),
+            command_builder=_build_highlight_response_command,
+        ),
         "pipeline_run": TaskSpec(
             id="pipeline_run",
-            title="主流程运行",
+            title="运行主流程",
             group="strong_entry",
-            description="执行当前 review_pipeline 主流程。",
+            description="执行当前 review_pipeline 主流程，可选 mock 或 live 模式。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
@@ -139,32 +375,134 @@ def build_task_catalog() -> TaskCatalog:
             ),
             command_builder=_build_pipeline_run_command,
         ),
-        "highlight_build": TaskSpec(
-            id="highlight_build",
-            title="构建高亮工件",
-            group="strong_entry",
-            description="构建 topic 的 highlight representation 工件。",
+        "single_agent_replay": TaskSpec(
+            id="single_agent_replay",
+            title="单 agent 回放",
+            group="advanced_tool",
+            description="高级工具：单独回放某个 agent；planner 可直接运行，后续 agent 需要已有 run_dir。",
             cwd=repo_root,
             parameters=(
-                TaskParameterSpec("topic_id", "topic_id", required=True, default="topic_001"),
-                TaskParameterSpec("papers_file", "papers_file", required=True, default="data/topics/topic_001/papers.jsonl"),
-                TaskParameterSpec(
-                    "output_dir",
-                    "output_dir",
-                    required=True,
-                    default="data/topics/topic_001/highlight_representations",
-                ),
+                TaskParameterSpec("agent", "agent", required=True, default="planner"),
+                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec("run_dir", "run_dir", required=False, default="runs/dev_topic001"),
+                TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
-            command_builder=_build_highlight_command,
+            command_builder=_build_single_agent_replay_command,
         ),
         "freeze_config": TaskSpec(
             id="freeze_config",
             title="冻结配置",
             group="advanced_tool",
-            description="导出当前 run.yaml 的 manifest 快照。",
+            description="高级工具：导出当前 run.yaml 的 manifest 快照。",
             cwd=repo_root,
-            parameters=(TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),),
+            parameters=(
+                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec("output_manifest", "output_manifest", required=False, default=""),
+            ),
             command_builder=_build_freeze_config_command,
+        ),
+        "validate_claim_citation": TaskSpec(
+            id="validate_claim_citation",
+            title="校验 claim_citation",
+            group="advanced_tool",
+            description="高级工具：校验 claim_citation 覆盖率、unsupported 比例和研究亮点策略一致性。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec(
+                    "claim_citation_file",
+                    "claim_citation_file",
+                    required=True,
+                    default="runs/dev_topic001/final/claim_citation_final.json",
+                ),
+                TaskParameterSpec(
+                    "reference_registry",
+                    "reference_registry",
+                    required=True,
+                    default="runs/dev_topic001/final/reference_registry_final.json",
+                ),
+                TaskParameterSpec(
+                    "output_report",
+                    "output_report",
+                    required=True,
+                    default="runs/dev_topic001/tools/validators/claim_citation_validation.json",
+                ),
+                TaskParameterSpec("representation", "representation", required=True, default="r1"),
+                TaskParameterSpec(
+                    "injection_mode",
+                    "injection_mode",
+                    required=True,
+                    default="planner_and_section_writer",
+                ),
+                TaskParameterSpec("min_coverage", "min_coverage", required=True, default="0.90"),
+                TaskParameterSpec("max_unsupported_rate", "max_unsupported_rate", required=True, default="0.10"),
+            ),
+            command_builder=_build_claim_validator_command,
+        ),
+        "validate_reference_consistency": TaskSpec(
+            id="validate_reference_consistency",
+            title="校验引用一致性",
+            group="advanced_tool",
+            description="高级工具：校验正文引用、reference_registry 与 claim_citation 的一致性。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec(
+                    "review_file",
+                    "review_file",
+                    required=True,
+                    default="runs/dev_topic001/final/review_final.md",
+                ),
+                TaskParameterSpec(
+                    "reference_registry",
+                    "reference_registry",
+                    required=True,
+                    default="runs/dev_topic001/final/reference_registry_final.json",
+                ),
+                TaskParameterSpec(
+                    "claim_citation_file",
+                    "claim_citation_file",
+                    required=True,
+                    default="runs/dev_topic001/final/claim_citation_final.json",
+                ),
+                TaskParameterSpec(
+                    "output_report",
+                    "output_report",
+                    required=True,
+                    default="runs/dev_topic001/tools/validators/reference_consistency_report.json",
+                ),
+                TaskParameterSpec("representation", "representation", required=True, default="r1"),
+                TaskParameterSpec(
+                    "injection_mode",
+                    "injection_mode",
+                    required=True,
+                    default="planner_and_section_writer",
+                ),
+            ),
+            command_builder=_build_reference_validator_command,
+        ),
+        "export_runtime_schemas": TaskSpec(
+            id="export_runtime_schemas",
+            title="导出运行时 schema",
+            group="advanced_tool",
+            description="高级工具：从 agent 合同模型导出当前运行时 JSON Schema 快照。",
+            cwd=repo_root,
+            parameters=(TaskParameterSpec("output_dir", "output_dir", required=True, default="schemas"),),
+            command_builder=_build_schema_export_command,
+        ),
+        "export_agent_contract_docs": TaskSpec(
+            id="export_agent_contract_docs",
+            title="导出 agent 合同文档",
+            group="advanced_tool",
+            description="高级工具：导出 agent I/O Markdown 文档快照。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec(
+                    "output",
+                    "output",
+                    required=True,
+                    default="docs/architecture/agent-io-contracts.md",
+                ),
+            ),
+            command_builder=_build_doc_export_command,
         ),
     }
     return TaskCatalog(tasks=tasks)

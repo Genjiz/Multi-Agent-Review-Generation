@@ -20,6 +20,17 @@ export async function apiPost<T>(path: string, payload: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+export async function apiPostForm<T>(path: string, payload: FormData): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    body: payload
+  });
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
 export async function apiPut<T>(path: string, payload: unknown): Promise<T> {
   const response = await fetch(path, {
     method: "PUT",

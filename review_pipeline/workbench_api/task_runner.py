@@ -22,6 +22,7 @@ class TaskRunRecord:
     task_id: str
     title: str
     group: str
+    params: dict[str, Any]
     command: list[str]
     command_preview: str
     cwd: str
@@ -41,6 +42,7 @@ class TaskRunRecord:
             "task_id": self.task_id,
             "title": self.title,
             "group": self.group,
+            "params": dict(self.params),
             "command": list(self.command),
             "command_preview": self.command_preview,
             "cwd": self.cwd,
@@ -77,6 +79,7 @@ class InMemoryTaskRunner:
                 task_id=task_spec.id,
                 title=task_spec.title,
                 group=task_spec.group,
+                params=dict(params or {}),
                 command=command,
                 command_preview=task_spec.preview_command(params),
                 cwd=str((task_spec.cwd or Path.cwd()).resolve()).replace("\\", "/"),
