@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { ConfigPage } from "./pages/ConfigPage";
 import { ExperimentsPage } from "./pages/ExperimentsPage";
 import { RunDetailPage } from "./pages/RunDetailPage";
 import { TaskWorkbenchPage } from "./pages/TaskWorkbenchPage";
@@ -72,22 +73,7 @@ export default function App() {
         {activePanel === "tasks" ? <TaskWorkbenchPage /> : null}
         {activePanel === "experiments" ? <ExperimentsPage /> : null}
         {activePanel === "results" ? <RunDetailPage /> : null}
-        {activePanel === "config" ? (
-          <section className="workbench-grid">
-            <article className="workbench-card">
-              <span className="workbench-card__label">布局方向</span>
-              <p>三栏控制台：任务目录、参数与命令预览、活动状态与日志。</p>
-            </article>
-            <article className="workbench-card">
-              <span className="workbench-card__label">当前阶段</span>
-              <p>当前仍是占位视图，后续任务会替换成真实 API 驱动页面。</p>
-            </article>
-            <article className="workbench-card workbench-card--accent">
-              <span className="workbench-card__label">设计基调</span>
-              <p>本地研究工作台 / 工程控制台，强调命令可见、状态可追踪、产物可回看。</p>
-            </article>
-          </section>
-        ) : null}
+        {activePanel === "config" ? <ConfigPage /> : null}
       </main>
     </div>
   );
