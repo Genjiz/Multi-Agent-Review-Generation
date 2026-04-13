@@ -29,6 +29,7 @@ class TestWorkbenchRunIndex(unittest.TestCase):
         self.assertIn("artifacts", payload)
         self.assertIn("task_history", payload)
         self.assertEqual(payload["artifacts"]["final_review"], result["artifacts"]["final_review"])
+        self.assertEqual(payload["artifacts"]["manifest"], result["artifacts"]["manifest"])
 
 
 if __name__ == "__main__":

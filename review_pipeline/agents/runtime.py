@@ -33,6 +33,7 @@ from review_pipeline.llm.adapter import (
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.highlight_representation.policy import build_agent_visibility
 from review_pipeline.run_layout import RunLayout, build_run_layout
+from review_pipeline.run_manifest import write_run_manifest
 from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.validation.schema_runtime import load_schema_file
 
@@ -627,6 +628,12 @@ def build_agent_run_request(
 
     agents_cfg = resolved_config["agents"]
     prompt_texts, schema_paths, schemas = _load_agent_assets(project_root, agents_cfg)
+    write_run_manifest(
+        raw_config=config,
+        resolved_config=resolved_config,
+        config_path=config_path,
+        output_path=run_layout.manifest,
+    )
     model, stream_enabled, stream_print = _create_runtime_model(llm_cfg, use_mock=use_mock)
     invoke_stage = _build_invoker(
         use_mock=use_mock,
@@ -676,6 +683,7 @@ def build_agent_run_request(
             "prepare_resolved_config": run_layout.prepare_resolved_config,
             "prepare_reference_registry": run_layout.prepare_reference_registry,
             "reference_registry": run_layout.reference_registry,
+            "manifest": run_layout.manifest,
         },
     )
 

@@ -5,8 +5,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from review_pipeline.config import load_run_config
-from review_pipeline.config_parser import parse_simple_yaml as package_parse_simple_yaml
-from scripts.freeze_config import parse_simple_yaml
+from review_pipeline.config_parser import parse_simple_yaml
 
 
 class TestRunYamlV2Config(unittest.TestCase):
@@ -54,10 +53,10 @@ class TestRunYamlV2Config(unittest.TestCase):
     def test_package_cli_entrypoint_exists(self) -> None:
         self.assertIsNotNone(find_spec("review_pipeline.__main__"))
 
-    def test_package_config_parser_matches_existing_yaml_subset_parser(self) -> None:
+    def test_package_config_parser_matches_loaded_raw_config(self) -> None:
         config_text = self.config_path.read_text(encoding="utf-8")
 
-        self.assertEqual(package_parse_simple_yaml(config_text), parse_simple_yaml(config_text))
+        self.assertEqual(parse_simple_yaml(config_text), self.loaded["raw"])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@
 
 本文是设计方案，不是实施计划。
 
+截至 2026-04-14，本文中的术语已与当前实现保持一致：`scripts/freeze_config.py` 指兼容 wrapper，主真值实现为包内 `review_pipeline/run_manifest.py`。
+
 ---
 
 ## 1. 问题定义

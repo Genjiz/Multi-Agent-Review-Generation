@@ -177,7 +177,7 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `scripts/build_highlight_representation.py` | 构建 `R1/R3/R5` 高亮表征工件，并落盘 `manifest.json` |
 | `scripts/generate_highlight_responses.py` | 逐篇调用模型生成 `R3/R5` 离线响应文件，供后续聚合 |
 | `scripts/convert_xlsx_to_papers_jsonl.py` | 将 Excel 论文表清洗为 `papers.jsonl`，并同时落盘 `author_highlights` 与兼容字段 `auto_highlights` |
-| `scripts/freeze_config.py` | 解析 `run.yaml`，并可生成 `manifest.json` |
+| `scripts/freeze_config.py` | 兼容 / 调试 CLI wrapper，转调包内 `review_pipeline.run_manifest` 写出 `manifest.json` |
 
 因此，当前对 `scripts/` 的判断应更新为：
 
@@ -234,7 +234,7 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 8. shared runtime 将原始论文记录裁剪为不含 raw highlights 的 `agent_papers`
 9. shared runtime 根据 `highlight_strategy.injection_mode` 预先编译五个高亮消费者 agent 的 `highlight_payload` 可见性矩阵；`review_editor` 当前不默认消费 `highlight_payload`
 10. 调用 `review_pipeline.data.reference_registry.build_registry(...)` 生成 `reference_registry`
-11. 基于 `agents.*` 绑定加载 prompts 与输出 schema
+11. 基于 `agents.*` 绑定加载 prompts 与输出 schema，并在模型初始化前自动写 `runs/<run_id>/manifest.json`
 12. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
 13. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`
 14. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用后再聚合回 `section_drafts + claim_citation`
@@ -508,9 +508,8 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 
 当前还存在但未自动并入主流程的产物：
 
-1. `manifest.json`
-2. `claim_citation_validation.json`
-3. `reference_consistency_report.json`
+1. `claim_citation_validation.json`
+2. `reference_consistency_report.json`
 
 ---
 
@@ -527,7 +526,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 | 运行配置语义 | `run.yaml v2`：`graph_profile + enabled_agents + revision_loops + execution` | 当前已切到 `v2` 字段结构，但仍通过最小规范化层消费，且依赖 `parse_simple_yaml` | 配置外形已对齐，图语义执行仍未落地 |
 | agent 调度 | 由 `graph_profile + enabled_agents + revision_loops` 编译出的图驱动 | 当前按 `graph.enabled_agents` 过滤后仍由 `review_pipeline/orchestrator.py` 固定顺序调度 | 已去掉 `agents.order` 依赖，但仍不是图编译调度 |
 | 局部循环 | 在 `run.yaml v2` 中声明，并由 `LangGraph` 路由执行 | 当前没有自动回路 | 无法支持完整修订实验 |
-| manifest 冻结 | 作为主流程阶段 0 标配 | `freeze_config.py` 仍是独立脚本 | 复现实验链路未完全收口 |
+| manifest 冻结 | 作为主流程阶段 0 标配 | shared runtime 已自动写 `runs/<run_id>/manifest.json`，`freeze_config.py` 仅保留兼容 wrapper | 该差异已收口，run 级复现链路与 artifact 索引已对齐 |
 | `claim_citation` 归属 | 由 Comparator 形成或更早阶段定义 | 当前由 Section Writer 输出 | 数据流与目标规范仍有偏差 |
 | 独立验证接入 | 自动并入主流程 | 当前仍是独立 CLI | 主流程完成后仍需额外显式验证 |
 | 运行目录结构 | 分 agent、带版本化目录 | 当前是 `intermediate/` + `final/` | 可审计，但版本粒度不够 |
@@ -560,7 +559,6 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 当前仍未直接覆盖的重点脚本或模块：
 
 1. `scripts/convert_xlsx_to_papers_jsonl.py`
-2. `scripts/freeze_config.py`
 
 本轮 phase-2 已经让以下模块进入直接或间接测试覆盖范围：
 

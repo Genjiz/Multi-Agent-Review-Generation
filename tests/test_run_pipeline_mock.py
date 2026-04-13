@@ -76,7 +76,12 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertTrue(artifact_paths["final_review"].endswith("/final/review_final.md"))
         self.assertTrue(artifact_paths["claim_citation"].endswith("/final/claim_citation_final.json"))
         self.assertTrue(artifact_paths["audit_summary"].endswith("/final/audit_summary.json"))
+        self.assertIn("manifest", artifact_paths)
+        manifest_path = Path(artifact_paths["manifest"])
+        self.assertEqual(manifest_path, (run_dir / "manifest.json").resolve())
+        self.assertTrue(manifest_path.exists())
         self.assertTrue((run_dir / "00_prepare" / "reference_registry_v1.json").exists())
+        self.assertTrue((run_dir / "manifest.json").exists())
         self.assertTrue((run_dir / "final" / "reference_registry_final.json").exists())
 
         review_text = Path(artifact_paths["final_review"]).read_text(encoding="utf-8")

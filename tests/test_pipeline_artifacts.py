@@ -9,6 +9,12 @@ from review_pipeline.run_layout import build_run_layout
 
 
 class TestPipelineArtifacts(unittest.TestCase):
+    def test_run_layout_builds_manifest_path(self) -> None:
+        run_dir = Path("C:/tmp/example_run")
+        layout = build_run_layout(run_dir, outputs_cfg={})
+
+        self.assertEqual(layout.manifest, (run_dir / "manifest.json").resolve())
+
     def test_run_layout_builds_versioned_agent_paths(self) -> None:
         run_dir = Path("C:/tmp/example_run")
         layout = build_run_layout(run_dir, outputs_cfg={})

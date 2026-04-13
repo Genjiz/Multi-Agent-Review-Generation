@@ -48,6 +48,7 @@ OUTPUT_CFG_KEY_TO_LAYOUT_FIELD = {
 @dataclass(frozen=True)
 class RunLayout:
     run_dir: Path
+    manifest: Path
     logs_dir: Path
     prepare_resolved_config: Path
     prepare_reference_registry: Path
@@ -88,6 +89,7 @@ def build_run_layout(run_dir: Path, outputs_cfg: dict[str, Any] | None) -> RunLa
     normalized_outputs = outputs_cfg or {}
     return RunLayout(
         run_dir=resolved_run_dir,
+        manifest=(resolved_run_dir / "manifest.json").resolve(),
         logs_dir=(resolved_run_dir / "logs").resolve(),
         prepare_resolved_config=(resolved_run_dir / "00_prepare" / "resolved_config.json").resolve(),
         prepare_reference_registry=(resolved_run_dir / "00_prepare" / "reference_registry_v1.json").resolve(),

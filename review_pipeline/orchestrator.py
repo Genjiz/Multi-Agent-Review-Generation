@@ -633,6 +633,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
         "strategy_id": request.highlight_strategy.get("strategy_id"),
         "agent_order": request.agent_order,
         "artifacts": {
+            "manifest": str(request.artifact_paths["manifest"]).replace("\\", "/"),
             "reference_registry": str(request.reference_registry_path).replace("\\", "/"),
             "planner_outline": str(request.artifact_paths["planner_outline"]).replace("\\", "/"),
             "comparison_matrix": str(request.artifact_paths["comparison_matrix"]).replace("\\", "/"),

@@ -53,6 +53,8 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 兼容性入口 `scripts/run_pipeline.py` 仍可用，但不再作为首选入口。
 
+每次主流程运行在进入第一个 agent 之前都会自动写 `runs/<run_id>/manifest.json`。`scripts/freeze_config.py` 现在只作为兼容 / 调试入口，不再是推荐的手动前置步骤。
+
 ### 运行前置
 
 运行前需要准备：
@@ -62,6 +64,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 3. 与 `experiment.highlight_strategy.representation` 对应的高亮工件文件
 
 当前 runtime 不会回退为空 highlights 映射；工件缺失时会直接报错。
+run 级 manifest 不属于运行前置输入，而是 shared runtime phase-0 自动生成的复现快照。
 
 ### 常用辅助命令
 
@@ -159,6 +162,7 @@ npm --prefix workbench_ui test -- --run
 
 ```text
 runs/<run_id>/
+  manifest.json
   run_index.json
   task_history.json
   logs/
@@ -224,6 +228,6 @@ tests/
 ## 当前已知限制
 
 1. 主流程仍是普通 Python 串行编排，不是 `LangGraph` 图编排。
-2. `freeze_config` 仍是独立工具，尚未完全并入正式 phase-0。
+2. workbench 当前仍会把 `freeze_config` 暴露为独立高级工具，但它已不再是主流程必需的手动前置步骤。
 3. 独立验证脚本尚未自动并入主流程闭环。
 4. 截至 2026-04-06，已落地 `section_writer` / `intro_conclusion_writer` 的 scoped highlight 上下文裁剪；真实 live run 的剩余上下文上限仍需继续验证。
