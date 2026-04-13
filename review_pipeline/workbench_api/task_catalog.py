@@ -215,21 +215,6 @@ def _build_single_agent_replay_command(params: dict[str, Any]) -> list[str]:
     return command
 
 
-def _build_freeze_config_command(params: dict[str, Any]) -> list[str]:
-    command = _base_python_command()
-    command.extend(
-        [
-            "scripts/freeze_config.py",
-            "--run-config",
-            _string_param(params, "run_config", "configs/run.yaml"),
-        ]
-    )
-    output_manifest = _optional_string_param(params, "output_manifest")
-    if output_manifest:
-        command.extend(["--output-manifest", output_manifest])
-    return command
-
-
 def _build_claim_validator_command(params: dict[str, Any]) -> list[str]:
     representation = _string_param(params, "representation", "r1")
     injection_mode = _string_param(params, "injection_mode", "planner_and_section_writer")
@@ -388,18 +373,6 @@ def build_task_catalog() -> TaskCatalog:
                 TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
             command_builder=_build_single_agent_replay_command,
-        ),
-        "freeze_config": TaskSpec(
-            id="freeze_config",
-            title="冻结配置",
-            group="advanced_tool",
-            description="高级工具：导出当前 run.yaml 的 manifest 快照。",
-            cwd=repo_root,
-            parameters=(
-                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
-                TaskParameterSpec("output_manifest", "output_manifest", required=False, default=""),
-            ),
-            command_builder=_build_freeze_config_command,
         ),
         "validate_claim_citation": TaskSpec(
             id="validate_claim_citation",

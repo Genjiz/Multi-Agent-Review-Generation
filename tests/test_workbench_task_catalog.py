@@ -17,13 +17,15 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
                 "highlight_response_generate",
                 "pipeline_run",
                 "single_agent_replay",
-                "freeze_config",
                 "validate_claim_citation",
                 "validate_reference_consistency",
                 "export_runtime_schemas",
                 "export_agent_contract_docs",
             ],
         )
+
+        with self.assertRaises(KeyError):
+            catalog.get("freeze_config")
 
     def test_pipeline_run_only_adds_mock_flag_when_explicitly_enabled(self) -> None:
         task = build_task_catalog().get("pipeline_run")

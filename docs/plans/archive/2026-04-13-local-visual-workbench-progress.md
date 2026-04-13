@@ -13,4 +13,4 @@
 - 已确认实验对比台第一版仅承担结果展示职责，运行入口统一保留在任务操作台。
 - 已生成正式设计文档：`docs/plans/2026-04-12-local-visual-workbench-design.md`。
 - 已将 `execution.seeds` 从“诊断区占位字段”收敛为“明确删除并同步清理遗留引用”的设计决策。
-- 已生成实施计划文档：`docs/plans/2026-04-13-local-visual-workbench-implementation-plan.md`。
+- 已生成实施计划文档：`docs/plans/archive/2026-04-13-local-visual-workbench-implementation-plan.md`。

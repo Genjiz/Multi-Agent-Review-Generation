@@ -707,9 +707,9 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 5. `graph.enabled_agents` 仍不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
 6. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”暴露已有 CLI 入口
 7. 主入口任务为：`xlsx -> papers.jsonl`、研究亮点工件构建、`R3/R5` 研究亮点响应生成、主流程运行
-8. 高级工具为：单 agent 回放、`freeze_config`、两个 validator、schema / agent 合同文档导出
+8. 高级工具为：单 agent 回放、两个 validator、schema / agent 合同文档导出
 9. 界面文案统一使用“研究亮点”表示实验里的 highlight，不再使用“高亮”作为中文翻译
-10. `freeze_config` 仍是独立工具，不会在 `python -m review_pipeline` 主流程中自动执行
+10. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 独立高级工具暴露
 
 ### 当前运行目录结构
 

@@ -216,9 +216,9 @@ npm --prefix workbench_ui test -- --run
 4. `runtime.llm.provider / adapter / extra_body / stream / stream_print`、`runtime.orchestrator.*`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents / graph.revision_loops`、`outputs` 当前只在“未启用配置”只读诊断区展示。
 5. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”组织已有 CLI 入口。
 6. 主入口任务包括：`xlsx -> papers.jsonl`、构建研究亮点工件、生成 `R3/R5` 研究亮点响应、运行主流程（mock / live）。
-7. 高级工具包括：单 agent 回放、`freeze_config`、`claim_citation` 与引用一致性校验、schema / agent 合同文档导出。
+7. 高级工具包括：单 agent 回放、`claim_citation` 与引用一致性校验、schema / agent 合同文档导出。
 8. 工作台和配置界面统一使用“研究亮点”表达实验里的 highlight，不再翻译成“高亮”。
-9. `freeze_config` 仍是独立工具，不会在 `python -m review_pipeline` 中自动执行。
+9. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 高级任务暴露。
 10. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
 
 ## 运行目录结构
@@ -294,7 +294,7 @@ tests/
 ## 当前已知限制
 
 1. 主流程仍是普通 Python 串行编排，不是 `LangGraph` 图编排。
-2. workbench 当前仍会把 `freeze_config` 暴露为独立高级工具，但它已不再是主流程必需的手动前置步骤。
+2. `scripts/freeze_config.py` 虽仍保留，但只作为兼容 / 调试 CLI，不再作为 workbench 独立高级工具暴露。
 3. 独立验证脚本尚未自动并入主流程闭环。
 4. 截至 2026-04-06，已落地 `section_writer` / `intro_conclusion_writer` 的 scoped highlight 上下文裁剪；真实 live run 的剩余上下文上限仍需继续验证。
 
