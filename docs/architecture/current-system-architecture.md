@@ -674,3 +674,48 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 `当前系统实现的单一解释入口`
 
 而不是把这些信息重新分散回 `README.md` 或 `07-target-...` 中。
+## 2026-04-13 实现补充
+
+以下内容补充并纠正本文较早阶段的实现描述；若与文中仍保留的旧表述冲突，以本节为准。
+
+### 本地可视化工作台
+
+当前仓库已经包含第一版本地可视化工作台：
+
+1. 后端位于 `review_pipeline/workbench_api/`
+2. 前端位于 `workbench_ui/`
+3. 已落地页面包括任务操作台、实验对比台、运行结果页、配置页
+4. 后端启动入口为 `scripts/run_workbench_api.py`
+5. 前端开发态通过 `workbench_ui/vite.config.ts` 将 `/api` 代理到 `http://127.0.0.1:8000`
+
+### 当前运行目录结构
+
+当前真实运行目录不再以单层 `intermediate/` 作为主结构，而是：
+
+```text
+runs/<run_id>/
+  run_index.json
+  task_history.json
+  logs/
+  00_prepare/
+  01_planner/
+  02_comparator/
+  03_sections/
+  04_intro_conclusion/
+  05_review_editor/
+  06_auditor/
+  final/
+```
+
+其中：
+
+1. `run_index.json` 为 workbench 的 run 列表、对比和详情页提供机器可读摘要
+2. `task_history.json` 为任务历史和运行时间线提供统一入口
+3. 各阶段中间产物采用 `_v1` 命名
+4. `final/` 继续保留稳定最终交付路径
+
+### 新增文档
+
+当前与 workbench 直接相关的架构补充文档为：
+
+1. `docs/architecture/workbench-api-overview.md`

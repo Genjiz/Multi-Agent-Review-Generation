@@ -115,6 +115,79 @@ conda run -n mac_auto_review python -m review_pipeline.agent_contracts.schema_ex
 conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agent_contracts.doc_export --output docs/architecture/agent-io-contracts.md
 ```
 
+## 本地可视化工作台
+
+仓库当前已经包含第一版本地可视化工作台：
+
+1. 后端：`review_pipeline/workbench_api/` 下的 FastAPI 本地 API
+2. 前端：`workbench_ui/` 下的 React + Vite + TypeScript 工作台界面
+3. 页面范围：任务操作台、实验对比台、运行结果、配置
+
+### 启动后端
+
+```powershell
+conda run -n mac_auto_review python scripts/run_workbench_api.py --host 127.0.0.1 --port 8000 --reload
+```
+
+### 启动前端
+
+首次安装依赖：
+
+```powershell
+npm --prefix workbench_ui install
+```
+
+启动开发服务器：
+
+```powershell
+npm --prefix workbench_ui run dev -- --host 127.0.0.1 --port 5173
+```
+
+说明：
+
+1. `workbench_ui/vite.config.ts` 已将 `/api` 代理到 `http://127.0.0.1:8000`
+2. 因此前后端分别启动后，浏览器访问 Vite 地址即可直接调用本地 FastAPI
+3. 若只做前端验证，可继续使用：
+
+```powershell
+npm --prefix workbench_ui test -- --run
+```
+
+## 运行目录结构
+
+当前主流程运行目录已收口为按阶段分目录、按中间产物版本命名的结构，典型形态如下：
+
+```text
+runs/<run_id>/
+  run_index.json
+  task_history.json
+  logs/
+  00_prepare/
+  01_planner/
+  02_comparator/
+  03_sections/
+  04_intro_conclusion/
+  05_review_editor/
+  06_auditor/
+  final/
+```
+
+其中：
+
+1. `run_index.json` 供 workbench 列表页和对比页读取 run 摘要
+2. `task_history.json` 供任务执行历史与运行时间线使用
+3. `final/` 继续保留稳定交付路径，避免现有脚本和人工检查入口失效
+
+## 仓库补充结构
+
+在原有主流程目录之外，当前仓库还新增：
+
+```text
+review_pipeline/workbench_api/
+workbench_ui/
+docs/architecture/workbench-api-overview.md
+```
+
 ## 文档导航
 
 - [current-system-architecture.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/architecture/current-system-architecture.md)：当前实现态的单一解释入口。
