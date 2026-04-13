@@ -118,6 +118,16 @@ def _base_python_command(*, no_capture_output: bool = False) -> list[str]:
     return command
 
 
+REPLAYABLE_AGENTS = (
+    "planner",
+    "comparator",
+    "section_writer",
+    "auditor",
+    "intro_conclusion_writer",
+    "review_editor",
+)
+
+
 def _topic_id_param(params: dict[str, Any]) -> str:
     return _string_param(params, "topic_id", "topic_001")
 
@@ -367,7 +377,7 @@ def build_task_catalog() -> TaskCatalog:
             description="高级工具：单独回放某个 agent；planner 可直接运行，后续 agent 需要已有 run_dir。",
             cwd=repo_root,
             parameters=(
-                TaskParameterSpec("agent", "agent", required=True, default="planner"),
+                TaskParameterSpec("agent", "agent", required=True, default="planner", options=REPLAYABLE_AGENTS),
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
                 TaskParameterSpec("run_dir", "run_dir", required=False, default="runs/dev_topic001"),
                 TaskParameterSpec("mock", "mock", required=False, default=False),

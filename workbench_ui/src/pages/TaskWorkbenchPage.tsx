@@ -29,25 +29,22 @@ type TaskCatalogResponse = {
   tasks: TaskSummary[];
 };
 
+type ActiveTask = {
+  id: string;
+  title: string;
+  status: string;
+  params?: Record<string, TaskParameterValue>;
+};
+
 type ActiveTaskResponse = {
-  task: {
-    id: string;
-    title: string;
-    status: string;
-    params?: Record<string, TaskParameterValue>;
-  } | null;
+  task: ActiveTask | null;
 };
 
 type PreviewResponse = {
   command_preview: string;
 };
 
-type StartTaskResponse = {
-  id: string;
-  title: string;
-  status: string;
-  params?: Record<string, TaskParameterValue>;
-};
+type StartTaskResponse = ActiveTask;
 
 type TopicSummary = {
   topic_id: string;
@@ -120,6 +117,7 @@ function buildTaskParams(
 function taskStatusLabel(status: string): string {
   switch (status) {
     case "completed":
+    case "succeeded":
       return "已完成";
     case "stale":
       return "已过期";
@@ -142,6 +140,7 @@ export function TaskWorkbenchPage() {
   const [isStarting, setIsStarting] = useState(false);
   const [isActivatingTopic, setIsActivatingTopic] = useState(false);
   const [activeTask, setActiveTask] = useState<StartTaskResponse | null>(null);
+  const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
   const [taskStatuses, setTaskStatuses] = useState<Record<string, TaskStatusSummary>>({});
 
@@ -169,6 +168,13 @@ export function TaskWorkbenchPage() {
     selectedRepresentation && selectedTaskStatus?.variants
       ? selectedTaskStatus.variants[selectedRepresentation] ?? null
       : null;
+
+  const activeTaskSummary = useMemo(() => {
+    if (!activeTask) {
+      return null;
+    }
+    return `当前活动任务：${activeTask.title}（${taskStatusLabel(activeTask.status)}，task_id=${activeTask.id}）`;
+  }, [activeTask]);
 
   async function loadTaskStatuses(topicId: string) {
     const response = await apiGet<TaskStatusResponse>(`/api/tasks/status?topic_id=${encodeURIComponent(topicId)}`);
@@ -244,10 +250,14 @@ export function TaskWorkbenchPage() {
       const payload = JSON.parse(event.data) as { type: string; text?: string; status?: string; message?: string };
       if (payload.text) {
         setLogLines((current) => [...current, payload.text]);
-      } else if (payload.message) {
+        return;
+      }
+      if (payload.message) {
         setLogLines((current) => [...current, payload.message]);
-      } else if (payload.status) {
-        setLogLines((current) => [...current, `状态：${payload.status}`]);
+        return;
+      }
+      if (payload.status) {
+        setLogLines((current) => [...current, `状态：${taskStatusLabel(payload.status)}`]);
         setActiveTask((current) => (current ? { ...current, status: payload.status ?? current.status } : current));
         if (payload.status !== "running") {
           void loadTaskStatuses(selectedTopicId);
@@ -266,6 +276,7 @@ export function TaskWorkbenchPage() {
     const nextTask = tasks.find((task) => task.id === taskId) ?? null;
     setSelectedTaskId(taskId);
     setFormValues(buildInitialValues(nextTask));
+    setStartErrorMessage(null);
     setLogLines([]);
   }
 
@@ -290,6 +301,7 @@ export function TaskWorkbenchPage() {
         }))
       );
       setSelectedTopicId(nextTopicId);
+      setStartErrorMessage(null);
       setLogLines([]);
     } finally {
       setIsActivatingTopic(false);
@@ -301,14 +313,19 @@ export function TaskWorkbenchPage() {
       return;
     }
     setIsStarting(true);
+    setStartErrorMessage(null);
     try {
       const response = await apiPost<StartTaskResponse>("/api/tasks/start", {
         task_id: selectedTask.id,
         params: buildTaskParams(formValues, selectedTopicId)
       });
       setActiveTask(response);
-      setLogLines([`已启动：${response.title}`]);
+      setLogLines([`已启动：${response.title}（task_id=${response.id}）`]);
       await loadTaskStatuses(selectedTopicId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "启动任务失败";
+      setStartErrorMessage(`启动失败：${message}`);
+      setLogLines([`启动失败：${message}`]);
     } finally {
       setIsStarting(false);
     }
@@ -415,10 +432,16 @@ export function TaskWorkbenchPage() {
           commandPreview={commandPreview}
           isDisabled={!selectedTask || !selectedTopicId || activeTask?.status === "running" || isActivatingTopic}
           isStarting={isStarting}
+          isRunning={activeTask?.status === "running"}
+          activeTaskSummary={activeTaskSummary}
+          errorMessage={startErrorMessage}
           onStart={handleStartTask}
         />
       </div>
-      <TaskLogPanel activeTaskTitle={activeTask?.title ?? null} logLines={logLines} />
+      <TaskLogPanel
+        activeTaskTitle={activeTask ? `${activeTask.title} · ${taskStatusLabel(activeTask.status)}` : null}
+        logLines={logLines}
+      />
     </div>
   );
 }

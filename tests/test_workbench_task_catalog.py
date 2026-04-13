@@ -36,6 +36,23 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
         self.assertNotIn("--mock", without_mock)
         self.assertIn("--mock", with_mock)
 
+    def test_single_agent_replay_exposes_fixed_agent_options(self) -> None:
+        task = build_task_catalog().get("single_agent_replay")
+
+        agent_parameter = next(parameter for parameter in task.parameters if parameter.name == "agent")
+
+        self.assertEqual(
+            list(agent_parameter.options),
+            [
+                "planner",
+                "comparator",
+                "section_writer",
+                "auditor",
+                "intro_conclusion_writer",
+                "review_editor",
+            ],
+        )
+
     def test_topic_managed_tasks_no_longer_expose_free_form_file_paths(self) -> None:
         catalog = build_task_catalog()
 

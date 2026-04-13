@@ -6,6 +6,20 @@ import { TaskWorkbenchPage } from "./TaskWorkbenchPage";
 beforeEach(() => {
   let currentTopicId = "topic_001";
 
+  class FakeEventSource {
+    url: string;
+    onmessage: ((event: MessageEvent<string>) => void) | null = null;
+    onerror: (() => void) | null = null;
+
+    constructor(url: string) {
+      this.url = url;
+    }
+
+    close() {}
+  }
+
+  vi.stubGlobal("EventSource", FakeEventSource as unknown as typeof EventSource);
+
   const topics = [
     {
       topic_id: "topic_001",
@@ -223,6 +237,53 @@ beforeEach(() => {
                     options: []
                   }
                 ]
+              },
+              {
+                id: "single_agent_replay",
+                title: "Single agent replay",
+                group: "advanced_tool",
+                description: "Replay one standalone agent with an existing run directory.",
+                parameters: [
+                  {
+                    name: "agent",
+                    label: "agent",
+                    required: true,
+                    default: "planner",
+                    description: "",
+                    options: [
+                      "planner",
+                      "comparator",
+                      "section_writer",
+                      "auditor",
+                      "intro_conclusion_writer",
+                      "review_editor"
+                    ]
+                  },
+                  {
+                    name: "run_config",
+                    label: "run_config",
+                    required: true,
+                    default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "run_dir",
+                    label: "run_dir",
+                    required: false,
+                    default: "runs/dev_topic001",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "mock",
+                    label: "mock",
+                    required: false,
+                    default: false,
+                    description: "",
+                    options: []
+                  }
+                ]
               }
             ]
           })
@@ -267,6 +328,23 @@ beforeEach(() => {
           ok: true,
           json: async () => ({
             command_preview: JSON.stringify(payload)
+          })
+        } as Response;
+      }
+
+      if (url.endsWith("/api/tasks/start") && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body ?? "{}")) as {
+          task_id?: string;
+          params?: Record<string, string | boolean>;
+        };
+        return {
+          ok: true,
+          json: async () => ({
+            id: "task_replay_001",
+            task_id: payload.task_id ?? "single_agent_replay",
+            title: "Single agent replay",
+            status: "running",
+            params: payload.params ?? {}
           })
         } as Response;
       }
@@ -321,4 +399,27 @@ test("switching topic activates it and refreshes task summary", async () => {
   });
   expect(screen.getByText("已托管 source_table.xlsx，尚未生成 papers.jsonl。")).toBeInTheDocument();
   expect(screen.getAllByText("data/topics/topic_002/source_table.xlsx").length).toBeGreaterThan(0);
+});
+test("single agent replay uses an agent select and shows launch feedback", async () => {
+  render(<TaskWorkbenchPage />);
+
+  await screen.findByDisplayValue("topic_001");
+  fireEvent.click(screen.getByRole("button", { name: /single agent replay/i }));
+
+  const agentField = await screen.findByLabelText("agent");
+  expect(agentField.tagName).toBe("SELECT");
+  expect(screen.getByRole("option", { name: "review_editor" })).toBeInTheDocument();
+
+  const startButton = screen
+    .getAllByRole("button")
+    .find((button) => button.className.includes("task-primary-button"));
+
+  expect(startButton).toBeDefined();
+  fireEvent.click(startButton!);
+
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "任务运行中" })).toBeDisabled();
+    expect(screen.getByText("当前活动任务：Single agent replay（运行中，task_id=task_replay_001）")).toBeInTheDocument();
+    expect(screen.getByText("已启动：Single agent replay（task_id=task_replay_001）")).toBeInTheDocument();
+  });
 });
