@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { ExperimentsPage } from "./pages/ExperimentsPage";
+import { RunDetailPage } from "./pages/RunDetailPage";
 import { TaskWorkbenchPage } from "./pages/TaskWorkbenchPage";
 
 const panels = [
@@ -67,9 +69,10 @@ export default function App() {
           <p>{currentPanel.summary}</p>
         </section>
 
-        {activePanel === "tasks" ? (
-          <TaskWorkbenchPage />
-        ) : (
+        {activePanel === "tasks" ? <TaskWorkbenchPage /> : null}
+        {activePanel === "experiments" ? <ExperimentsPage /> : null}
+        {activePanel === "results" ? <RunDetailPage /> : null}
+        {activePanel === "config" ? (
           <section className="workbench-grid">
             <article className="workbench-card">
               <span className="workbench-card__label">布局方向</span>
@@ -84,7 +87,7 @@ export default function App() {
               <p>本地研究工作台 / 工程控制台，强调命令可见、状态可追踪、产物可回看。</p>
             </article>
           </section>
-        )}
+        ) : null}
       </main>
     </div>
   );
