@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -146,9 +147,10 @@ def get_agent_doc_bindings() -> list[AgentDocBinding]:
     ]
 
 
-def render_agent_contracts_doc(root: Path) -> str:
+def render_agent_contracts_doc(root: Path, output_path: Path | None = None) -> str:
     """根据合同模型绑定表生成完整的 Markdown 文档文本。"""
 
+    doc_path = output_path or root / "docs" / "architecture" / "agent-io-contracts.md"
     lines = [
         "# Agent I/O Contracts",
         "",
@@ -180,15 +182,15 @@ def render_agent_contracts_doc(root: Path) -> str:
         ]
     )
     for binding in get_agent_doc_bindings():
-        prompt_link = _markdown_link(binding.prompt_path, root)
-        schema_link = _markdown_link(binding.schema_path, root) if binding.schema_path else "无"
+        prompt_link = _markdown_link(binding.prompt_path, doc_path, root)
+        schema_link = _markdown_link(binding.schema_path, doc_path, root) if binding.schema_path else "无"
         lines.append(
             f"| {binding.title} | `{binding.input_model_cls.__name__}` | `{binding.output_model_cls.__name__}` | {prompt_link} | {schema_link} |"
         )
     lines.append("")
 
     for index, binding in enumerate(get_agent_doc_bindings(), start=4):
-        lines.extend(_render_agent_section(index, binding, root))
+        lines.extend(_render_agent_section(index, binding, root, doc_path))
 
     return "\n".join(lines).rstrip() + "\n"
 
@@ -198,7 +200,7 @@ def write_agent_contracts_doc(root: Path, output_path: Path | None = None) -> Pa
 
     target = output_path or root / "docs" / "architecture" / "agent-io-contracts.md"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_agent_contracts_doc(root), encoding="utf-8")
+    target.write_text(render_agent_contracts_doc(root, target), encoding="utf-8")
     return target
 
 
@@ -217,9 +219,9 @@ def _render_shared_model_section(index: int, binding: SharedModelBinding) -> lis
     return lines
 
 
-def _render_agent_section(index: int, binding: AgentDocBinding, root: Path) -> list[str]:
-    prompt_link = _markdown_link(binding.prompt_path, root)
-    schema_link = _markdown_link(binding.schema_path, root) if binding.schema_path else "无"
+def _render_agent_section(index: int, binding: AgentDocBinding, root: Path, doc_path: Path) -> list[str]:
+    prompt_link = _markdown_link(binding.prompt_path, doc_path, root)
+    schema_link = _markdown_link(binding.schema_path, doc_path, root) if binding.schema_path else "无"
     lines = [
         f"## {index}. {binding.title}",
         "",
@@ -415,12 +417,13 @@ def _has_object_fields(spec: dict[str, Any]) -> bool:
     return isinstance(spec.get("properties"), dict) and bool(spec["properties"])
 
 
-def _markdown_link(relative_path: str | None, root: Path) -> str:
+def _markdown_link(relative_path: str | None, doc_path: Path, root: Path) -> str:
     if not relative_path:
         return "无"
     target = (root / relative_path).resolve()
-    normalized_target = str(target).replace("\\", "/")
-    return f"[{Path(relative_path).name}]({normalized_target})"
+    # 使用相对文档位置的稳定链接，避免 worktree 或机器绝对路径进入仓库快照。
+    relative_target = os.path.relpath(target, start=doc_path.parent.resolve()).replace("\\", "/")
+    return f"[{Path(relative_path).name}]({relative_target})"
 
 
 def parse_args() -> argparse.Namespace:

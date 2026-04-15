@@ -127,17 +127,17 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 | Agent | 输入模型 | 输出模型 | Prompt | Schema 快照 |
 | --- | --- | --- | --- | --- |
-| Planner | `PlannerInput` | `PlannerOutput` | [planner.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/planner.md) | [outline.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/outline.schema.json) |
-| Comparator | `ComparatorInput` | `ComparatorOutput` | [comparator.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/comparator.md) | [comparison_matrix.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/comparison_matrix.schema.json) |
-| Section Writer | `SectionWriterInput` | `SectionWriterOutput` | [section_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/section_writer.md) | [claim_citation.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/claim_citation.schema.json) |
-| Intro / Conclusion Writer | `IntroConclusionWriterInput` | `IntroConclusionWriterOutput` | [intro_conclusion_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/intro_conclusion_writer.md) | 无 |
-| Review Editor | `ReviewEditorInput` | `ReviewEditorOutput` | [review_editor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/review_editor.md) | 无 |
-| Auditor | `AuditorInput` | `AuditorOutput` | [auditor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/auditor.md) | [audit_report.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/audit_report.schema.json) |
+| Planner | `PlannerInput` | `PlannerOutput` | [planner.md](../../prompts/planner.md) | [outline.schema.json](../../schemas/outline.schema.json) |
+| Comparator | `ComparatorInput` | `ComparatorOutput` | [comparator.md](../../prompts/comparator.md) | [comparison_matrix.schema.json](../../schemas/comparison_matrix.schema.json) |
+| Section Writer | `SectionWriterInput` | `SectionWriterOutput` | [section_writer.md](../../prompts/section_writer.md) | [claim_citation.schema.json](../../schemas/claim_citation.schema.json) |
+| Intro / Conclusion Writer | `IntroConclusionWriterInput` | `IntroConclusionWriterOutput` | [intro_conclusion_writer.md](../../prompts/intro_conclusion_writer.md) | 无 |
+| Review Editor | `ReviewEditorInput` | `ReviewEditorOutput` | [review_editor.md](../../prompts/review_editor.md) | 无 |
+| Auditor | `AuditorInput` | `AuditorOutput` | [auditor.md](../../prompts/auditor.md) | [audit_report.schema.json](../../schemas/audit_report.schema.json) |
 
 ## 4. Planner
 
-对应 prompt：[planner.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/planner.md)
-对应 schema 快照：[outline.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/outline.schema.json)
+对应 prompt：[planner.md](../../prompts/planner.md)
+对应 schema 快照：[outline.schema.json](../../schemas/outline.schema.json)
 
 ### 4.1 输入模型 `PlannerInput`
 
@@ -190,8 +190,8 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 5. Comparator
 
-对应 prompt：[comparator.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/comparator.md)
-对应 schema 快照：[comparison_matrix.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/comparison_matrix.schema.json)
+对应 prompt：[comparator.md](../../prompts/comparator.md)
+对应 schema 快照：[comparison_matrix.schema.json](../../schemas/comparison_matrix.schema.json)
 
 ### 5.1 输入模型 `ComparatorInput`
 
@@ -273,8 +273,8 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 6. Section Writer
 
-对应 prompt：[section_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/section_writer.md)
-对应 schema 快照：[claim_citation.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/claim_citation.schema.json)
+对应 prompt：[section_writer.md](../../prompts/section_writer.md)
+对应 schema 快照：[claim_citation.schema.json](../../schemas/claim_citation.schema.json)
 当前 schema 快照用于兼容校验 `claim_citation` 子对象，而不是整份 SectionWriterOutput。
 
 ### 6.1 输入模型 `SectionWriterInput`
@@ -409,7 +409,7 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 7. Intro / Conclusion Writer
 
-对应 prompt：[intro_conclusion_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/intro_conclusion_writer.md)
+对应 prompt：[intro_conclusion_writer.md](../../prompts/intro_conclusion_writer.md)
 对应 schema 快照：无
 当前阶段没有独立的仓库内 schema 快照，结构真值由 IntroConclusionWriterOutput 直接承载。
 
@@ -514,7 +514,7 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 8. Review Editor
 
-对应 prompt：[review_editor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/review_editor.md)
+对应 prompt：[review_editor.md](../../prompts/review_editor.md)
 对应 schema 快照：无
 当前阶段没有独立的仓库内 schema 快照，结构真值由 ReviewEditorOutput 直接承载。
 
@@ -617,8 +617,8 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 9. Auditor
 
-对应 prompt：[auditor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/auditor.md)
-对应 schema 快照：[audit_report.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/audit_report.schema.json)
+对应 prompt：[auditor.md](../../prompts/auditor.md)
+对应 schema 快照：[audit_report.schema.json](../../schemas/audit_report.schema.json)
 
 ### 9.1 输入模型 `AuditorInput`
 

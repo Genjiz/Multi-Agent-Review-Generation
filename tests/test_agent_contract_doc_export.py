@@ -40,3 +40,12 @@ class TestAgentContractDocExport(TestCase):
         generated = render_agent_contracts_doc(self.root)
         on_disk = (self.root / "docs" / "architecture" / "agent-io-contracts.md").read_text(encoding="utf-8")
         self.assertEqual(on_disk, generated)
+
+    def test_rendered_links_use_doc_relative_paths(self) -> None:
+        from review_pipeline.agent_contracts.doc_export import render_agent_contracts_doc
+
+        markdown = render_agent_contracts_doc(self.root)
+
+        self.assertNotIn(self.root.as_posix(), markdown)
+        self.assertIn("[planner.md](../../prompts/planner.md)", markdown)
+        self.assertIn("[outline.schema.json](../../schemas/outline.schema.json)", markdown)
