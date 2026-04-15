@@ -2,7 +2,20 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
+
+
+MODEL_VISIBLE_STRATEGY_KEYS = ("representation", "source")
+MODEL_HIDDEN_KEYS = {
+    "artifact_path",
+    "generated_at_utc",
+    "highlight_payload_meta",
+    "notes",
+    "schema_version",
+    "strategy_id",
+    "version",
+}
 
 
 def dedupe_string_list(values: Any) -> list[str]:
@@ -87,6 +100,38 @@ def normalize_intro_payload(payload: dict[str, Any]) -> dict[str, Any]:
     if "used_paper_ids" in payload:
         payload["used_paper_ids"] = dedupe_string_list(payload.get("used_paper_ids"))
     return payload
+
+
+def build_model_visible_payload(payload: Any) -> Any:
+    """递归裁剪模型可见输入，剥离 runtime 追踪元数据。"""
+
+    if isinstance(payload, list):
+        return [build_model_visible_payload(item) for item in payload]
+
+    if not isinstance(payload, dict):
+        return payload
+
+    visible: dict[str, Any] = {}
+    for key, value in payload.items():
+        if key in MODEL_HIDDEN_KEYS:
+            continue
+        if key == "highlight_strategy" and isinstance(value, dict):
+            visible_strategy = {
+                strategy_key: value[strategy_key]
+                for strategy_key in MODEL_VISIBLE_STRATEGY_KEYS
+                if value.get(strategy_key) is not None
+            }
+            if visible_strategy:
+                visible[key] = visible_strategy
+            continue
+        visible[key] = build_model_visible_payload(value)
+    return visible
+
+
+def runtime_generated_at_utc() -> str:
+    """生成 runtime 注入的 UTC 时间戳。"""
+
+    return datetime.now(timezone.utc).isoformat()
 
 
 def extract_strategy(payload: dict[str, Any], field_name: str = "highlight_strategy") -> dict[str, Any]:

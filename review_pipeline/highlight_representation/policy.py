@@ -16,6 +16,7 @@ def build_agent_visibility(injection_mode: str) -> dict[str, bool]:
     """将 injection_mode 编译成各 agent 的可见性矩阵。"""
 
     visible_agents_by_mode = {
+        "none": set(),
         "planner_only": {"planner"},
         "section_writer_only": {"section_writer"},
         "planner_and_section_writer": {"planner", "section_writer"},

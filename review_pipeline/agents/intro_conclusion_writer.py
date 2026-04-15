@@ -18,10 +18,12 @@ from review_pipeline.agents.runtime import (
     AgentRunResult,
     artifact_path_for,
     build_agent_run_request,
+    is_body_section_title,
     load_json_artifact,
 )
 from review_pipeline.contracts import (
     assert_strategy_equal,
+    build_model_visible_payload,
     dedupe_string_list,
     extract_strategy,
     normalize_intro_payload,
@@ -95,6 +97,8 @@ def compose_final_review(
         if not isinstance(section, dict):
             continue
         section_title = str(section.get("title") or "").strip()
+        if section_title and not is_body_section_title(section_title):
+            continue
         section_markdown = _strip_leading_heading(section.get("markdown"), expected_heading=section_title)
         if not section_title and not section_markdown:
             continue
@@ -180,12 +184,13 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
         claim_citation=claim_citation,
         reference_registry=scoped_reference_registry,
         highlight_payload=scoped_highlight_payload,
-        highlight_payload_meta=request.highlight_payload_metas.get("intro_conclusion_writer"),
     )
-    intro_payload = intro_input.model_dump(mode="json", exclude_none=True)
-    intro_output = IntroConclusionWriterOutput.model_validate(
-        _prepare_intro_conclusion_raw_output(request.invoke_stage("intro_conclusion_writer", intro_payload))
+    intro_payload = build_model_visible_payload(intro_input.model_dump(mode="json", exclude_none=True))
+    intro_candidate = _prepare_intro_conclusion_raw_output(
+        request.invoke_stage("intro_conclusion_writer", intro_payload)
     )
+    intro_candidate["highlight_strategy"] = request.highlight_strategy
+    intro_output = IntroConclusionWriterOutput.model_validate(intro_candidate)
     intro_out = normalize_intro_payload(intro_output.model_dump(mode="json", exclude_none=True))
     assert_strategy_equal(extract_strategy(intro_out), request.highlight_strategy, "intro_conclusion_writer output")
 

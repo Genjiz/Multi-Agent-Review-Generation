@@ -16,7 +16,13 @@ from review_pipeline.agents.runtime import (
     build_agent_run_request,
     load_json_artifact,
 )
-from review_pipeline.contracts import assert_strategy_equal, extract_strategy, normalize_comparison_matrix_payload
+from review_pipeline.contracts import (
+    assert_strategy_equal,
+    build_model_visible_payload,
+    extract_strategy,
+    normalize_comparison_matrix_payload,
+    runtime_generated_at_utc,
+)
 from review_pipeline.validation.schema_runtime import validate_payload
 
 
@@ -97,11 +103,15 @@ def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
         planner_outline=planner_out,
         papers=request.agent_papers,
         highlight_payload=request.highlight_payloads.get("comparator"),
-        highlight_payload_meta=request.highlight_payload_metas.get("comparator"),
     )
-    comparator_payload = comparator_input.model_dump(mode="json", exclude_none=True)
+    comparator_payload = build_model_visible_payload(comparator_input.model_dump(mode="json", exclude_none=True))
     raw_output = request.invoke_stage("comparator", comparator_payload)
-    comparator_output = ComparatorOutput.model_validate(_prepare_comparator_raw_output(raw_output))
+    comparator_candidate = _prepare_comparator_raw_output(raw_output)
+    comparator_candidate["generated_at_utc"] = str(
+        comparator_candidate.get("generated_at_utc") or runtime_generated_at_utc()
+    )
+    comparator_candidate["highlight_strategy"] = request.highlight_strategy
+    comparator_output = ComparatorOutput.model_validate(comparator_candidate)
     comparator_out = normalize_comparison_matrix_payload(comparator_output.model_dump(mode="json", exclude_none=True))
     assert_strategy_equal(extract_strategy(comparator_out), request.highlight_strategy, "comparator output")
     validate_payload(

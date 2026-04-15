@@ -26,6 +26,7 @@ def create_highlight_runtime_fixture(
     representation: str = "r1",
     injection_mode: str = "planner_and_section_writer",
     paper_count: int = 2,
+    write_highlight_bundle: bool = True,
 ) -> HighlightRuntimeFixture:
     slug = _slugify(name)
     workspace_dir = root / "runs" / "_tmp_tests" / slug
@@ -43,18 +44,19 @@ def create_highlight_runtime_fixture(
     papers = _build_test_papers(paper_count=paper_count)
     _write_jsonl(papers_file, papers)
 
-    payloads = {
-        "r1": build_r1_payload(topic_id="topic_001", papers=papers),
-        "r3": _build_r3_payload(topic_id="topic_001", papers=papers),
-        "r5": _build_r5_payload(topic_id="topic_001", papers=papers),
-    }
-    write_highlight_representation_bundle(
-        output_dir=topic_dir / "highlight_representations",
-        papers_file=papers_file,
-        payloads=payloads,
-        builder_model="test-fixture",
-        builder_prompt_version="test-fixture",
-    )
+    if write_highlight_bundle:
+        payloads = {
+            "r1": build_r1_payload(topic_id="topic_001", papers=papers),
+            "r3": _build_r3_payload(topic_id="topic_001", papers=papers),
+            "r5": _build_r5_payload(topic_id="topic_001", papers=papers),
+        }
+        write_highlight_representation_bundle(
+            output_dir=topic_dir / "highlight_representations",
+            papers_file=papers_file,
+            payloads=payloads,
+            builder_model="test-fixture",
+            builder_prompt_version="test-fixture",
+        )
 
     base_config_text = (root / "configs" / "run.yaml").read_text(encoding="utf-8")
     config_text = base_config_text.replace(

@@ -131,7 +131,7 @@ def _default_review_constraints() -> dict[str, Any]:
     return {
         "target_words_min": 3000,
         "target_words_max": 5000,
-        "required_sections": list(REQUIRED_SECTION_TITLES),
+        "required_body_sections": list(REQUIRED_SECTION_TITLES),
     }
 
 
@@ -143,15 +143,20 @@ def canonicalize_section_title(title: object) -> str:
     return CANONICAL_SECTION_TITLE_ALIASES.get(token.casefold(), token)
 
 
-def canonicalize_required_sections(required_sections: object) -> list[str]:
-    """规范化 planner 约束中的 required_sections 列表。"""
+def is_body_section_title(title: object) -> bool:
+    """判断当前标题是否属于 planner / section_writer 负责的正文章节。"""
+    return canonicalize_section_title(title) in REQUIRED_SECTION_TITLES
+
+
+def canonicalize_required_body_sections(required_sections: object) -> list[str]:
+    """规范化 planner 约束中的 required_body_sections 列表。"""
     if not isinstance(required_sections, list):
         return list(REQUIRED_SECTION_TITLES)
 
     normalized: list[str] = []
     for item in required_sections:
         title = canonicalize_section_title(item)
-        if title:
+        if title and is_body_section_title(title) and title not in normalized:
             normalized.append(title)
     return normalized or list(REQUIRED_SECTION_TITLES)
 
@@ -159,15 +164,36 @@ def canonicalize_required_sections(required_sections: object) -> list[str]:
 def normalize_planner_canonical_titles(payload: dict[str, Any]) -> dict[str, Any]:
     """将 planner 输出中的 canonical title 与约束统一收口到中文。"""
     sections = payload.get("sections")
+    allowed_section_ids: set[str] = set()
     if isinstance(sections, list):
+        body_sections: list[dict[str, Any]] = []
         for section in sections:
             if not isinstance(section, dict):
                 continue
             section["title"] = canonicalize_section_title(section.get("title"))
+            if not is_body_section_title(section.get("title")):
+                continue
+            body_sections.append(section)
+            section_id = str(section.get("section_id") or "").strip()
+            if section_id:
+                allowed_section_ids.add(section_id)
+        payload["sections"] = body_sections
+
+    coverage_plan = payload.get("coverage_plan")
+    if isinstance(coverage_plan, list):
+        payload["coverage_plan"] = [
+            item
+            for item in coverage_plan
+            if isinstance(item, dict) and str(item.get("section_id") or "").strip() in allowed_section_ids
+        ]
 
     constraints = payload.get("constraints")
     if isinstance(constraints, dict):
-        constraints["required_sections"] = canonicalize_required_sections(constraints.get("required_sections"))
+        required_sections = constraints.get("required_body_sections")
+        if required_sections is None and "required_sections" in constraints:
+            required_sections = constraints.get("required_sections")
+        constraints["required_body_sections"] = canonicalize_required_body_sections(required_sections)
+        constraints.pop("required_sections", None)
     return payload
 
 
@@ -235,8 +261,15 @@ def load_runtime_highlight_context(
     papers_file: Path,
     topic_id: str,
     highlight_strategy: dict[str, Any],
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """根据当前实验条件加载预计算高亮工件与附加元数据。"""
+
+    # 无高亮基线不应依赖任何预计算工件；这里直接短路，避免把“基线”退化成隐式耦合。
+    if (
+        str(highlight_strategy.get("representation")) == "none"
+        or str(highlight_strategy.get("injection_mode")) == "none"
+    ):
+        return None, None
 
     highlight_output_dir = papers_file.parent / "highlight_representations"
     highlight_payload, highlight_payload_meta = load_highlight_payload_bundle(
@@ -419,7 +452,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
             "constraints": {
                 "target_words_min": 3000,
                 "target_words_max": 5000,
-                "required_sections": list(REQUIRED_SECTION_TITLES),
+                "required_body_sections": list(REQUIRED_SECTION_TITLES),
             },
         }
 

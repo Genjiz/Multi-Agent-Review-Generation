@@ -12,7 +12,7 @@
 
 1. `xlsx -> papers.jsonl` 数据预处理。
 2. `papers.jsonl -> reference_registry.json` 引用注册表构建。
-3. `R1/R3/R5` 研究亮点表征工件构建与 runtime 注入；其中 `section_writer` / `intro_conclusion_writer` 已支持按论文子集裁剪注入。
+3. 正式支持 `none / R1 / R3 / R5` 研究亮点实验条件；其中 `representation = none` 且 `injection_mode = none` 表示无 highlight 基线。
 4. 6-agent 串行主流程：`planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`。
 5. `intro_conclusion_writer` 负责 `review_title + 引言 + 结论`，runtime 负责结构化组装最终综述，`review_editor` 负责全文一致性修订。
 6. `claim_citation`、引用一致性与 schema 校验。
@@ -64,7 +64,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 3. `data/topics/<topic_id>/highlight_representations/manifest.json`
 4. 与 `experiment.highlight_strategy.representation` 对应的研究亮点工件文件
 
-当前 runtime 不会回退为空 highlights 映射；工件缺失时会直接报错。
+当 `representation = none` 且 `injection_mode = none` 时，runtime 不要求 highlight 工件；其他 highlight 条件下若工件缺失仍会直接报错。
 run 级 manifest 不属于运行前置输入，而是 shared runtime phase-0 自动生成的复现快照。
 
 ### 常用辅助命令

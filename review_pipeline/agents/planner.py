@@ -16,7 +16,13 @@ from review_pipeline.agents.runtime import (
     build_agent_run_request,
     normalize_planner_canonical_titles,
 )
-from review_pipeline.contracts import assert_strategy_equal, extract_strategy, normalize_outline_payload
+from review_pipeline.contracts import (
+    assert_strategy_equal,
+    build_model_visible_payload,
+    extract_strategy,
+    normalize_outline_payload,
+    runtime_generated_at_utc,
+)
 from review_pipeline.validation.schema_runtime import validate_payload
 
 
@@ -27,14 +33,17 @@ def run_planner_agent(request: AgentRunRequest) -> AgentRunResult:
         highlight_strategy=request.highlight_strategy,
         papers=request.agent_papers,
         highlight_payload=request.highlight_payloads.get("planner"),
-        highlight_payload_meta=request.highlight_payload_metas.get("planner"),
         constraints=_default_review_constraints(),
     )
-    planner_payload = planner_input.model_dump(mode="json", exclude_none=True)
+    planner_payload = build_model_visible_payload(planner_input.model_dump(mode="json", exclude_none=True))
     planner_response = request.invoke_stage("planner", planner_payload)
     planner_candidate = dict(planner_response)
-    # `version` 由运行时固定注入，避免让大模型生成协议元数据。
+    # `version`、`generated_at_utc` 与完整策略对象由 runtime 固定注入，避免让大模型回显协议元数据。
     planner_candidate["version"] = 1
+    planner_candidate["generated_at_utc"] = str(
+        planner_candidate.get("generated_at_utc") or runtime_generated_at_utc()
+    )
+    planner_candidate["highlight_strategy"] = request.highlight_strategy
     planner_output = PlannerOutput.model_validate(planner_candidate)
     planner_out = normalize_outline_payload(planner_output.model_dump(mode="json", exclude_none=True))
     planner_out = normalize_planner_canonical_titles(planner_out)

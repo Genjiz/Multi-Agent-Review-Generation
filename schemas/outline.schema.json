@@ -35,6 +35,7 @@
         "representation": {
           "description": "高亮表征方式",
           "enum": [
+            "none",
             "r1",
             "r3",
             "r5"
@@ -51,6 +52,7 @@
         "injection_mode": {
           "description": "高亮信息注入到哪些 agent",
           "enum": [
+            "none",
             "planner_only",
             "section_writer_only",
             "planner_and_section_writer",
@@ -83,24 +85,24 @@
       "type": "object"
     },
     "PlannerConstraints": {
-      "description": "描述综述规划阶段的字数与章节约束。",
+      "description": "描述综述规划阶段的字数与正文章节约束。",
       "properties": {
         "target_words_min": {
-          "description": "目标最小字数",
+          "description": "目标最少字数",
           "title": "Target Words Min",
           "type": "integer"
         },
         "target_words_max": {
-          "description": "目标最大字数",
+          "description": "目标最多字数",
           "title": "Target Words Max",
           "type": "integer"
         },
-        "required_sections": {
-          "description": "必须覆盖的章节标题列表",
+        "required_body_sections": {
+          "description": "必须覆盖的正文章节标题列表",
           "items": {
             "type": "string"
           },
-          "title": "Required Sections",
+          "title": "Required Body Sections",
           "type": "array"
         }
       },
@@ -196,7 +198,7 @@
       "description": "本次运行的高亮策略"
     },
     "sections": {
-      "description": "综述章节规划结果，而不是正文内容",
+      "description": "综述正文章节规划结果，而不是正文内容",
       "items": {
         "$ref": "#/$defs/SectionPlan"
       },

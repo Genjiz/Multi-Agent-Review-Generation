@@ -2,7 +2,7 @@ from unittest import TestCase
 
 
 class TestPlannerContracts(TestCase):
-    def test_planner_output_uses_chinese_canonical_required_sections_by_default(self):
+    def test_planner_output_uses_chinese_canonical_required_body_sections_by_default(self):
         from review_pipeline.agent_contracts.planner import PlannerOutput
 
         output = PlannerOutput(
@@ -25,9 +25,22 @@ class TestPlannerContracts(TestCase):
 
         self.assertEqual(output.version, 1)
         self.assertEqual(output.topic_id, "topic_001")
-        self.assertEqual(output.constraints.required_sections, ["引言", "比较分析", "研究空白", "未来方向", "结论"])
-        self.assertNotIn("Introduction", output.constraints.required_sections)
-        self.assertNotIn("Comparison", output.constraints.required_sections)
+        self.assertEqual(output.constraints.required_body_sections, ["比较分析", "研究空白", "未来方向"])
+        self.assertNotIn("Introduction", output.constraints.required_body_sections)
+        self.assertNotIn("Conclusion", output.constraints.required_body_sections)
+
+    def test_planner_constraints_accept_legacy_required_sections_input(self):
+        from review_pipeline.agent_contracts.planner import PlannerConstraints
+
+        constraints = PlannerConstraints.model_validate(
+            {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_sections": ["Comparison"],
+            }
+        )
+
+        self.assertEqual(constraints.required_body_sections, ["Comparison"])
 
     def test_coverage_plan_item_only_tracks_section_and_papers(self):
         from review_pipeline.agent_contracts.planner import CoveragePlanItem

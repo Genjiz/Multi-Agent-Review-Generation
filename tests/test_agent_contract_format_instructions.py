@@ -27,6 +27,8 @@ class TestContractHelpers(TestCase):
         text = render_model_instructions(PlannerOutput)
 
         self.assertIn("coverage_plan[].paper_ids", text)
+        self.assertIn("constraints.required_body_sections", text)
+        self.assertNotIn("constraints.required_sections", text)
         self.assertNotIn("claim_slots[].description", text)
 
     def test_planner_llm_output_instructions_do_not_request_version(self):
