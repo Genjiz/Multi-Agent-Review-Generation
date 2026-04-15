@@ -19,10 +19,12 @@ from review_pipeline.agents.runtime import (
     AgentRunResult,
     artifact_path_for,
     build_agent_run_request,
+    is_body_section_title,
     load_json_artifact,
 )
 from review_pipeline.contracts import (
     assert_strategy_equal,
+    build_model_visible_payload,
     dedupe_string_list,
     extract_strategy,
     normalize_section_writer_payload,
@@ -30,7 +32,7 @@ from review_pipeline.contracts import (
 from review_pipeline.validation.schema_runtime import validate_payload
 
 
-FUTURE_CONCLUSION_SECTION_IDS = {"future", "conclusion"}
+FUTURE_SECTION_IDS = {"future"}
 
 
 def _normalize_claim_evidence_spans(raw_spans: Any) -> list[str]:
@@ -152,8 +154,8 @@ def _prepare_section_writer_raw_output(raw_payload: dict[str, Any]) -> dict[str,
 
 
 def _collect_grounding_issues_for_section(section_out: dict[str, Any], section_id: str) -> list[dict[str, str]]:
-    """收集 future / conclusion 章节中需要局部修复的 grounding 问题。"""
-    if section_id not in FUTURE_CONCLUSION_SECTION_IDS:
+    """收集 future 章节中需要局部修复的 grounding 问题。"""
+    if section_id not in FUTURE_SECTION_IDS:
         return []
 
     claim_citation = section_out.get("claim_citation")
@@ -175,7 +177,7 @@ def _collect_grounding_issues_for_section(section_out: dict[str, Any], section_i
                 {
                     "claim_id": claim_id,
                     "problem": "claim 缺少 cited_paper_ids",
-                    "requirement": "为每条 future/conclusion claim 绑定具体论文，无法绑定时删除或改写该 claim",
+                    "requirement": "为每条 future claim 绑定具体论文，无法绑定时删除或改写该 claim",
                 }
             )
 
@@ -184,7 +186,7 @@ def _collect_grounding_issues_for_section(section_out: dict[str, Any], section_i
                 {
                     "claim_id": claim_id,
                     "problem": "supported claim 缺少 evidence_spans",
-                    "requirement": "补齐可追溯 evidence_spans；若无法补齐，则重写或删除该 claim，避免保留 unsupported 的总结/展望论断",
+                    "requirement": "补齐可追溯 evidence_spans；若无法补齐，则重写或删除该 claim，避免保留 unsupported 的未来方向论断",
                 }
             )
     return issues
@@ -192,11 +194,10 @@ def _collect_grounding_issues_for_section(section_out: dict[str, Any], section_i
 
 def _build_revision_request(section_id: str, issues: list[dict[str, str]]) -> SectionWriterRevisionRequest:
     """将 grounding 问题列表转换为 section_writer 的局部修复请求。"""
-    section_label = "future" if section_id == "future" else "conclusion"
     return SectionWriterRevisionRequest(
         target="grounding_repair",
         instructions=(
-            f"你正在修复 {section_label} section 的 grounding 问题。"
+            "你正在修复 future section 的 grounding 问题。"
             "只修改当前章节中有问题的正文与 claim_citation。"
             "保留已经正确的内容，不要扩写其他章节。"
             "对于无法给出明确 evidence_spans 的 supported claim，必须删除或改写，不能原样保留。"
@@ -227,7 +228,12 @@ def _normalize_and_validate_section_output(
     section_id: str,
 ) -> dict[str, Any]:
     """规范化并校验一次 section_writer 单章输出。"""
-    section_writer_output = SectionWriterOutput.model_validate(_prepare_section_writer_raw_output(raw_output))
+    prepared_output = _prepare_section_writer_raw_output(raw_output)
+    prepared_output["highlight_strategy"] = request.highlight_strategy
+    claim_citation = prepared_output.get("claim_citation")
+    if isinstance(claim_citation, dict):
+        claim_citation["highlight_strategy"] = request.highlight_strategy
+    section_writer_output = SectionWriterOutput.model_validate(prepared_output)
     scoped_section_out = normalize_section_writer_payload(
         section_writer_output.model_dump(mode="json", exclude_none=True)
     )
@@ -242,10 +248,10 @@ def _invoke_section_writer_with_optional_repair(
     section_payload: dict[str, Any],
     section_id: str,
 ) -> dict[str, Any]:
-    """执行单章写作；若 future / conclusion grounding 不合格，则自动触发一次局部修复。"""
+    """执行单章写作；若 future grounding 不合格，则自动触发一次局部修复。"""
     first_output = _normalize_and_validate_section_output(
         request,
-        request.invoke_stage("section_writer", section_payload),
+        request.invoke_stage("section_writer", build_model_visible_payload(section_payload)),
         section_id,
     )
     issues = _collect_grounding_issues_for_section(first_output, section_id)
@@ -260,7 +266,7 @@ def _invoke_section_writer_with_optional_repair(
     repair_payload["previous_output"] = first_output
     repaired_output = _normalize_and_validate_section_output(
         request,
-        request.invoke_stage("section_writer", repair_payload),
+        request.invoke_stage("section_writer", build_model_visible_payload(repair_payload)),
         section_id,
     )
     remaining_issues = _collect_grounding_issues_for_section(repaired_output, section_id)
@@ -449,6 +455,8 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
     for section in planner_sections:
         if not isinstance(section, dict):
             continue
+        if not is_body_section_title(section.get("title")):
+            continue
         section_id = str(section.get("section_id", "")).strip()
         if not section_id:
             continue
@@ -480,7 +488,6 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
             reference_registry=scoped_reference_registry,
             papers=scoped_papers,
             highlight_payload=scoped_highlight_payload,
-            highlight_payload_meta=request.highlight_payload_metas.get("section_writer"),
         )
         section_payload = section_input.model_dump(mode="json", exclude_none=True)
         scoped_section_out = _invoke_section_writer_with_optional_repair(request, section_payload, section_id)

@@ -174,6 +174,22 @@ class TestComparatorRuntime(unittest.TestCase):
 
         self.assertNotIn("highlight_payload", captured_payload)
         self.assertNotIn("highlight_payload_meta", captured_payload)
+        self.assertEqual(
+            captured_payload["highlight_strategy"],
+            {
+                "representation": "r1",
+                "source": "author_highlights",
+            },
+        )
+        self.assertNotIn("version", captured_payload["planner_outline"])
+        self.assertNotIn("generated_at_utc", captured_payload["planner_outline"])
+        self.assertEqual(
+            captured_payload["planner_outline"]["highlight_strategy"],
+            {
+                "representation": "r1",
+                "source": "author_highlights",
+            },
+        )
         self.assertNotIn("author_highlights", captured_payload["papers"][0])
         self.assertNotIn("auto_highlights", captured_payload["papers"][0])
 

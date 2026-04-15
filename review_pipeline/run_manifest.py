@@ -115,7 +115,6 @@ def build_run_manifest(
                 "representation": highlight_strategy.get("representation"),
                 "source": highlight_strategy.get("source"),
                 "injection_mode": highlight_strategy.get("injection_mode"),
-                "planner_view": highlight_strategy.get("planner_view"),
                 "notes": highlight_strategy.get("notes"),
             }
         },

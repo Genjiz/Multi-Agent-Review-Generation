@@ -23,9 +23,9 @@
 | 字段路径 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
 | `strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `source` | `string` | 是 | 高亮来源 |
-| `injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `notes` | `string` | 否 | 对当前策略的补充说明 |
 
 ### 2.2 `AgentPaperContext`
@@ -109,9 +109,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
 | `claims[].claim_id` | `string` | 是 | 论断唯一标识 |
@@ -127,17 +127,17 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 | Agent | 输入模型 | 输出模型 | Prompt | Schema 快照 |
 | --- | --- | --- | --- | --- |
-| Planner | `PlannerInput` | `PlannerOutput` | [planner.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/planner.md) | [outline.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/outline.schema.json) |
-| Comparator | `ComparatorInput` | `ComparatorOutput` | [comparator.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/comparator.md) | [comparison_matrix.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/comparison_matrix.schema.json) |
-| Section Writer | `SectionWriterInput` | `SectionWriterOutput` | [section_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/section_writer.md) | [claim_citation.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/claim_citation.schema.json) |
-| Intro / Conclusion Writer | `IntroConclusionWriterInput` | `IntroConclusionWriterOutput` | [intro_conclusion_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/intro_conclusion_writer.md) | 无 |
-| Review Editor | `ReviewEditorInput` | `ReviewEditorOutput` | [review_editor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/review_editor.md) | 无 |
-| Auditor | `AuditorInput` | `AuditorOutput` | [auditor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/auditor.md) | [audit_report.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/audit_report.schema.json) |
+| Planner | `PlannerInput` | `PlannerOutput` | [planner.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/planner.md) | [outline.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/outline.schema.json) |
+| Comparator | `ComparatorInput` | `ComparatorOutput` | [comparator.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/comparator.md) | [comparison_matrix.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/comparison_matrix.schema.json) |
+| Section Writer | `SectionWriterInput` | `SectionWriterOutput` | [section_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/section_writer.md) | [claim_citation.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/claim_citation.schema.json) |
+| Intro / Conclusion Writer | `IntroConclusionWriterInput` | `IntroConclusionWriterOutput` | [intro_conclusion_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/intro_conclusion_writer.md) | 无 |
+| Review Editor | `ReviewEditorInput` | `ReviewEditorOutput` | [review_editor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/review_editor.md) | 无 |
+| Auditor | `AuditorInput` | `AuditorOutput` | [auditor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/auditor.md) | [audit_report.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/audit_report.schema.json) |
 
 ## 4. Planner
 
-对应 prompt：[planner.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/planner.md)
-对应 schema 快照：[outline.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/outline.schema.json)
+对应 prompt：[planner.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/planner.md)
+对应 schema 快照：[outline.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/outline.schema.json)
 
 ### 4.1 输入模型 `PlannerInput`
 
@@ -146,9 +146,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `papers` | `list[AgentPaperContext]` | 是 | 当前主题下的基础论文视图集合 |
 | `papers[].paper_id` | `string` | 是 | 论文唯一标识 |
@@ -157,7 +157,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `papers[].metadata` | `object` | 否 | 论文元数据 |
 | `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
 | `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `highlight_payload_meta` | `HighlightPayloadMeta` | 否 | 当前高亮表征工件的附加元数据 |
 | `constraints` | `PlannerConstraints` | 否 | 规划阶段的字数与章节约束 |
 
 ### 4.2 输出模型 `PlannerOutput`
@@ -169,11 +168,11 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `sections` | `list[SectionPlan]` | 是 | 综述章节规划结果，而不是正文内容 |
+| `sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
 | `sections[].section_id` | `string` | 是 | 章节唯一标识 |
 | `sections[].title` | `string` | 是 | 章节标题 |
 | `sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
@@ -185,14 +184,14 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
 | `coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
 | `constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `constraints.target_words_min` | `integer` | 是 | 目标最小字数 |
-| `constraints.target_words_max` | `integer` | 是 | 目标最大字数 |
-| `constraints.required_sections` | `list[string]` | 否 | 必须覆盖的章节标题列表 |
+| `constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
+| `constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
+| `constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
 
 ## 5. Comparator
 
-对应 prompt：[comparator.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/comparator.md)
-对应 schema 快照：[comparison_matrix.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/comparison_matrix.schema.json)
+对应 prompt：[comparator.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/comparator.md)
+对应 schema 快照：[comparison_matrix.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/comparison_matrix.schema.json)
 
 ### 5.1 输入模型 `ComparatorInput`
 
@@ -201,9 +200,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `planner_outline` | `PlannerOutput` | 是 | planner 的完整结构化输出 |
 | `planner_outline.version` | `integer` | 是 | 输出结构版本号 |
@@ -211,11 +210,11 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `planner_outline.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
 | `planner_outline.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `planner_outline.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `planner_outline.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `planner_outline.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `planner_outline.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `planner_outline.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `planner_outline.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述章节规划结果，而不是正文内容 |
+| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
 | `planner_outline.sections[].section_id` | `string` | 是 | 章节唯一标识 |
 | `planner_outline.sections[].title` | `string` | 是 | 章节标题 |
 | `planner_outline.sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
@@ -227,9 +226,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
 | `planner_outline.coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
 | `planner_outline.constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最小字数 |
-| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最大字数 |
-| `planner_outline.constraints.required_sections` | `list[string]` | 否 | 必须覆盖的章节标题列表 |
+| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
+| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
+| `planner_outline.constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
 | `papers` | `list[AgentPaperContext]` | 是 | 当前主题的基础论文视图集合 |
 | `papers[].paper_id` | `string` | 是 | 论文唯一标识 |
 | `papers[].title` | `string` | 是 | 论文标题 |
@@ -237,7 +236,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `papers[].metadata` | `object` | 否 | 论文元数据 |
 | `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
 | `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `highlight_payload_meta` | `HighlightPayloadMeta` | 否 | 当前高亮表征工件的附加元数据 |
 | `claim_bank_seed` | `list[string]` | 否 | 可选的比较性论断种子列表，用于补充初始化 claim_bank |
 
 ### 5.2 输出模型 `ComparatorOutput`
@@ -249,9 +247,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `dimensions` | `list[string]` | 是 | 当前比较矩阵使用的比较维度列表 |
 | `items` | `list[ComparisonMatrixItem]` | 是 | 比较矩阵核心条目列表 |
@@ -275,8 +273,8 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 6. Section Writer
 
-对应 prompt：[section_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/section_writer.md)
-对应 schema 快照：[claim_citation.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/claim_citation.schema.json)
+对应 prompt：[section_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/section_writer.md)
+对应 schema 快照：[claim_citation.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/claim_citation.schema.json)
 当前 schema 快照用于兼容校验 `claim_citation` 子对象，而不是整份 SectionWriterOutput。
 
 ### 6.1 输入模型 `SectionWriterInput`
@@ -286,9 +284,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮信息策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `planner_outline` | `PlannerOutput` | 是 | 当前调用可见的 planner 输出视图；在按 section 运行时，通常只包含当前目标章节 |
 | `planner_outline.version` | `integer` | 是 | 输出结构版本号 |
@@ -296,11 +294,11 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `planner_outline.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
 | `planner_outline.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `planner_outline.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `planner_outline.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `planner_outline.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `planner_outline.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `planner_outline.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `planner_outline.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述章节规划结果，而不是正文内容 |
+| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
 | `planner_outline.sections[].section_id` | `string` | 是 | 章节唯一标识 |
 | `planner_outline.sections[].title` | `string` | 是 | 章节标题 |
 | `planner_outline.sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
@@ -312,18 +310,18 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
 | `planner_outline.coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
 | `planner_outline.constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最小字数 |
-| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最大字数 |
-| `planner_outline.constraints.required_sections` | `list[string]` | 否 | 必须覆盖的章节标题列表 |
+| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
+| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
+| `planner_outline.constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
 | `comparison_matrix` | `ComparatorOutput` | 是 | 当前调用可见的 comparator 输出视图；在按 section 运行时，通常只保留当前章节相关条目 |
 | `comparison_matrix.version` | `integer` | 是 | 输出结构版本号 |
 | `comparison_matrix.topic_id` | `string` | 是 | 当前主题标识 |
 | `comparison_matrix.generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `comparison_matrix.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `comparison_matrix.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `comparison_matrix.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `comparison_matrix.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `comparison_matrix.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `comparison_matrix.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `comparison_matrix.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `comparison_matrix.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `comparison_matrix.dimensions` | `list[string]` | 是 | 当前比较矩阵使用的比较维度列表 |
 | `comparison_matrix.items` | `list[ComparisonMatrixItem]` | 是 | 比较矩阵核心条目列表 |
@@ -370,7 +368,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `papers[].metadata` | `object` | 否 | 论文元数据 |
 | `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
 | `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `highlight_payload_meta` | `HighlightPayloadMeta` | 否 | 当前高亮表征工件的附加元数据 |
 | `revision_request` | `SectionWriterRevisionRequest` | 否 | 可选的局部修复请求；存在时表示当前调用应在 previous_output 基础上仅修复 grounding 问题 |
 | `previous_output` | `SectionWriterOutput` | 否 | 可选的上一轮 section_writer 输出；用于局部修复时保留已通过的正文与 claim 结构 |
 
@@ -382,9 +379,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮信息策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `section_drafts` | `list[SectionDraft]` | 是 | 当前调用产出的章节正文草稿列表 |
 | `section_drafts[].section_id` | `string` | 是 | 章节唯一标识 |
@@ -396,9 +393,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `claim_citation.topic_id` | `string` | 是 | 当前主题标识 |
 | `claim_citation.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `claim_citation.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `claim_citation.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `claim_citation.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `claim_citation.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `claim_citation.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `claim_citation.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `claim_citation.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `claim_citation.claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
 | `claim_citation.claims[].claim_id` | `string` | 是 | 论断唯一标识 |
@@ -412,7 +409,7 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 7. Intro / Conclusion Writer
 
-对应 prompt：[intro_conclusion_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/intro_conclusion_writer.md)
+对应 prompt：[intro_conclusion_writer.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/intro_conclusion_writer.md)
 对应 schema 快照：无
 当前阶段没有独立的仓库内 schema 快照，结构真值由 IntroConclusionWriterOutput 直接承载。
 
@@ -423,9 +420,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `planner_outline` | `PlannerOutput` | 是 | planner 的完整结构化输出 |
 | `planner_outline.version` | `integer` | 是 | 输出结构版本号 |
@@ -433,11 +430,11 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `planner_outline.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
 | `planner_outline.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `planner_outline.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `planner_outline.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `planner_outline.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `planner_outline.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `planner_outline.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `planner_outline.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述章节规划结果，而不是正文内容 |
+| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
 | `planner_outline.sections[].section_id` | `string` | 是 | 章节唯一标识 |
 | `planner_outline.sections[].title` | `string` | 是 | 章节标题 |
 | `planner_outline.sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
@@ -449,9 +446,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
 | `planner_outline.coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
 | `planner_outline.constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最小字数 |
-| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最大字数 |
-| `planner_outline.constraints.required_sections` | `list[string]` | 否 | 必须覆盖的章节标题列表 |
+| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
+| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
+| `planner_outline.constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
 | `section_drafts` | `list[SectionDraft]` | 是 | 各章节正文草稿列表 |
 | `section_drafts[].section_id` | `string` | 是 | 章节唯一标识 |
 | `section_drafts[].title` | `string` | 是 | 章节标题 |
@@ -462,9 +459,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `claim_citation.topic_id` | `string` | 是 | 当前主题标识 |
 | `claim_citation.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `claim_citation.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `claim_citation.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `claim_citation.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `claim_citation.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `claim_citation.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `claim_citation.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `claim_citation.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `claim_citation.claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
 | `claim_citation.claims[].claim_id` | `string` | 是 | 论断唯一标识 |
@@ -495,7 +492,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `reference_registry.entries.{key}.metadata.keywords` | `string` | 否 | 关键词文本 |
 | `reference_registry.warnings` | `list[string]` | 否 | 构建注册表过程中的告警列表 |
 | `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `highlight_payload_meta` | `HighlightPayloadMeta` | 否 | 当前高亮表征工件的附加元数据 |
 
 ### 7.2 输出模型 `IntroConclusionWriterOutput`
 
@@ -505,9 +501,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `review_title` | `string` | 是 | 全文综述标题 |
 | `intro_markdown` | `string` | 是 | 引言正文 markdown |
@@ -518,7 +514,7 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 
 ## 8. Review Editor
 
-对应 prompt：[review_editor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/review_editor.md)
+对应 prompt：[review_editor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/review_editor.md)
 对应 schema 快照：无
 当前阶段没有独立的仓库内 schema 快照，结构真值由 ReviewEditorOutput 直接承载。
 
@@ -529,9 +525,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `review_markdown` | `string` | 是 | 待编辑的完整综述草稿 |
 | `planner_outline` | `PlannerOutput` | 是 | planner 的完整结构化输出 |
@@ -540,11 +536,11 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.generated_at_utc` | `string` | 是 | 输出生成时间 |
 | `planner_outline.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
 | `planner_outline.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `planner_outline.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `planner_outline.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `planner_outline.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `planner_outline.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `planner_outline.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `planner_outline.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述章节规划结果，而不是正文内容 |
+| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
 | `planner_outline.sections[].section_id` | `string` | 是 | 章节唯一标识 |
 | `planner_outline.sections[].title` | `string` | 是 | 章节标题 |
 | `planner_outline.sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
@@ -556,9 +552,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `planner_outline.coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
 | `planner_outline.coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
 | `planner_outline.constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最小字数 |
-| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最大字数 |
-| `planner_outline.constraints.required_sections` | `list[string]` | 否 | 必须覆盖的章节标题列表 |
+| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
+| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
+| `planner_outline.constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
 | `section_drafts` | `list[SectionDraft]` | 是 | 各章节正文草稿列表 |
 | `section_drafts[].section_id` | `string` | 是 | 章节唯一标识 |
 | `section_drafts[].title` | `string` | 是 | 章节标题 |
@@ -569,9 +565,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `claim_citation.topic_id` | `string` | 是 | 当前主题标识 |
 | `claim_citation.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `claim_citation.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `claim_citation.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `claim_citation.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `claim_citation.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `claim_citation.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `claim_citation.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `claim_citation.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `claim_citation.claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
 | `claim_citation.claims[].claim_id` | `string` | 是 | 论断唯一标识 |
@@ -612,17 +608,17 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `edited_review_markdown` | `string` | 是 | 编辑后的完整综述 markdown |
 | `edit_notes` | `list[string]` | 是 | 本轮编辑所做的表达层修订说明 |
 
 ## 9. Auditor
 
-对应 prompt：[auditor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/prompts/auditor.md)
-对应 schema 快照：[audit_report.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/schemas/audit_report.schema.json)
+对应 prompt：[auditor.md](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/prompts/auditor.md)
+对应 schema 快照：[audit_report.schema.json](C:/Users/10564/Desktop/Multi-Agent-Review-Generation/.worktrees/planner-highlight-boundary/schemas/audit_report.schema.json)
 
 ### 9.1 输入模型 `AuditorInput`
 
@@ -631,9 +627,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `topic_id` | `string` | 是 | 当前主题标识 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `review_file` | `string` | 是 | 待审计综述文件路径 |
 | `review_markdown` | `string` | 是 | 待审计综述 markdown |
@@ -643,9 +639,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `claim_citation.topic_id` | `string` | 是 | 当前主题标识 |
 | `claim_citation.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `claim_citation.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `claim_citation.highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `claim_citation.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `claim_citation.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `claim_citation.highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `claim_citation.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `claim_citation.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `claim_citation.claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
 | `claim_citation.claims[].claim_id` | `string` | 是 | 论断唯一标识 |
@@ -692,9 +688,9 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `reference_registry` | `string` | 是 | 被审计 reference_registry 文件路径 |
 | `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
 | `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[r1, r3, r5]` | 是 | 高亮表征方式 |
+| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
+| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `thresholds` | `AuditThresholds` | 否 | 审计使用的阈值配置 |
 | `stats` | `AuditStats` | 是 | 审计核心统计指标 |

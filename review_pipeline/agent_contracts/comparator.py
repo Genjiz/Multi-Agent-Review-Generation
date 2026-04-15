@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field
 from review_pipeline.agent_contracts.common import (
     AgentPaperContext,
     HighlightPayload,
-    HighlightPayloadMeta,
     HighlightStrategy,
 )
 from review_pipeline.agent_contracts.planner import PlannerOutput
@@ -21,10 +20,6 @@ class ComparatorInput(BaseModel):
     planner_outline: PlannerOutput = Field(description="planner 的完整结构化输出")
     papers: list[AgentPaperContext] = Field(description="当前主题的基础论文视图集合")
     highlight_payload: HighlightPayload | None = Field(default=None, description="当前 agent 可见的高亮表征工件")
-    highlight_payload_meta: HighlightPayloadMeta | None = Field(
-        default=None,
-        description="当前高亮表征工件的附加元数据",
-    )
     claim_bank_seed: list[str] | None = Field(
         default=None,
         description="可选的比较性论断种子列表，用于补充初始化 claim_bank",

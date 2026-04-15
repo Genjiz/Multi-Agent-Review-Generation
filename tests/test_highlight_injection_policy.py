@@ -97,6 +97,9 @@ class TestHighlightInjectionPolicy(unittest.TestCase):
     def test_all_highlight_consumers_exposes_highlight_payload_to_all_agents(self) -> None:
         self.assert_visible_agents("all_highlight_consumers", set(ALL_AGENTS))
 
+    def test_none_injection_mode_hides_highlight_payload_from_all_agents(self) -> None:
+        self.assert_visible_agents("none", set())
+
     def test_build_agent_run_request_exposes_papers_without_raw_highlights(self) -> None:
         from review_pipeline.agents.runtime import build_agent_run_request
 
@@ -136,3 +139,27 @@ class TestHighlightInjectionPolicy(unittest.TestCase):
         for agent in ALL_AGENTS:
             self.assertEqual(request.highlight_payloads[agent], request.highlight_payload)
             self.assertEqual(request.highlight_payload_metas[agent], request.highlight_payload_meta)
+
+    def test_build_agent_run_request_skips_highlight_loading_for_no_highlight_baseline(self) -> None:
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        fixture = create_highlight_runtime_fixture(
+            self.root,
+            name="test_highlight_injection_policy_none",
+            representation="none",
+            injection_mode="none",
+            write_highlight_bundle=False,
+        )
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        request = build_agent_run_request(
+            config_path=fixture.config_path,
+            use_mock=True,
+            run_dir_override=fixture.run_dir,
+        )
+
+        self.assertIsNone(request.highlight_payload)
+        self.assertIsNone(request.highlight_payload_meta)
+        for agent in ALL_AGENTS:
+            self.assertIsNone(request.highlight_payloads[agent])
+            self.assertIsNone(request.highlight_payload_metas[agent])

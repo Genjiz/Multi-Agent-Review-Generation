@@ -124,7 +124,7 @@
 目标态要求：
 
 1. agent 输入输出结构的唯一主真值放在 Python 合同模型中。
-2. prompt 只保留行为说明与策略规则。
+2. prompt 只保留行为说明、输出约束与证据使用规则，不再承担 `representation / injection_mode / planner_view` 等实验变量分支。
 3. `schemas/*.schema.json` 应由合同模型导出，或至少严格从属于合同模型。
 4. `docs/architecture/agent-io-contracts.md` 应由合同模型自动导出，不再作为手工维护的独立真值副本。
 
@@ -177,6 +177,15 @@
 6. `support_level`
 7. `status`（`supported` / `weak` / `unsupported`）
 
+## 2.5 模型可见输入与落盘元数据分层
+
+目标态要求把“模型推理上下文”和“runtime 追踪元数据”明确分层：
+
+1. agent 的模型可见输入应收口为最小语义视图，只保留真正帮助推理的字段。
+2. `notes`、`schema_version`、`artifact_path`、派生 `strategy_id`、运行时 `version` 等字段默认不进入模型上下文。
+3. persisted artifact、manifest、validator、审计报告仍可保留这些字段，用于复现、追踪与一致性校验。
+4. 下游 agent 消费上游产物时，也应优先消费去元数据后的模型视图，而不是完整落盘对象。
+
 ---
 
 ## 3. 端到端多智能体执行流程
@@ -193,7 +202,9 @@
 6. 6 个 agent 的运行逻辑由 `review_pipeline/agents/*.py` 提供，`orchestrator.py` 只负责总控与调度
 7. 每个 agent 模块应支持独立运行，并将自己的产物写回 `run_dir`
 8. highlights 相关实验变量必须通过“预计算表征工件 + runtime 可见性矩阵”执行，而不是通过 prompt 分支软执行
-9. 当前开发实验矩阵固定为 `R1/R3/R5 × planner_only / section_writer_only / planner_and_section_writer / all_highlight_consumers`
+9. 当前目标态实验变量固定为：
+   - 正式无 highlight 基线：`representation = none` 且 `injection_mode = none`
+   - highlight 条件：`R1/R3/R5 × planner_only / section_writer_only / planner_and_section_writer / all_highlight_consumers`
 
 ## 3.1 阶段 0：运行前构建
 
@@ -219,15 +230,20 @@
 
 ## 3.2 `Planner`
 
-步骤 `P1` 主题框定与大纲初稿  
-输入：主题任务说明、`papers.jsonl`（摘要 + 研究亮点）  
+步骤 `P1` 正文章节结构初稿  
+输入：主题任务说明、`agent_papers`（基础论文视图）、可选 `highlight_payload`、正文约束  
 输出：`01_planner/outline_v1.json`
 
-步骤 `P2` 覆盖规划  
-输入：`outline_v1.json`、`papers.jsonl`  
+步骤 `P2` 正文章节覆盖规划  
+输入：`outline_v1.json`、`agent_papers`、可选 `highlight_payload`  
 输出：`01_planner/coverage_plan_v1.json`
 
-说明：`coverage_plan` 只负责描述章节到论文集合的粗覆盖关系，不再由 `Planner` 提前给出最终 `comparison_dimensions` 或 `claim_slots`。
+说明：
+
+1. `Planner` 只负责正文结构，不再负责引言与结论。
+2. `coverage_plan` 只负责描述正文章节到论文集合的粗覆盖关系，不再由 `Planner` 提前给出最终 `comparison_dimensions` 或 `claim_slots`。
+3. 默认正文 canonical section title 为 `比较分析 / 研究空白 / 未来方向`；如需扩展，应在正文集合内扩展，而不是重新把引言/结论并入 planner。
+4. planner 约束字段名为 `constraints.required_body_sections`；兼容层可读取旧的 `required_sections`，但目标态落盘对象统一使用 `required_body_sections`。
 
 步骤 `P3` 规划修订循环（由 `Auditor` 触发）  
 输入：`05_auditor/patch_tasks_planner_v*.json`  
@@ -288,6 +304,11 @@
 步骤 `I4` 全局修订循环  
 输入：`patch_tasks_intro_conclusion_v*.json`  
 输出：`intro_v2+.md`、`conclusion_v2+.md`
+
+说明：
+
+1. `review_title + 引言 + 结论` 由 `Intro/Conclusion Writer` 独占生成。
+2. `future_directions` 可保留为结构化辅助字段，但不意味着 `Section Writer` 还要额外写一章 `结论`。
 
 ## 3.6 `Review Editor`
 

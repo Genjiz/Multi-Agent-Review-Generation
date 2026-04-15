@@ -365,7 +365,31 @@ class TestIntroConclusionWriterRuntime(unittest.TestCase):
         run_intro_conclusion_writer_agent(request)
 
         self.assertIn("highlight_payload", captured_payload)
-        self.assertIn("highlight_payload_meta", captured_payload)
+        self.assertNotIn("highlight_payload_meta", captured_payload)
+        self.assertEqual(
+            captured_payload["highlight_strategy"],
+            {
+                "representation": "r1",
+                "source": "author_highlights",
+            },
+        )
+        self.assertNotIn("schema_version", captured_payload["highlight_payload"])
+        self.assertNotIn("version", captured_payload["planner_outline"])
+        self.assertNotIn("generated_at_utc", captured_payload["planner_outline"])
+        self.assertEqual(
+            captured_payload["planner_outline"]["highlight_strategy"],
+            {
+                "representation": "r1",
+                "source": "author_highlights",
+            },
+        )
+        self.assertEqual(
+            captured_payload["claim_citation"]["highlight_strategy"],
+            {
+                "representation": "r1",
+                "source": "author_highlights",
+            },
+        )
         self.assertEqual(
             [paper["paper_id"] for paper in captured_payload["highlight_payload"]["papers"]],
             [used_paper_id, cited_only_paper_id],

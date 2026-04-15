@@ -128,7 +128,6 @@ def parse_args() -> argparse.Namespace:
         default="planner_and_section_writer",
         help="Expected highlight injection mode",
     )
-    parser.add_argument("--highlight-planner-view", default=None, help="Expected planner view for highlights")
     parser.add_argument("--highlight-notes", default="", help="Expected notes (optional)")
     return parser.parse_args()
 

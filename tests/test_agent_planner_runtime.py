@@ -40,8 +40,8 @@ class TestPlannerRuntime(unittest.TestCase):
         self.assertNotIn("claim_slots", result.output)
         self.assertTrue(all(section["title"] != "Comparison" for section in result.output["sections"]))
         self.assertEqual(
-            result.output["constraints"]["required_sections"],
-            ["引言", "比较分析", "研究空白", "未来方向", "结论"],
+            result.output["constraints"]["required_body_sections"],
+            ["比较分析", "研究空白", "未来方向"],
         )
 
     def test_run_planner_agent_injects_version_when_model_omits_it(self) -> None:
@@ -114,8 +114,8 @@ class TestPlannerRuntime(unittest.TestCase):
                 "sections": [
                     {
                         "section_id": "sec_1",
-                        "title": "Introduction",
-                        "objective": "Introduce the topic",
+                        "title": "Comparison",
+                        "objective": "Compare the methods",
                         "subsections": [],
                     }
                 ],
@@ -123,7 +123,7 @@ class TestPlannerRuntime(unittest.TestCase):
                 "constraints": {
                     "target_words_min": 3000,
                     "target_words_max": 5000,
-                    "required_sections": ["Introduction"],
+                    "required_body_sections": ["Comparison"],
                 },
             }
 
@@ -131,12 +131,25 @@ class TestPlannerRuntime(unittest.TestCase):
         run_planner_agent(request)
 
         self.assertIn("highlight_payload", captured_payload)
-        self.assertIn("highlight_payload_meta", captured_payload)
+        self.assertNotIn("highlight_payload_meta", captured_payload)
         self.assertEqual(captured_payload["highlight_payload"]["representation"], "r1")
+        self.assertNotIn("schema_version", captured_payload["highlight_payload"])
+        self.assertEqual(
+            captured_payload["highlight_strategy"],
+            {
+                "representation": "r1",
+                "source": "author_highlights",
+            },
+        )
+        self.assertEqual(
+            captured_payload["constraints"]["required_body_sections"],
+            ["比较分析", "研究空白", "未来方向"],
+        )
+        self.assertNotIn("required_sections", captured_payload["constraints"])
         self.assertNotIn("author_highlights", captured_payload["papers"][0])
         self.assertNotIn("auto_highlights", captured_payload["papers"][0])
 
-    def test_run_planner_agent_uses_chinese_required_sections_by_default(self) -> None:
+    def test_run_planner_agent_uses_chinese_required_body_sections_by_default(self) -> None:
         from review_pipeline.agents.planner import run_planner_agent
         from review_pipeline.agents.runtime import build_agent_run_request
 
@@ -157,17 +170,17 @@ class TestPlannerRuntime(unittest.TestCase):
                 "highlight_strategy": request.highlight_strategy,
                 "sections": [
                     {
-                        "section_id": "sec_intro",
-                        "title": "引言",
-                        "objective": "交代主题背景",
+                        "section_id": "sec_comp",
+                        "title": "比较分析",
+                        "objective": "比较不同方法",
                         "subsections": [],
                     }
                 ],
-                "coverage_plan": [{"section_id": "sec_intro", "paper_ids": [payload["papers"][0]["paper_id"]]}],
+                "coverage_plan": [{"section_id": "sec_comp", "paper_ids": [payload["papers"][0]["paper_id"]]}],
                 "constraints": {
                     "target_words_min": 3000,
                     "target_words_max": 5000,
-                    "required_sections": ["引言", "比较分析", "研究空白", "未来方向", "结论"],
+                    "required_body_sections": ["比较分析", "研究空白", "未来方向"],
                 },
             }
 
@@ -175,11 +188,12 @@ class TestPlannerRuntime(unittest.TestCase):
         run_planner_agent(request)
 
         self.assertEqual(
-            captured_payload["constraints"]["required_sections"],
-            ["引言", "比较分析", "研究空白", "未来方向", "结论"],
+            captured_payload["constraints"]["required_body_sections"],
+            ["比较分析", "研究空白", "未来方向"],
         )
+        self.assertNotIn("required_sections", captured_payload["constraints"])
 
-    def test_run_planner_agent_aligns_english_titles_to_chinese_canonical_titles(self) -> None:
+    def test_run_planner_agent_filters_intro_and_conclusion_from_body_plan(self) -> None:
         from review_pipeline.agents.planner import run_planner_agent
         from review_pipeline.agents.runtime import build_agent_run_request
 
@@ -208,15 +222,28 @@ class TestPlannerRuntime(unittest.TestCase):
                         "objective": "Compare methods",
                         "subsections": [],
                     },
+                    {
+                        "section_id": "sec_conclusion",
+                        "title": "Conclusion",
+                        "objective": "Summarize the topic",
+                        "subsections": [],
+                    },
                 ],
                 "coverage_plan": [
                     {"section_id": "sec_intro", "paper_ids": [payload["papers"][0]["paper_id"]]},
                     {"section_id": "sec_comp", "paper_ids": [payload["papers"][0]["paper_id"]]},
+                    {"section_id": "sec_conclusion", "paper_ids": [payload["papers"][0]["paper_id"]]},
                 ],
                 "constraints": {
                     "target_words_min": 3000,
                     "target_words_max": 5000,
-                    "required_sections": ["Introduction", "Comparison", "Research Gaps", "Future Directions", "Conclusion"],
+                    "required_sections": [
+                        "Introduction",
+                        "Comparison",
+                        "Research Gaps",
+                        "Future Directions",
+                        "Conclusion",
+                    ],
                 },
             }
 
@@ -225,12 +252,17 @@ class TestPlannerRuntime(unittest.TestCase):
 
         self.assertEqual(
             [section["title"] for section in result.output["sections"]],
-            ["引言", "比较分析"],
+            ["比较分析"],
         )
         self.assertEqual(
-            result.output["constraints"]["required_sections"],
-            ["引言", "比较分析", "研究空白", "未来方向", "结论"],
+            [item["section_id"] for item in result.output["coverage_plan"]],
+            ["sec_comp"],
         )
+        self.assertEqual(
+            result.output["constraints"]["required_body_sections"],
+            ["比较分析", "研究空白", "未来方向"],
+        )
+        self.assertNotIn("required_sections", result.output["constraints"])
 
 
 if __name__ == "__main__":

@@ -89,7 +89,18 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertIn("## 引言\n", review_text)
         self.assertIn("## 比较分析\n", review_text)
         self.assertIn("## 结论\n", review_text)
+        self.assertEqual(review_text.count("## 引言\n"), 1)
+        self.assertEqual(review_text.count("## 结论\n"), 1)
         self.assertNotIn("## Comparison\n", review_text)
+
+        planner_outline_path = Path(artifact_paths["planner_outline"])
+        planner_outline = json.loads(planner_outline_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            planner_outline["constraints"]["required_body_sections"],
+            ["比较分析", "研究空白", "未来方向"],
+        )
+        self.assertNotIn("required_sections", planner_outline["constraints"])
+        self.assertEqual([section["title"] for section in planner_outline["sections"]], ["比较分析"])
 
         review_editor_path = Path(artifact_paths["review_editor_draft"])
         review_editor_data = json.loads(review_editor_path.read_text(encoding="utf-8"))

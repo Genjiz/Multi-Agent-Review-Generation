@@ -85,6 +85,7 @@ class TestHighlightRepresentationContracts(TestCase):
         from review_pipeline.agent_contracts.comparator import ComparatorInput
         from review_pipeline.agent_contracts.intro_conclusion_writer import IntroConclusionWriterInput
         from review_pipeline.agent_contracts.planner import PlannerInput
+        from review_pipeline.agent_contracts.review_editor import ReviewEditorInput
         from review_pipeline.agent_contracts.section_writer import SectionWriterInput
 
         for model_cls in (
@@ -92,8 +93,12 @@ class TestHighlightRepresentationContracts(TestCase):
             ComparatorInput,
             SectionWriterInput,
             IntroConclusionWriterInput,
-            AuditorInput,
         ):
+            self.assertIn("highlight_payload", model_cls.model_fields)
+            self.assertFalse(model_cls.model_fields["highlight_payload"].is_required())
+            self.assertNotIn("highlight_payload_meta", model_cls.model_fields)
+
+        for model_cls in (ReviewEditorInput, AuditorInput):
             self.assertIn("highlight_payload", model_cls.model_fields)
             self.assertIn("highlight_payload_meta", model_cls.model_fields)
             self.assertFalse(model_cls.model_fields["highlight_payload"].is_required())

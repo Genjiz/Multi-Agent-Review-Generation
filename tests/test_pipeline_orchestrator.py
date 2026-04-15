@@ -46,6 +46,19 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
         self.assertEqual(strategy["source"], "author_highlights")
         self.assertEqual(strategy["injection_mode"], "planner_only")
 
+    def test_require_highlight_strategy_accepts_explicit_no_highlight_baseline(self) -> None:
+        strategy = _require_highlight_strategy(
+            {
+                "strategy_id": "hs_none_none_v1",
+                "representation": "none",
+                "source": "author_highlights",
+                "injection_mode": "none",
+            }
+        )
+
+        self.assertEqual(strategy["representation"], "none")
+        self.assertEqual(strategy["injection_mode"], "none")
+
     def test_require_highlight_strategy_rejects_legacy_values(self) -> None:
         with self.assertRaises(ValueError):
             _require_highlight_strategy(
@@ -71,8 +84,10 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
         self.assertEqual(schema_paths["audit_report"].name, "audit_report.schema.json")
         self.assertIn("type", schemas["outline"])
 
-    def test_required_section_titles_use_chinese_canonical_defaults(self) -> None:
-        self.assertEqual(REQUIRED_SECTION_TITLES, ["引言", "比较分析", "研究空白", "未来方向", "结论"])
+    def test_required_section_titles_use_chinese_body_defaults(self) -> None:
+        self.assertEqual(REQUIRED_SECTION_TITLES, ["比较分析", "研究空白", "未来方向"])
+        self.assertNotIn("引言", REQUIRED_SECTION_TITLES)
+        self.assertNotIn("结论", REQUIRED_SECTION_TITLES)
         self.assertNotIn("Comparison", REQUIRED_SECTION_TITLES)
         self.assertNotIn("Research Gaps", REQUIRED_SECTION_TITLES)
 

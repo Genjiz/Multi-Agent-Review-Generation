@@ -1,8 +1,15 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
-from review_pipeline.validation.claim_citation import build_expected_strategy, compare_strategy, normalize_claim_payload
+from review_pipeline.validation.claim_citation import (
+    build_expected_strategy,
+    compare_strategy,
+    normalize_claim_payload,
+    parse_args as parse_claim_args,
+)
+from review_pipeline.validation.reference_consistency import parse_args as parse_reference_args
 from scripts.validate_claim_citation import _build_expected_strategy, _compare_strategy, _normalize_claim_payload
 
 
@@ -32,6 +39,32 @@ class TestPipelineValidateClaimCitation(unittest.TestCase):
         self.assertEqual(compare_strategy(expected, expected), [])
         mismatches = compare_strategy({"strategy_id": "other"}, expected)
         self.assertEqual(len(mismatches), 4)
+
+    def test_claim_citation_validator_cli_no_longer_accepts_highlight_planner_view(self) -> None:
+        with patch(
+            "sys.argv",
+            [
+                "validate_claim_citation.py",
+                "--highlight-planner-view",
+                "highlights_only",
+            ],
+        ):
+            with self.assertRaises(SystemExit):
+                parse_claim_args()
+
+    def test_reference_consistency_validator_cli_no_longer_accepts_highlight_planner_view(self) -> None:
+        with patch(
+            "sys.argv",
+            [
+                "validate_reference_consistency.py",
+                "--review-file",
+                "dummy.md",
+                "--highlight-planner-view",
+                "highlights_only",
+            ],
+        ):
+            with self.assertRaises(SystemExit):
+                parse_reference_args()
 
 
 if __name__ == "__main__":

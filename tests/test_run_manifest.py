@@ -94,6 +94,8 @@ class TestRunManifest(unittest.TestCase):
 
         package_manifest = json.loads(package_output.read_text(encoding="utf-8"))
         wrapper_manifest = json.loads(wrapper_output.read_text(encoding="utf-8"))
+        self.assertNotIn("planner_view", package_manifest["experiment"]["highlight_strategy"])
+        self.assertNotIn("planner_view", wrapper_manifest["experiment"]["highlight_strategy"])
         package_manifest["generated_at_utc"] = "__IGNORED__"
         wrapper_manifest["generated_at_utc"] = "__IGNORED__"
         self.assertEqual(wrapper_manifest, package_manifest)

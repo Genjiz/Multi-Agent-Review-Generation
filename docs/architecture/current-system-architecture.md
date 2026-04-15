@@ -294,7 +294,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 1. `topic_id`
 2. `highlight_strategy`
 3. `papers`（当前为裁剪后的 `AgentPaperContext`）
-4. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
+4. `highlight_payload`（仅在可见条件下注入；`none + none` 基线不会加载）
 5. 固定的字数与章节约束
 
 输出：
@@ -315,7 +315,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 2. `highlight_strategy`
 3. `planner_outline`
 4. `papers`（当前为裁剪后的 `AgentPaperContext`）
-5. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
+5. `highlight_payload`（仅在可见条件下注入）
 
 输出：
 
@@ -337,7 +337,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 2. `comparison_matrix`
 3. `reference_registry`
 4. `papers`（当前为裁剪后的 `AgentPaperContext`）
-5. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
+5. `highlight_payload`（仅在可见条件下注入）
 
 输出：
 
@@ -349,7 +349,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 2. 单次调用通常只看到当前章节作用域下裁剪后的 `planner_outline`、`comparison_matrix`、`papers`、`reference_registry`
 3. 若当前注入策略允许 `section_writer` 可见 highlights，则对应 `highlight_payload` 也会按同一 `section_paper_ids` 子集裁剪
 4. 多次调用结果会在运行时重新聚合为最终的 `section_drafts` 与 `claim_citation`
-5. 对 `future` / `conclusion` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次
+5. 对 `future` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次；`conclusion` 不再属于 `section_writer` 职责域
 6. 当前 prompt 已显式要求正文与 `claim_text` 默认使用中文学术写作；引用标签、`paper_id`、论文标题、模型名与必要英文术语可保留原文
 
 ### Intro / Conclusion Writer
@@ -360,7 +360,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 2. `section_drafts`
 3. `claim_citation`
 4. `reference_registry`
-5. `highlight_payload` / `highlight_payload_meta`（仅在可见条件下注入）
+5. `highlight_payload`（仅在可见条件下注入）
 
 输出：
 
@@ -765,3 +765,13 @@ runs/<run_id>/
 2. `构建研究亮点工件`：`papers.jsonl -> highlight_representations/manifest.json`
 3. `生成 R3/R5 响应`：`papers.jsonl -> highlight_representations/<representation>_responses/`
 4. `运行主流程`：`papers.jsonl -> runs/<run_id>/run_index.json`
+
+## 2026-04-14 Planner / Highlight 收口结果补充
+
+截至 2026-04-14，以下收口已经同步到当前实现：
+
+1. 正式支持 `representation = none` 且 `injection_mode = none` 的无 highlight 基线；在该条件下 runtime 不会尝试加载 `highlight_payload`。
+2. `planner_view` 已退出当前运行时与校验链路；prompt 也不再承担 `representation / injection_mode / planner_view` 的实验变量分支。
+3. planner / comparator / section_writer / intro_conclusion_writer 在调用模型前都会使用 request view 递归剥离 `highlight_payload_meta.*`、`highlight_strategy.notes`、`strategy_id`、`schema_version`、嵌套上游产物里的 `version / generated_at_utc` 等 runtime 元数据；持久化产物仍保留完整 `highlight_strategy` 与必要版本字段。
+4. `planner` 当前只负责正文结构，默认约束字段为 `required_body_sections`；runtime 会兼容读取旧的 `required_sections`，但统一落盘为 `required_body_sections`，并过滤引言/结论。
+5. `section_writer` 不再处理 `结论`，只写 planner 指定的正文章节；`intro_conclusion_writer` 独占 `review_title + 引言 + 结论` 的生成，最终成稿只保留一份引言和一份结论。

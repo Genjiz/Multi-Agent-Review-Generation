@@ -10,7 +10,6 @@ from review_pipeline.agent_contracts.common import (
     AgentPaperContext,
     ClaimCitation,
     HighlightPayload,
-    HighlightPayloadMeta,
     HighlightStrategy,
     ReferenceRegistry,
 )
@@ -67,10 +66,6 @@ class SectionWriterInput(BaseModel):
     reference_registry: ReferenceRegistry = Field(description="整次运行共享的引用注册表真值")
     papers: list[AgentPaperContext] = Field(description="当前调用优先使用的基础论文视图集合；通常已按章节裁剪")
     highlight_payload: HighlightPayload | None = Field(default=None, description="当前 agent 可见的高亮表征工件")
-    highlight_payload_meta: HighlightPayloadMeta | None = Field(
-        default=None,
-        description="当前高亮表征工件的附加元数据",
-    )
     revision_request: SectionWriterRevisionRequest | None = Field(
         default=None,
         description="可选的局部修复请求；存在时表示当前调用应在 previous_output 基础上仅修复 grounding 问题",

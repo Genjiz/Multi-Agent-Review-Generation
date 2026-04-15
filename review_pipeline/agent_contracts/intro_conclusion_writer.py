@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field
 from review_pipeline.agent_contracts.common import (
     ClaimCitation,
     HighlightPayload,
-    HighlightPayloadMeta,
     HighlightStrategy,
     ReferenceRegistry,
 )
@@ -25,10 +24,6 @@ class IntroConclusionWriterInput(BaseModel):
     claim_citation: ClaimCitation = Field(description="当前正文的论断级引用映射")
     reference_registry: ReferenceRegistry = Field(description="整次运行共享的引用注册表真值")
     highlight_payload: HighlightPayload | None = Field(default=None, description="当前 agent 可见的高亮表征工件")
-    highlight_payload_meta: HighlightPayloadMeta | None = Field(
-        default=None,
-        description="当前高亮表征工件的附加元数据",
-    )
 
 
 class IntroConclusionWriterOutput(BaseModel):

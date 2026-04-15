@@ -209,6 +209,7 @@
         "representation": {
           "description": "高亮表征方式",
           "enum": [
+            "none",
             "r1",
             "r3",
             "r5"
@@ -225,6 +226,7 @@
         "injection_mode": {
           "description": "高亮信息注入到哪些 agent",
           "enum": [
+            "none",
             "planner_only",
             "section_writer_only",
             "planner_and_section_writer",

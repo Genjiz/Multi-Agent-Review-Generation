@@ -27,6 +27,8 @@ class TestAgentContractDocExport(TestCase):
         self.assertIn("[review_editor.md](", markdown)
         self.assertIn("[outline.schema.json](", markdown)
         self.assertIn("`coverage_plan[].paper_ids`", markdown)
+        self.assertIn("`constraints.required_body_sections`", markdown)
+        self.assertNotIn("`constraints.required_sections`", markdown)
         self.assertIn("`items[].section_id`", markdown)
         self.assertNotIn("`claim_slots[].description`", markdown)
         self.assertIn("`highlight_strategy.representation`", markdown)

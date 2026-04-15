@@ -7,9 +7,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 
-HighlightRepresentation = Literal["r1", "r3", "r5"]
+HighlightRepresentation = Literal["none", "r1", "r3", "r5"]
+HighlightPayloadRepresentation = Literal["r1", "r3", "r5"]
 HighlightSource = Literal["author_highlights"]
 HighlightInjectionMode = Literal[
+    "none",
     "planner_only",
     "section_writer_only",
     "planner_and_section_writer",
@@ -34,6 +36,16 @@ class HighlightStrategy(BaseModel):
     source: HighlightSource = Field(description="高亮来源")
     injection_mode: HighlightInjectionMode = Field(description="高亮信息注入到哪些 agent")
     notes: str | None = Field(default=None, description="对当前策略的补充说明")
+
+    @model_validator(mode="after")
+    def validate_no_highlight_baseline(self) -> "HighlightStrategy":
+        """无高亮基线必须同时关闭表征与注入，避免出现半开状态。"""
+
+        uses_no_highlight_representation = self.representation == "none"
+        uses_no_highlight_injection = self.injection_mode == "none"
+        if uses_no_highlight_representation != uses_no_highlight_injection:
+            raise ValueError("representation=none 与 injection_mode=none 必须同时出现")
+        return self
 
 
 class PaperRecord(BaseModel):
@@ -93,7 +105,7 @@ class R5ClaimCard(BaseModel):
 class HighlightPayloadMeta(BaseModel):
     """描述 highlight payload 的附加元数据。"""
 
-    representation: HighlightRepresentation = Field(description="当前工件的表征类型")
+    representation: HighlightPayloadRepresentation = Field(description="当前工件的表征类型")
     source: HighlightSource = Field(description="当前工件的高亮来源")
     schema_version: str = Field(description="工件结构版本")
     strategy_id: str | None = Field(default=None, description="对应的 highlight_strategy.strategy_id")
@@ -104,7 +116,7 @@ class HighlightPayload(BaseModel):
     """描述由 runtime 注入给 agent 的高亮表征工件。"""
 
     topic_id: str = Field(description="当前主题标识")
-    representation: HighlightRepresentation = Field(description="当前工件的表征类型")
+    representation: HighlightPayloadRepresentation = Field(description="当前工件的表征类型")
     source: HighlightSource = Field(description="当前工件的高亮来源")
     schema_version: str = Field(description="工件结构版本")
     papers: list[dict[str, Any]] = Field(description="按表征形式组织的论文高亮工件列表")
