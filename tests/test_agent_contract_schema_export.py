@@ -19,6 +19,16 @@ class TestAgentContractSchemaExport(TestCase):
             {"outline", "comparison_matrix", "claim_citation", "audit_report", "reference_registry"},
         )
 
+    def test_comparison_matrix_schema_uses_section_scoped_shape(self):
+        from review_pipeline.agent_contracts.schema_export import build_runtime_schema_bundle
+
+        schema = build_runtime_schema_bundle()["comparison_matrix"]
+
+        self.assertIn("section_matrices", schema["properties"])
+        self.assertNotIn("dimensions", schema["properties"])
+        self.assertNotIn("items", schema["properties"])
+        self.assertNotIn("claim_bank", schema["properties"])
+
     def test_repository_schema_snapshots_match_exported_bundle(self):
         from review_pipeline.agent_contracts.schema_export import build_runtime_schema_bundle
 

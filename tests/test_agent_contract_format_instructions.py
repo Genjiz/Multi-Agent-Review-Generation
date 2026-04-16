@@ -39,3 +39,14 @@ class TestContractHelpers(TestCase):
 
         self.assertNotIn("version", text)
         self.assertIn("generated_at_utc", text)
+
+    def test_comparator_output_instructions_reflect_section_scoped_structure(self):
+        from review_pipeline.agent_contracts.comparator import ComparatorOutput
+        from review_pipeline.agent_contracts.format_instructions import render_model_instructions
+
+        text = render_model_instructions(ComparatorOutput)
+
+        self.assertIn("section_matrices[].section_id", text)
+        self.assertIn("section_matrices[].items[].supporting_paper_ids", text)
+        self.assertNotIn("items[].section_id", text)
+        self.assertNotIn("claim_bank_seed", text)

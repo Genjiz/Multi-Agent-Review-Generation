@@ -28,20 +28,26 @@ class TestPipelineContracts(unittest.TestCase):
         out = normalize_outline_payload(payload)
         self.assertEqual(out["coverage_plan"][0]["paper_ids"], ["p1", "p2"])
 
-    def test_normalize_comparison_matrix_payload_dedupes_supported_papers_and_claim_bank_sources(self) -> None:
+    def test_normalize_comparison_matrix_payload_groups_flat_output_into_section_matrices(self) -> None:
         payload = {
             "dimensions": ["method_core", "method_core", "evidence_strength"],
             "items": [
                 {
+                    "section_id": "sec_1",
                     "supporting_paper_ids": ["p1", "p1", "p2"],
                 }
             ],
-            "claim_bank": [{"source_paper_ids": ["p3", "p3", "p4"]}],
+            "claim_bank": [{"section_id": "sec_1", "source_paper_ids": ["p3", "p3", "p4"]}],
         }
         out = normalize_comparison_matrix_payload(payload)
-        self.assertEqual(out["dimensions"], ["method_core", "evidence_strength"])
-        self.assertEqual(out["items"][0]["supporting_paper_ids"], ["p1", "p2"])
-        self.assertEqual(out["claim_bank"][0]["source_paper_ids"], ["p3", "p4"])
+        self.assertNotIn("dimensions", out)
+        self.assertNotIn("items", out)
+        self.assertNotIn("claim_bank", out)
+        self.assertEqual(out["section_matrices"][0]["dimensions"], ["method_core", "evidence_strength"])
+        self.assertEqual(out["section_matrices"][0]["items"][0]["supporting_paper_ids"], ["p1", "p2"])
+        self.assertEqual(out["section_matrices"][0]["claim_bank"][0]["source_paper_ids"], ["p3", "p4"])
+        self.assertNotIn("section_id", out["section_matrices"][0]["items"][0])
+        self.assertNotIn("section_id", out["section_matrices"][0]["claim_bank"][0])
 
     def test_normalize_section_writer_payload_dedupes_inner_claim_citation(self) -> None:
         payload = {

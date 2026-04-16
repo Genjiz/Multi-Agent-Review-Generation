@@ -322,17 +322,32 @@ def _paper_ids_for_section(
                 continue
             paper_ids.extend(item.get("paper_ids", []))
 
-    items = comparison_out.get("items")
+    section_matrices = comparison_out.get("section_matrices")
+    if not isinstance(section_matrices, list):
+        return dedupe_string_list(paper_ids)
+
+    target_section_matrix = next(
+        (
+            section_matrix
+            for section_matrix in section_matrices
+            if isinstance(section_matrix, dict) and str(section_matrix.get("section_id")) == section_id
+        ),
+        None,
+    )
+    if not isinstance(target_section_matrix, dict):
+        return dedupe_string_list(paper_ids)
+
+    items = target_section_matrix.get("items")
     if isinstance(items, list):
         for item in items:
-            if not isinstance(item, dict) or str(item.get("section_id")) != section_id:
+            if not isinstance(item, dict):
                 continue
             paper_ids.extend(item.get("supporting_paper_ids", []))
 
-    claim_bank = comparison_out.get("claim_bank")
+    claim_bank = target_section_matrix.get("claim_bank")
     if isinstance(claim_bank, list):
         for item in claim_bank:
-            if not isinstance(item, dict) or str(item.get("section_id")) != section_id:
+            if not isinstance(item, dict):
                 continue
             paper_ids.extend(item.get("source_paper_ids", []))
 
@@ -346,17 +361,37 @@ def _filter_comparison_matrix_for_section(
 ) -> dict[str, Any]:
     """按章节裁剪 comparison_matrix。"""
     allowed_paper_ids = set(section_paper_ids)
+    section_matrices = comparison_out.get("section_matrices")
+    target_section_matrix = next(
+        (
+            section_matrix
+            for section_matrix in section_matrices
+            if isinstance(section_matrices, list)
+            and isinstance(section_matrix, dict)
+            and str(section_matrix.get("section_id")) == section_id
+        ),
+        None,
+    )
+    if not isinstance(target_section_matrix, dict):
+        target_section_matrix = {
+            "section_id": section_id,
+            "dimensions": [],
+            "items": [],
+            "claim_bank": [],
+        }
+
     scoped_matrix = dict(comparison_out)
-    scoped_matrix["items"] = [
-        item
-        for item in comparison_out.get("items", [])
-        if isinstance(item, dict) and str(item.get("section_id")) == section_id
+    scoped_matrix["section_matrices"] = [
+        {
+            "section_id": str(target_section_matrix.get("section_id") or section_id),
+            "dimensions": list(target_section_matrix.get("dimensions") or []),
+            "items": list(target_section_matrix.get("items") or []),
+            "claim_bank": list(target_section_matrix.get("claim_bank") or []),
+        }
     ]
-    scoped_matrix["claim_bank"] = [
-        item
-        for item in comparison_out.get("claim_bank", [])
-        if isinstance(item, dict) and str(item.get("section_id")) == section_id
-    ]
+    scoped_matrix.pop("dimensions", None)
+    scoped_matrix.pop("items", None)
+    scoped_matrix.pop("claim_bank", None)
     scoped_matrix["evidence_bank"] = [
         item
         for item in comparison_out.get("evidence_bank", [])

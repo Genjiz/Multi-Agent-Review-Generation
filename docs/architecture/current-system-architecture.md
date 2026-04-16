@@ -93,6 +93,7 @@
 13. `highlight_representation` 模块已提供预计算工件模型、加载器与注入策略编译
 14. shared runtime 已实现 `agent_papers` 裁剪与 `highlight_payload` 的 agent 级硬门控
 15. `section_writer` / `intro_conclusion_writer` 已接入按论文子集裁剪的 `highlight_payload` 与 `reference_registry`
+16. `comparator` 的持久化输出已收口为按章节组织的 `section_matrices + evidence_bank`，`section_writer` 单次调用只消费当前章节的 `section_matrix`
 
 当前系统更准确的定义是：
 
@@ -238,19 +239,20 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 11. 基于 `agents.*` 绑定加载 prompts 与输出 schema，并在模型初始化前自动写 `runs/<run_id>/manifest.json`
 12. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
 13. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`
-14. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用后再聚合回 `section_drafts + claim_citation`
-15. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
-16. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
-17. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`
-18. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
-19. `review_editor` 消费 runtime 结构化装配后的全文草稿、`planner_outline`、`section_drafts`、`claim_citation` 与 `reference_registry`，只做表达层修订，并阻止引入新的 `paper_id`
-20. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
-21. 每一步都做必要的：
+14. `comparator` 阶段当前仍接收全量 `planner_outline + papers` 上下文，但运行时对模型可见 request view 已去掉顶层 `highlight_strategy`、`claim_bank_seed` 与 `planner_outline` 内嵌的高亮策略元数据
+15. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用后再聚合回 `section_drafts + claim_citation`
+16. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
+17. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
+18. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`，并把 `comparison_matrix` 进一步裁剪为“当前章节唯一 `section_matrix` + 相关 `evidence_bank`”
+19. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
+20. `review_editor` 消费 runtime 结构化装配后的全文草稿、`planner_outline`、`section_drafts`、`claim_citation` 与 `reference_registry`，只做表达层修订，并阻止引入新的 `paper_id`
+21. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
+22. 每一步都做必要的：
    - payload 规范化
    - `highlight_strategy` 一致性检查
    - schema 校验
    - 中间产物落盘
-22. 汇总生成最终产物
+23. 汇总生成最终产物
 
 ### 7.3 当前数据流概括
 
@@ -312,22 +314,21 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 输入：
 
 1. `topic_id`
-2. `highlight_strategy`
-3. `planner_outline`
-4. `papers`（当前为裁剪后的 `AgentPaperContext`）
-5. `highlight_payload`（仅在可见条件下注入）
+2. `planner_outline`
+3. `papers`（当前为裁剪后的 `AgentPaperContext`）
+4. `highlight_payload`（仅在可见条件下注入）
 
 输出：
 
-1. `dimensions`
-2. `items`
-3. `claim_bank`
-4. `evidence_bank`
+1. `section_matrices`
+2. `evidence_bank`
 
 补充说明：
 
-1. `dimensions` 是当前比较矩阵实际采用的最终比较维度真值。
-2. `items` 与 `claim_bank` 当前都通过 `section_id` 绑定回对应章节，不再依赖 `Planner` 预先输出 `claim_slots`。
+1. `section_matrices` 是当前比较矩阵的顶层真值；每个 `section_matrix` 内部再持有该章节自己的 `dimensions / items / claim_bank`。
+2. `ComparisonMatrixItem` 与 `ClaimBankItem` 不再在顶层扁平列表中重复携带 `section_id`，章节归属由外层 `section_matrix.section_id` 表达。
+3. 运行时会兼容旧版扁平 `dimensions / items / claim_bank` LLM 输出，并在落盘前自动归一化到 `section_matrices + evidence_bank`。
+4. 当前 comparator 的模型可见 request view 不再暴露顶层 `highlight_strategy` 或 `claim_bank_seed`。
 
 ### Section Writer
 
@@ -348,9 +349,10 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 1. 当前运行时会按 `planner_outline.sections` 逐章调用 `section_writer`
 2. 单次调用通常只看到当前章节作用域下裁剪后的 `planner_outline`、`comparison_matrix`、`papers`、`reference_registry`
 3. 若当前注入策略允许 `section_writer` 可见 highlights，则对应 `highlight_payload` 也会按同一 `section_paper_ids` 子集裁剪
-4. 多次调用结果会在运行时重新聚合为最终的 `section_drafts` 与 `claim_citation`
-5. 对 `future` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次；`conclusion` 不再属于 `section_writer` 职责域
-6. 当前 prompt 已显式要求正文与 `claim_text` 默认使用中文学术写作；引用标签、`paper_id`、论文标题、模型名与必要英文术语可保留原文
+4. `comparison_matrix` 在单次调用里通常只保留一个与当前章节匹配的 `section_matrix`，而不是再对扁平 `items / claim_bank` 按 `section_id` 做二次过滤
+5. 多次调用结果会在运行时重新聚合为最终的 `section_drafts` 与 `claim_citation`
+6. 对 `future` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次；`conclusion` 不再属于 `section_writer` 职责域
+7. 当前 prompt 已显式要求正文与 `claim_text` 默认使用中文学术写作；引用标签、`paper_id`、论文标题、模型名与必要英文术语可保留原文
 
 ### Intro / Conclusion Writer
 
@@ -496,7 +498,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 | 路径 | 当前生成者 | 用途 |
 |---|---|---|
 | `runs/<run_id>/intermediate/planner_outline.json` | Planner | 保存大纲、coverage plan 与规划约束 |
-| `runs/<run_id>/intermediate/comparison_matrix.json` | Comparator | 保存比较矩阵、claim bank、evidence bank |
+| `runs/<run_id>/intermediate/comparison_matrix.json` | Comparator | 保存按章节组织的 `section_matrices` 与共享 `evidence_bank` |
 | `runs/<run_id>/intermediate/section_draft.json` | Section Writer | 保存章节草稿与 `claim_citation` |
 | `runs/<run_id>/intermediate/intro_conclusion_draft.json` | Intro / Conclusion Writer | 保存引言、结论与完整 review markdown |
 | `runs/<run_id>/intermediate/auditor_report.json` | Auditor | 保存审计结果，包含结构化 `errors` / `warnings` 与细粒度 `details` |
@@ -649,9 +651,9 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 1. `planner` 仍保持全量 highlight 注入，作为规划阶段的完整上下文入口
 2. `section_writer` 已改为按当前章节 `section_paper_ids` 裁剪 `papers`、`highlight_payload` 与 `reference_registry`
 3. `intro_conclusion_writer` 已改为按正文实际使用与引用到的论文子集裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
-4. `comparator` 仍是全量上下文输入，尚未引入 scoped pruning
+4. `comparator` 仍是全量章节上下文输入，尚未引入按章节 scoped pruning；但其落盘输出已改为 section-scoped `section_matrices`
 
-这说明当前长上下文问题已经从“所有 highlight consumer 都可能整份吞入工件”收敛为“需要继续验证 `section_writer` 新裁剪策略对真实 live run 的缓解效果，并评估 `comparator` 与更大 topic 的上限问题”。
+这说明当前长上下文问题已经从“所有 highlight consumer 都可能整份吞入工件”收敛为“需要继续验证 `section_writer` 新裁剪策略对真实 live run 的缓解效果，并评估 `comparator` 全量输入在更大 topic 上的上限问题”。
 
 ---
 
@@ -775,3 +777,12 @@ runs/<run_id>/
 3. planner / comparator / section_writer / intro_conclusion_writer 在调用模型前都会使用 request view 递归剥离 `highlight_payload_meta.*`、`highlight_strategy.notes`、`strategy_id`、`schema_version`、嵌套上游产物里的 `version / generated_at_utc` 等 runtime 元数据；持久化产物仍保留完整 `highlight_strategy` 与必要版本字段。
 4. `planner` 当前只负责正文结构，默认约束字段为 `required_body_sections`；runtime 会兼容读取旧的 `required_sections`，但统一落盘为 `required_body_sections`，并过滤引言/结论。
 5. `section_writer` 不再处理 `结论`，只写 planner 指定的正文章节；`intro_conclusion_writer` 独占 `review_title + 引言 + 结论` 的生成，最终成稿只保留一份引言和一份结论。
+
+## 2026-04-16 Comparator Scoped Boundary 收口补充
+
+截至 2026-04-16，围绕 comparator / section_writer 边界又完成了以下收口：
+
+1. `ComparatorInput` 已移除过时的顶层 `highlight_strategy` 与 `claim_bank_seed`；模型可见 request view 也会同步剥离 `planner_outline.highlight_strategy`。
+2. `ComparatorOutput` 已统一为顶层 `section_matrices + evidence_bank`；每个章节包内部独立维护 `dimensions / items / claim_bank`。
+3. runtime 会兼容旧版扁平 comparator 输出，并在合同校验前自动归一化为新的 section-scoped 结构。
+4. `section_writer` 单次调用不再从扁平 `items / claim_bank` 中按 `section_id` 做过滤，而是直接消费当前章节的单个 `section_matrix`。

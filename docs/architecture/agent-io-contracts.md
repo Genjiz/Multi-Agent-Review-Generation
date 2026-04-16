@@ -198,12 +198,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | 字段路径 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
 | `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
 | `planner_outline` | `PlannerOutput` | 是 | planner 的完整结构化输出 |
 | `planner_outline.version` | `integer` | 是 | 输出结构版本号 |
 | `planner_outline.topic_id` | `string` | 是 | 当前主题标识 |
@@ -236,7 +230,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `papers[].metadata` | `object` | 否 | 论文元数据 |
 | `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
 | `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `claim_bank_seed` | `list[string]` | 否 | 可选的比较性论断种子列表，用于补充初始化 claim_bank |
 
 ### 5.2 输出模型 `ComparatorOutput`
 
@@ -251,20 +244,20 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `highlight_strategy.source` | `string` | 是 | 高亮来源 |
 | `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `dimensions` | `list[string]` | 是 | 当前比较矩阵使用的比较维度列表 |
-| `items` | `list[ComparisonMatrixItem]` | 是 | 比较矩阵核心条目列表 |
-| `items[].item_id` | `string` | 是 | 比较条目的唯一标识 |
-| `items[].section_id` | `string` | 是 | 该比较条目所属章节，用于回溯到 planner 章节规划 |
-| `items[].normalized_statement` | `string` | 是 | 标准化后的可比较陈述，而不是最终正文句子 |
-| `items[].dimension_values` | `dict[str, string]` | 是 | 该条目在各比较维度上的标准化取值 |
-| `items[].supporting_paper_ids` | `list[string]` | 是 | 支持该比较条目的论文标识列表 |
-| `items[].evidence_spans` | `list[string]` | 否 | 支持该条目的证据片段定位列表 |
-| `items[].confidence` | `number` | 否 | 该比较条目的置信度分数 |
-| `claim_bank` | `list[ClaimBankItem]` | 否 | 可复用的比较性论断候选池 |
-| `claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
-| `claim_bank[].section_id` | `string` | 是 | 该候选论断所属章节，用于后续写作阶段分章消费 |
-| `claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
-| `claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
+| `section_matrices` | `list[SectionComparisonMatrix]` | 是 | 按章节组织的比较矩阵列表 |
+| `section_matrices[].section_id` | `string` | 是 | 该章节比较包对应的章节标识 |
+| `section_matrices[].dimensions` | `list[string]` | 是 | 该章节内部使用的比较维度列表 |
+| `section_matrices[].items` | `list[ComparisonMatrixItem]` | 是 | 该章节局部比较矩阵的条目列表 |
+| `section_matrices[].items[].item_id` | `string` | 是 | 比较条目的唯一标识 |
+| `section_matrices[].items[].normalized_statement` | `string` | 是 | 标准化后的可比较陈述，而不是最终正文句子 |
+| `section_matrices[].items[].dimension_values` | `dict[str, string]` | 是 | 该条目在本章节比较维度上的标准化取值 |
+| `section_matrices[].items[].supporting_paper_ids` | `list[string]` | 是 | 支持该比较条目的论文标识列表 |
+| `section_matrices[].items[].evidence_spans` | `list[string]` | 否 | 支持该条目的证据片段定位列表 |
+| `section_matrices[].items[].confidence` | `number` | 否 | 该比较条目的置信度分数 |
+| `section_matrices[].claim_bank` | `list[ClaimBankItem]` | 否 | 该章节的可复用候选论断列表 |
+| `section_matrices[].claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
+| `section_matrices[].claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
+| `section_matrices[].claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
 | `evidence_bank` | `list[EvidenceBankItem]` | 否 | 显式整理后的证据片段库 |
 | `evidence_bank[].evidence_id` | `string` | 是 | 证据片段的唯一标识 |
 | `evidence_bank[].paper_id` | `string` | 是 | 该证据片段所属论文 |
@@ -323,20 +316,20 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `comparison_matrix.highlight_strategy.source` | `string` | 是 | 高亮来源 |
 | `comparison_matrix.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
 | `comparison_matrix.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `comparison_matrix.dimensions` | `list[string]` | 是 | 当前比较矩阵使用的比较维度列表 |
-| `comparison_matrix.items` | `list[ComparisonMatrixItem]` | 是 | 比较矩阵核心条目列表 |
-| `comparison_matrix.items[].item_id` | `string` | 是 | 比较条目的唯一标识 |
-| `comparison_matrix.items[].section_id` | `string` | 是 | 该比较条目所属章节，用于回溯到 planner 章节规划 |
-| `comparison_matrix.items[].normalized_statement` | `string` | 是 | 标准化后的可比较陈述，而不是最终正文句子 |
-| `comparison_matrix.items[].dimension_values` | `dict[str, string]` | 是 | 该条目在各比较维度上的标准化取值 |
-| `comparison_matrix.items[].supporting_paper_ids` | `list[string]` | 是 | 支持该比较条目的论文标识列表 |
-| `comparison_matrix.items[].evidence_spans` | `list[string]` | 否 | 支持该条目的证据片段定位列表 |
-| `comparison_matrix.items[].confidence` | `number` | 否 | 该比较条目的置信度分数 |
-| `comparison_matrix.claim_bank` | `list[ClaimBankItem]` | 否 | 可复用的比较性论断候选池 |
-| `comparison_matrix.claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
-| `comparison_matrix.claim_bank[].section_id` | `string` | 是 | 该候选论断所属章节，用于后续写作阶段分章消费 |
-| `comparison_matrix.claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
-| `comparison_matrix.claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
+| `comparison_matrix.section_matrices` | `list[SectionComparisonMatrix]` | 是 | 按章节组织的比较矩阵列表 |
+| `comparison_matrix.section_matrices[].section_id` | `string` | 是 | 该章节比较包对应的章节标识 |
+| `comparison_matrix.section_matrices[].dimensions` | `list[string]` | 是 | 该章节内部使用的比较维度列表 |
+| `comparison_matrix.section_matrices[].items` | `list[ComparisonMatrixItem]` | 是 | 该章节局部比较矩阵的条目列表 |
+| `comparison_matrix.section_matrices[].items[].item_id` | `string` | 是 | 比较条目的唯一标识 |
+| `comparison_matrix.section_matrices[].items[].normalized_statement` | `string` | 是 | 标准化后的可比较陈述，而不是最终正文句子 |
+| `comparison_matrix.section_matrices[].items[].dimension_values` | `dict[str, string]` | 是 | 该条目在本章节比较维度上的标准化取值 |
+| `comparison_matrix.section_matrices[].items[].supporting_paper_ids` | `list[string]` | 是 | 支持该比较条目的论文标识列表 |
+| `comparison_matrix.section_matrices[].items[].evidence_spans` | `list[string]` | 否 | 支持该条目的证据片段定位列表 |
+| `comparison_matrix.section_matrices[].items[].confidence` | `number` | 否 | 该比较条目的置信度分数 |
+| `comparison_matrix.section_matrices[].claim_bank` | `list[ClaimBankItem]` | 否 | 该章节的可复用候选论断列表 |
+| `comparison_matrix.section_matrices[].claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
+| `comparison_matrix.section_matrices[].claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
+| `comparison_matrix.section_matrices[].claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
 | `comparison_matrix.evidence_bank` | `list[EvidenceBankItem]` | 否 | 显式整理后的证据片段库 |
 | `comparison_matrix.evidence_bank[].evidence_id` | `string` | 是 | 证据片段的唯一标识 |
 | `comparison_matrix.evidence_bank[].paper_id` | `string` | 是 | 该证据片段所属论文 |

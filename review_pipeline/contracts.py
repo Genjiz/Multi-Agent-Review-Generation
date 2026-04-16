@@ -46,25 +46,88 @@ def normalize_outline_payload(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def normalize_comparison_matrix_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """规范化 comparator 输出中的维度与论文集合字段。"""
-    if "dimensions" in payload:
-        payload["dimensions"] = dedupe_string_list(payload.get("dimensions"))
+def _normalize_section_matrix_payload(section_matrix: dict[str, Any]) -> dict[str, Any]:
+    """规范化单个 section_matrix 内部的列表字段。"""
+    section_matrix["dimensions"] = dedupe_string_list(section_matrix.get("dimensions"))
 
-    items = payload.get("items")
+    items = section_matrix.get("items")
     if isinstance(items, list):
         for item in items:
             if not isinstance(item, dict):
                 continue
+            item.pop("section_id", None)
             item["supporting_paper_ids"] = dedupe_string_list(item.get("supporting_paper_ids"))
 
-    claim_bank = payload.get("claim_bank")
+    claim_bank = section_matrix.get("claim_bank")
     if isinstance(claim_bank, list):
         for claim in claim_bank:
             if not isinstance(claim, dict):
                 continue
+            claim.pop("section_id", None)
             if "source_paper_ids" in claim:
                 claim["source_paper_ids"] = dedupe_string_list(claim.get("source_paper_ids"))
+    return section_matrix
+
+
+def _build_section_matrices_from_flat_payload(flat_payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """把旧的扁平 comparison_matrix 输出归一化为 section-scoped 结构。"""
+    base_dimensions = dedupe_string_list(flat_payload.get("dimensions"))
+    grouped: dict[str, dict[str, Any]] = {}
+    ordered_section_ids: list[str] = []
+
+    def _ensure_section(section_id: str) -> dict[str, Any]:
+        if section_id not in grouped:
+            grouped[section_id] = {
+                "section_id": section_id,
+                "dimensions": list(base_dimensions),
+                "items": [],
+                "claim_bank": [],
+            }
+            ordered_section_ids.append(section_id)
+        return grouped[section_id]
+
+    items = flat_payload.get("items")
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            section_id = str(item.get("section_id") or "").strip()
+            if not section_id:
+                continue
+            scoped_item = dict(item)
+            scoped_item.pop("section_id", None)
+            _ensure_section(section_id)["items"].append(scoped_item)
+
+    claim_bank = flat_payload.get("claim_bank")
+    if isinstance(claim_bank, list):
+        for claim in claim_bank:
+            if not isinstance(claim, dict):
+                continue
+            section_id = str(claim.get("section_id") or "").strip()
+            if not section_id:
+                continue
+            scoped_claim = dict(claim)
+            scoped_claim.pop("section_id", None)
+            _ensure_section(section_id)["claim_bank"].append(scoped_claim)
+
+    return [_normalize_section_matrix_payload(grouped[section_id]) for section_id in ordered_section_ids]
+
+
+def normalize_comparison_matrix_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """规范化 comparator 输出，并兼容旧的扁平 comparison_matrix 结构。"""
+    section_matrices = payload.get("section_matrices")
+    if isinstance(section_matrices, list):
+        payload["section_matrices"] = [
+            _normalize_section_matrix_payload(section_matrix)
+            for section_matrix in section_matrices
+            if isinstance(section_matrix, dict)
+        ]
+    else:
+        payload["section_matrices"] = _build_section_matrices_from_flat_payload(payload)
+
+    payload.pop("dimensions", None)
+    payload.pop("items", None)
+    payload.pop("claim_bank", None)
     return payload
 
 
@@ -125,6 +188,20 @@ def build_model_visible_payload(payload: Any) -> Any:
                 visible[key] = visible_strategy
             continue
         visible[key] = build_model_visible_payload(value)
+    return visible
+
+
+def build_comparator_visible_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """在 comparator 的模型可见视图中移除策略噪声字段。"""
+
+    visible = build_model_visible_payload(payload)
+    if not isinstance(visible, dict):
+        return {}
+
+    visible.pop("highlight_strategy", None)
+    planner_outline = visible.get("planner_outline")
+    if isinstance(planner_outline, dict):
+        planner_outline.pop("highlight_strategy", None)
     return visible
 
 

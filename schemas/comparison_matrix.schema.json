@@ -8,11 +8,6 @@
           "title": "Claim Id",
           "type": "string"
         },
-        "section_id": {
-          "description": "该候选论断所属章节，用于后续写作阶段分章消费",
-          "title": "Section Id",
-          "type": "string"
-        },
         "claim_text": {
           "description": "标准化后的候选论断文本",
           "title": "Claim Text",
@@ -29,7 +24,6 @@
       },
       "required": [
         "claim_id",
-        "section_id",
         "claim_text",
         "source_paper_ids"
       ],
@@ -37,16 +31,11 @@
       "type": "object"
     },
     "ComparisonMatrixItem": {
-      "description": "比较矩阵中的单个标准化比较条目。",
+      "description": "章节局部比较矩阵中的标准化比较条目。",
       "properties": {
         "item_id": {
           "description": "比较条目的唯一标识",
           "title": "Item Id",
-          "type": "string"
-        },
-        "section_id": {
-          "description": "该比较条目所属章节，用于回溯到 planner 章节规划",
-          "title": "Section Id",
           "type": "string"
         },
         "normalized_statement": {
@@ -58,7 +47,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "该条目在各比较维度上的标准化取值",
+          "description": "该条目在本章节比较维度上的标准化取值",
           "title": "Dimension Values",
           "type": "object"
         },
@@ -94,7 +83,6 @@
       },
       "required": [
         "item_id",
-        "section_id",
         "normalized_statement",
         "dimension_values",
         "supporting_paper_ids"
@@ -208,6 +196,47 @@
       ],
       "title": "HighlightStrategy",
       "type": "object"
+    },
+    "SectionComparisonMatrix": {
+      "description": "单个章节的局部比较矩阵。",
+      "properties": {
+        "section_id": {
+          "description": "该章节比较包对应的章节标识",
+          "title": "Section Id",
+          "type": "string"
+        },
+        "dimensions": {
+          "description": "该章节内部使用的比较维度列表",
+          "items": {
+            "type": "string"
+          },
+          "title": "Dimensions",
+          "type": "array"
+        },
+        "items": {
+          "description": "该章节局部比较矩阵的条目列表",
+          "items": {
+            "$ref": "#/$defs/ComparisonMatrixItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "claim_bank": {
+          "description": "该章节的可复用候选论断列表",
+          "items": {
+            "$ref": "#/$defs/ClaimBankItem"
+          },
+          "title": "Claim Bank",
+          "type": "array"
+        }
+      },
+      "required": [
+        "section_id",
+        "dimensions",
+        "items"
+      ],
+      "title": "SectionComparisonMatrix",
+      "type": "object"
     }
   },
   "description": "Comparator 的结构化输出。",
@@ -231,28 +260,12 @@
       "$ref": "#/$defs/HighlightStrategy",
       "description": "本次运行使用的高亮策略"
     },
-    "dimensions": {
-      "description": "当前比较矩阵使用的比较维度列表",
+    "section_matrices": {
+      "description": "按章节组织的比较矩阵列表",
       "items": {
-        "type": "string"
+        "$ref": "#/$defs/SectionComparisonMatrix"
       },
-      "title": "Dimensions",
-      "type": "array"
-    },
-    "items": {
-      "description": "比较矩阵核心条目列表",
-      "items": {
-        "$ref": "#/$defs/ComparisonMatrixItem"
-      },
-      "title": "Items",
-      "type": "array"
-    },
-    "claim_bank": {
-      "description": "可复用的比较性论断候选池",
-      "items": {
-        "$ref": "#/$defs/ClaimBankItem"
-      },
-      "title": "Claim Bank",
+      "title": "Section Matrices",
       "type": "array"
     },
     "evidence_bank": {
@@ -269,8 +282,7 @@
     "topic_id",
     "generated_at_utc",
     "highlight_strategy",
-    "dimensions",
-    "items"
+    "section_matrices"
   ],
   "title": "Comparator Comparison Matrix",
   "type": "object",

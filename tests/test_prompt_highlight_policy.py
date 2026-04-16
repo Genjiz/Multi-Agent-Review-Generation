@@ -38,6 +38,15 @@ class TestPromptHighlightPolicy(unittest.TestCase):
                 text = (self.root / relative_path).read_text(encoding="utf-8")
                 self.assertIn("highlight_payload", text)
 
+    def test_comparator_prompt_uses_explicit_papers_and_highlight_payload_boundary(self) -> None:
+        text = (self.root / "prompts/comparator.md").read_text(encoding="utf-8")
+
+        self.assertNotIn("论文证据", text)
+        self.assertNotIn("claim_bank_seed", text)
+        self.assertNotIn("`highlight_strategy`", text)
+        self.assertIn("`papers`：提供摘要级基础证据上下文与论文身份信息", text)
+        self.assertIn("`highlight_payload`：在可见条件下提供由 runtime 注入的高亮辅助信号", text)
+
 
 if __name__ == "__main__":
     unittest.main()

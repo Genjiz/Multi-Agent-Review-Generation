@@ -40,11 +40,13 @@ from review_pipeline.agent_contracts.section_writer import SectionWriterInput, S
 from review_pipeline.config import load_run_config
 from review_pipeline.contracts import (
     assert_strategy_equal,
+    build_comparator_visible_payload,
     extract_strategy,
     normalize_comparison_matrix_payload,
     normalize_intro_payload,
     normalize_outline_payload,
     normalize_section_writer_payload,
+    runtime_generated_at_utc,
 )
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model, invoke_json, invoke_json_with_mock
@@ -245,7 +247,7 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
     各 agent 的输出外形，而不是模拟真实模型的推理质量。
     """
     topic_id = payload["topic_id"]
-    strategy = payload["highlight_strategy"]
+    strategy = payload.get("highlight_strategy", {})
     papers = payload.get("papers", [])
     first_pid = papers[0]["paper_id"] if papers else "paper_001"
     second_pid = papers[1]["paper_id"] if len(papers) > 1 else first_pid
@@ -502,12 +504,18 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
 
     comparator_input = ComparatorInput(
         topic_id=topic_id,
-        highlight_strategy=highlight_strategy,
         planner_outline=planner_out,
         papers=papers,
     )
-    comparator_payload = comparator_input.model_dump(mode="json", exclude_none=True)
-    comparator_output = ComparatorOutput.model_validate(invoke_stage("comparator", comparator_payload))
+    comparator_payload = build_comparator_visible_payload(
+        comparator_input.model_dump(mode="json", exclude_none=True)
+    )
+    comparator_candidate = normalize_comparison_matrix_payload(invoke_stage("comparator", comparator_payload))
+    comparator_candidate["generated_at_utc"] = str(
+        comparator_candidate.get("generated_at_utc") or runtime_generated_at_utc()
+    )
+    comparator_candidate["highlight_strategy"] = highlight_strategy
+    comparator_output = ComparatorOutput.model_validate(comparator_candidate)
     comparator_out = normalize_comparison_matrix_payload(comparator_output.model_dump(mode="json", exclude_none=True))
     assert_strategy_equal(extract_strategy(comparator_out), highlight_strategy, "comparator output")
     validate_payload(comparator_out, schemas["comparison_matrix"], schema_name=str(schema_paths["comparison_matrix"]))

@@ -112,6 +112,12 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertIn("highlight_strategy", claim_data)
         self.assertEqual(claim_data["highlight_strategy"]["strategy_id"], result["strategy_id"])
 
+        comparison_matrix_path = Path(artifact_paths["comparison_matrix"])
+        comparison_matrix = json.loads(comparison_matrix_path.read_text(encoding="utf-8"))
+        self.assertIn("section_matrices", comparison_matrix)
+        self.assertNotIn("items", comparison_matrix)
+        self.assertEqual(comparison_matrix["section_matrices"][0]["section_id"], "sec_1")
+
         reference_registry_path = Path(artifact_paths["reference_registry"])
         reference_registry = json.loads(reference_registry_path.read_text(encoding="utf-8"))
         valid_ids = set(reference_registry["entries"].keys())
@@ -149,20 +155,23 @@ class TestRunPipelineMock(unittest.TestCase):
         item = out["coverage_plan"][0]
         self.assertEqual(item["paper_ids"], ["p1", "p2", "p3"])
 
-    def test_normalize_comparison_matrix_payload_dedupes_lists(self) -> None:
+    def test_normalize_comparison_matrix_payload_groups_flat_lists_by_section(self) -> None:
         payload = {
             "dimensions": ["method_core", "evidence_strength", "method_core"],
             "items": [
                 {
+                    "section_id": "sec_1",
                     "supporting_paper_ids": ["p1", "p1", "p2"],
                 }
             ],
-            "claim_bank": [{"source_paper_ids": ["p3", "p3", "p4"]}],
+            "claim_bank": [{"section_id": "sec_1", "source_paper_ids": ["p3", "p3", "p4"]}],
         }
         out = _normalize_comparison_matrix_payload(payload)
-        self.assertEqual(out["dimensions"], ["method_core", "evidence_strength"])
-        self.assertEqual(out["items"][0]["supporting_paper_ids"], ["p1", "p2"])
-        self.assertEqual(out["claim_bank"][0]["source_paper_ids"], ["p3", "p4"])
+        self.assertEqual(out["section_matrices"][0]["dimensions"], ["method_core", "evidence_strength"])
+        self.assertEqual(out["section_matrices"][0]["items"][0]["supporting_paper_ids"], ["p1", "p2"])
+        self.assertEqual(out["section_matrices"][0]["claim_bank"][0]["source_paper_ids"], ["p3", "p4"])
+        self.assertNotIn("section_id", out["section_matrices"][0]["items"][0])
+        self.assertNotIn("section_id", out["section_matrices"][0]["claim_bank"][0])
 
     def test_normalize_section_writer_payload_dedupes_claim_citations(self) -> None:
         payload = {

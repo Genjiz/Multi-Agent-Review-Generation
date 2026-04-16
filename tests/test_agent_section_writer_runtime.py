@@ -11,6 +11,22 @@ from tests.highlight_runtime_test_helper import (
 )
 
 
+def build_comparison_matrix(
+    topic_id: str,
+    highlight_strategy: dict[str, object],
+    section_matrices: list[dict[str, object]],
+    evidence_bank: list[dict[str, object]] | None = None,
+) -> dict[str, object]:
+    return {
+        "version": 1,
+        "topic_id": topic_id,
+        "generated_at_utc": "2026-01-01T00:00:00Z",
+        "highlight_strategy": highlight_strategy,
+        "section_matrices": section_matrices,
+        "evidence_bank": evidence_bank or [],
+    }
+
+
 class TestSectionWriterRuntime(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(__file__).resolve().parents[1]
@@ -74,47 +90,54 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "required_body_sections": ["Comparison", "Research Gaps"],
             },
         }
-        request.stage_outputs["comparison_matrix"] = {
-            "version": 1,
-            "topic_id": request.topic_id,
-            "generated_at_utc": "2026-01-01T00:00:00Z",
-            "highlight_strategy": request.highlight_strategy,
-            "dimensions": ["method_core"],
-            "items": [
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
                 {
-                    "item_id": "cmp_1",
                     "section_id": "sec_1",
-                    "normalized_statement": "Section one statement.",
-                    "dimension_values": {"method_core": "intro"},
-                    "supporting_paper_ids": [paper_one["paper_id"]],
-                    "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
-                    "confidence": 0.7,
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_1",
+                            "normalized_statement": "Section one statement.",
+                            "dimension_values": {"method_core": "intro"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                            "confidence": 0.7,
+                        }
+                    ],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_1",
+                            "claim_text": "Section one claim.",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
                 },
                 {
-                    "item_id": "cmp_2",
                     "section_id": "sec_2",
-                    "normalized_statement": "Section two statement.",
-                    "dimension_values": {"method_core": "comparison"},
-                    "supporting_paper_ids": [paper_two["paper_id"]],
-                    "evidence_spans": [f"{paper_two['paper_id']}:abstract:1"],
-                    "confidence": 0.8,
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_2",
+                            "normalized_statement": "Section two statement.",
+                            "dimension_values": {"method_core": "comparison"},
+                            "supporting_paper_ids": [paper_two["paper_id"]],
+                            "evidence_spans": [f"{paper_two['paper_id']}:abstract:1"],
+                            "confidence": 0.8,
+                        }
+                    ],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_2",
+                            "claim_text": "Section two claim.",
+                            "source_paper_ids": [paper_two["paper_id"]],
+                        }
+                    ],
                 },
             ],
-            "claim_bank": [
-                {
-                    "claim_id": "cb_1",
-                    "section_id": "sec_1",
-                    "claim_text": "Section one claim.",
-                    "source_paper_ids": [paper_one["paper_id"]],
-                },
-                {
-                    "claim_id": "cb_2",
-                    "section_id": "sec_2",
-                    "claim_text": "Section two claim.",
-                    "source_paper_ids": [paper_two["paper_id"]],
-                },
-            ],
-            "evidence_bank": [
+            [
                 {
                     "evidence_id": "ev_1",
                     "paper_id": paper_one["paper_id"],
@@ -128,7 +151,7 @@ class TestSectionWriterRuntime(unittest.TestCase):
                     "text": "Evidence two.",
                 },
             ],
-        }
+        )
 
         captured_payloads: list[dict[str, object]] = []
 
@@ -181,13 +204,12 @@ class TestSectionWriterRuntime(unittest.TestCase):
             [payload["papers"][0]["paper_id"] for payload in captured_payloads],
             [paper_one["paper_id"], paper_two["paper_id"]],
         )
-        self.assertTrue(
-            all(
-                item["section_id"] == payload["planner_outline"]["sections"][0]["section_id"]
-                for payload in captured_payloads
-                for item in payload["comparison_matrix"]["items"]
-            )
+        self.assertTrue(all(len(payload["comparison_matrix"]["section_matrices"]) == 1 for payload in captured_payloads))
+        self.assertEqual(
+            [payload["comparison_matrix"]["section_matrices"][0]["section_id"] for payload in captured_payloads],
+            ["sec_1", "sec_2"],
         )
+        self.assertTrue(all("items" not in payload["comparison_matrix"] for payload in captured_payloads))
         self.assertEqual(len(result.output["section_drafts"]), 2)
         self.assertEqual(len(result.output["claim_citation"]["claims"]), 2)
 
@@ -221,24 +243,25 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "required_body_sections": ["Comparison"],
             },
         }
-        request.stage_outputs["comparison_matrix"] = {
-            "version": 1,
-            "topic_id": request.topic_id,
-            "generated_at_utc": "2026-01-01T00:00:00Z",
-            "highlight_strategy": request.highlight_strategy,
-            "dimensions": ["method_core"],
-            "items": [
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
                 {
-                    "item_id": "cmp_1",
                     "section_id": "sec_1",
-                    "normalized_statement": "Section one statement.",
-                    "dimension_values": {"method_core": "intro"},
-                    "supporting_paper_ids": [paper_one["paper_id"]],
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_1",
+                            "normalized_statement": "Section one statement.",
+                            "dimension_values": {"method_core": "intro"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
+                    "claim_bank": [],
                 }
             ],
-            "claim_bank": [],
-            "evidence_bank": [],
-        }
+        )
 
         def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
             self.assertEqual(agent_name, "section_writer")
@@ -312,16 +335,11 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "required_body_sections": ["Future Directions"],
             },
         }
-        request.stage_outputs["comparison_matrix"] = {
-            "version": 1,
-            "topic_id": request.topic_id,
-            "generated_at_utc": "2026-01-01T00:00:00Z",
-            "highlight_strategy": request.highlight_strategy,
-            "dimensions": ["future_direction"],
-            "items": [],
-            "claim_bank": [],
-            "evidence_bank": [],
-        }
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [{"section_id": "future", "dimensions": ["future_direction"], "items": [], "claim_bank": []}],
+        )
 
         def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
             self.assertEqual(agent_name, "section_writer")
@@ -390,16 +408,11 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "required_body_sections": ["Future Directions"],
             },
         }
-        request.stage_outputs["comparison_matrix"] = {
-            "version": 1,
-            "topic_id": request.topic_id,
-            "generated_at_utc": "2026-01-01T00:00:00Z",
-            "highlight_strategy": request.highlight_strategy,
-            "dimensions": ["future_direction"],
-            "items": [],
-            "claim_bank": [],
-            "evidence_bank": [],
-        }
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [{"section_id": "future", "dimensions": ["future_direction"], "items": [], "claim_bank": []}],
+        )
 
         captured_payloads: list[dict[str, object]] = []
 
@@ -513,25 +526,26 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "required_body_sections": ["Comparison"],
             },
         }
-        request.stage_outputs["comparison_matrix"] = {
-            "version": 1,
-            "topic_id": request.topic_id,
-            "generated_at_utc": "2026-01-01T00:00:00Z",
-            "highlight_strategy": request.highlight_strategy,
-            "dimensions": ["method_core"],
-            "items": [
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
                 {
-                    "item_id": "cmp_1",
                     "section_id": "sec_1",
-                    "normalized_statement": "Section one statement.",
-                    "dimension_values": {"method_core": "intro"},
-                    "supporting_paper_ids": [paper_one["paper_id"]],
-                    "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_1",
+                            "normalized_statement": "Section one statement.",
+                            "dimension_values": {"method_core": "intro"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                        }
+                    ],
+                    "claim_bank": [],
                 }
             ],
-            "claim_bank": [],
-            "evidence_bank": [],
-        }
+        )
 
         captured_payload: dict[str, object] = {}
 
@@ -599,6 +613,12 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "source": "author_highlights",
             },
         )
+        self.assertEqual(len(captured_payload["comparison_matrix"]["section_matrices"]), 1)
+        self.assertEqual(
+            captured_payload["comparison_matrix"]["section_matrices"][0]["section_id"],
+            "sec_1",
+        )
+        self.assertNotIn("items", captured_payload["comparison_matrix"])
         self.assertEqual(
             [paper["paper_id"] for paper in captured_payload["highlight_payload"]["papers"]],
             [paper_one["paper_id"]],
@@ -646,32 +666,32 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 "required_body_sections": ["Comparison"],
             },
         }
-        request.stage_outputs["comparison_matrix"] = {
-            "version": 1,
-            "topic_id": request.topic_id,
-            "generated_at_utc": "2026-01-01T00:00:00Z",
-            "highlight_strategy": request.highlight_strategy,
-            "dimensions": ["method_core"],
-            "items": [
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
                 {
-                    "item_id": "cmp_1",
                     "section_id": "comparison",
-                    "normalized_statement": "Comparison statement.",
-                    "dimension_values": {"method_core": "comparison"},
-                    "supporting_paper_ids": [paper_one["paper_id"]],
-                    "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_1",
+                            "normalized_statement": "Comparison statement.",
+                            "dimension_values": {"method_core": "comparison"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                        }
+                    ],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_1",
+                            "claim_text": "Comparison claim.",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
                 }
             ],
-            "claim_bank": [
-                {
-                    "claim_id": "cb_1",
-                    "section_id": "comparison",
-                    "claim_text": "Comparison claim.",
-                    "source_paper_ids": [paper_one["paper_id"]],
-                }
-            ],
-            "evidence_bank": [],
-        }
+        )
 
         captured_payloads: list[dict[str, object]] = []
 

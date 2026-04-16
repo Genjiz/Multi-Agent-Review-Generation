@@ -18,7 +18,7 @@ from review_pipeline.agents.runtime import (
 )
 from review_pipeline.contracts import (
     assert_strategy_equal,
-    build_model_visible_payload,
+    build_comparator_visible_payload,
     extract_strategy,
     normalize_comparison_matrix_payload,
     runtime_generated_at_utc,
@@ -54,40 +54,46 @@ def _normalize_dimension_names(raw_dimensions: Any) -> tuple[list[str], dict[str
     return normalized_dimensions, dimension_key_map
 
 
+def _normalize_section_matrix_raw_output(section_matrix: dict[str, Any]) -> dict[str, Any]:
+    """在严格合同校验前，收口单个章节比较包内的宽松字段格式。"""
+    prepared = dict(section_matrix)
+    normalized_dimensions, dimension_key_map = _normalize_dimension_names(prepared.get("dimensions"))
+    prepared["dimensions"] = normalized_dimensions
+
+    items = prepared.get("items")
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            dimension_values = item.get("dimension_values")
+            if isinstance(dimension_values, dict) and dimension_key_map:
+                normalized_values: dict[str, str] = {}
+                for key, value in dimension_values.items():
+                    normalized_key = dimension_key_map.get(str(key), str(key))
+                    normalized_values[normalized_key] = value
+                item["dimension_values"] = normalized_values
+
+            evidence_spans = item.get("evidence_spans")
+            if isinstance(evidence_spans, list):
+                item["evidence_spans"] = [str(span) for span in evidence_spans if span is not None]
+    return prepared
+
+
 def _prepare_comparator_raw_output(raw_payload: dict[str, Any]) -> dict[str, Any]:
     """在严格合同校验前，收口真实模型常见的宽松返回格式。"""
     prepared = dict(raw_payload)
     prepared["version"] = 1
 
-    normalized_dimensions, dimension_key_map = _normalize_dimension_names(prepared.get("dimensions"))
-    prepared["dimensions"] = normalized_dimensions
+    section_matrices = prepared.get("section_matrices")
+    if isinstance(section_matrices, list):
+        prepared["section_matrices"] = [
+            _normalize_section_matrix_raw_output(section_matrix)
+            for section_matrix in section_matrices
+            if isinstance(section_matrix, dict)
+        ]
+        return prepared
 
-    items = prepared.get("items")
-    if isinstance(items, list) and dimension_key_map:
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            dimension_values = item.get("dimension_values")
-            if not isinstance(dimension_values, dict):
-                continue
-
-            normalized_values: dict[str, str] = {}
-            for key, value in dimension_values.items():
-                normalized_key = dimension_key_map.get(str(key), str(key))
-                normalized_values[normalized_key] = value
-            item["dimension_values"] = normalized_values
-            evidence_spans = item.get("evidence_spans")
-            if isinstance(evidence_spans, list):
-                item["evidence_spans"] = [str(span) for span in evidence_spans if span is not None]
-    elif isinstance(items, list):
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            evidence_spans = item.get("evidence_spans")
-            if isinstance(evidence_spans, list):
-                item["evidence_spans"] = [str(span) for span in evidence_spans if span is not None]
-
-    return prepared
+    return _normalize_section_matrix_raw_output(prepared)
 
 
 def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
@@ -99,14 +105,13 @@ def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
     )
     comparator_input = ComparatorInput(
         topic_id=request.topic_id,
-        highlight_strategy=request.highlight_strategy,
         planner_outline=planner_out,
         papers=request.agent_papers,
         highlight_payload=request.highlight_payloads.get("comparator"),
     )
-    comparator_payload = build_model_visible_payload(comparator_input.model_dump(mode="json", exclude_none=True))
+    comparator_payload = build_comparator_visible_payload(comparator_input.model_dump(mode="json", exclude_none=True))
     raw_output = request.invoke_stage("comparator", comparator_payload)
-    comparator_candidate = _prepare_comparator_raw_output(raw_output)
+    comparator_candidate = normalize_comparison_matrix_payload(_prepare_comparator_raw_output(raw_output))
     comparator_candidate["generated_at_utc"] = str(
         comparator_candidate.get("generated_at_utc") or runtime_generated_at_utc()
     )

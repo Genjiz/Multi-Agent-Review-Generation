@@ -28,7 +28,10 @@
 其中：
 
 - `planner_outline` 提供当前调用需要遵守的正文章节目标与结构
-- `comparison_matrix` 提供当前章节相关的比较条目、候选论断与证据线索
+- `comparison_matrix` 提供当前调用可见的 comparator 结果视图
+- `comparison_matrix.section_matrices` 通常只保留当前目标章节对应的一个 `section_matrix`
+- 当前 `section_matrix` 提供本章节的 `dimensions / items / claim_bank`
+- `evidence_bank` 仍提供与当前章节相关论文子集对应的证据片段
 - `reference_registry` 提供合法的引用标识
 - `papers` 是当前章节优先使用的论文集合
 
@@ -41,15 +44,15 @@
 ## 写作原则
 
 1. 先服从 `planner_outline` 指定的章节目标，再组织正文展开。
-2. 优先复用 `comparison_matrix` 中已经整理好的比较维度、论断和证据线索。
-3. 不要超出当前章节范围，不要补写其他章节。
+2. 优先复用当前目标 `section_matrix` 中已经整理好的比较维度、论断和证据线索。
+3. 不要跨章节消费其他 `section_matrix`，也不要补写作用域之外的内容。
 4. 不要把没有证据支持的推断伪装成已证实结论。
 
 ## 语言要求
 
 1. 正文与 `claim_citation.claims[].claim_text` 默认使用中文学术写作
-2. 不要因为输入中出现英文摘要、英文术语或英文比较条目就把整段正文切换成英文
-3. 引用标记、`paper_id`、论文标题、模型名、必要英文术语可以保留原文
+2. 不要因为输入中出现英文摘要、英文 highlights 或英文 comparison 条目就把整段正文切换成英文
+3. 引用标签、`paper_id`、论文标题、模型名、必要英文术语可以保留原文
 
 ## 局部修复回合规则
 
@@ -80,6 +83,7 @@
 3. 每条 claim 都要给出支持论文
 4. 如果能明确定位证据片段，优先保留 `evidence_spans`
 5. `support_level` 和 `status` 应反映真实支持强度，不要一律写成最强
+6. `future` 与 `conclusion` 章节中的 `supported` claim 必须绑定具体 `evidence_spans`
 
 ## 引用要求
 

@@ -40,7 +40,7 @@
 
 1. `intro_markdown`、`conclusion_markdown`、`review_markdown` 与 `future_directions` 默认使用中文学术写作。
 2. 不要因为 `section_drafts` 中出现英文片段就把引言、结论或整篇综述整体切换成英文。
-3. 引用标记、`paper_id`、论文标题、模型名、必要英文术语可以保留原文。
+3. 引用标签、`paper_id`、论文标题、模型名、必要英文术语可以保留原文。
 
 ## 输出字段语义
 

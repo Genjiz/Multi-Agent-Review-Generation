@@ -259,7 +259,11 @@
 输入：`claim_bank_v1.json`  
 输出：`02_comparator/comparison_matrix_v1.json`
 
-说明：最终比较维度与比较性论断组织职责由 `Comparator` 负责，`comparison_matrix_v*.json` 中的条目应通过 `section_id` 与对应章节绑定，而不是依赖 `Planner` 预先输出的 `claim_slots`。
+说明：
+
+1. 最终比较维度与比较性论断组织职责由 `Comparator` 负责，而不是依赖 `Planner` 预先输出 `claim_slots`。
+2. `comparison_matrix_v*.json` 的顶层真值应为 `section_matrices[]`，每个元素对应一个 `section_id`，并在该章节包内持有自己的 `dimensions / items / claim_bank`。
+3. `ComparisonMatrixItem` 与 `ClaimBankItem` 不再需要在每个条目上重复携带 `section_id`；章节归属由外层 `section_matrix.section_id` 表达。
 
 步骤 `C3` 证据链接  
 输入：`claim_bank_v1.json`、摘要/亮点证据片段  
@@ -286,6 +290,11 @@
 步骤 `S4` 章节修订循环  
 输入：`patch_tasks_section_<section_id>_v*.json`  
 输出：`section_<section_id>_draft_v2+.md`
+
+说明：
+
+1. `Section Writer` 在单章节调用中应直接消费当前 `section_id` 对应的 `section_matrix`，而不是再从全局扁平 `items / claim_bank` 中做二次过滤。
+2. `comparison_matrix_v*.json` 顶层仍可携带共享 `evidence_bank`，供当前章节内的条目和论断追溯证据片段。
 
 ## 3.5 `Intro/Conclusion Writer`
 

@@ -103,9 +103,14 @@ class TestSectionWriterContracts(TestCase):
                     "source": "author_highlights",
                     "injection_mode": "planner_and_section_writer",
                 },
-                "dimensions": ["future_direction"],
-                "items": [],
-                "claim_bank": [],
+                "section_matrices": [
+                    {
+                        "section_id": "future",
+                        "dimensions": ["future_direction"],
+                        "items": [],
+                        "claim_bank": [],
+                    }
+                ],
                 "evidence_bank": [],
             },
             reference_registry={
@@ -186,3 +191,4 @@ class TestSectionWriterContracts(TestCase):
 
         self.assertEqual(payload.revision_request.target, "grounding_repair")
         self.assertEqual(payload.previous_output.section_drafts[0].section_id, "future")
+        self.assertEqual(payload.comparison_matrix.section_matrices[0].section_id, "future")

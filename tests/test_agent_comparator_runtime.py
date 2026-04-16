@@ -37,7 +37,8 @@ class TestComparatorRuntime(unittest.TestCase):
 
         self.assertEqual(result.agent_name, "comparator")
         self.assertTrue(result.artifacts["comparison_matrix"].exists())
-        self.assertEqual(result.output["items"][0]["section_id"], "sec_1")
+        self.assertNotIn("items", result.output)
+        self.assertEqual(result.output["section_matrices"][0]["section_id"], "sec_1")
 
     def test_run_comparator_agent_normalizes_dimension_objects_and_runtime_version(self) -> None:
         from review_pipeline.agents.comparator import run_comparator_agent
@@ -99,11 +100,26 @@ class TestComparatorRuntime(unittest.TestCase):
         result = run_comparator_agent(request)
 
         self.assertEqual(result.output["version"], 1)
-        self.assertEqual(result.output["dimensions"], ["method_core"])
-        self.assertEqual(result.output["items"][0]["dimension_values"], {"method_core": "different"})
-        self.assertEqual(result.output["items"][0]["supporting_paper_ids"], [first_paper_id])
-        self.assertEqual(result.output["items"][0]["evidence_spans"], ["0", "1"])
-        self.assertEqual(result.output["claim_bank"][0]["source_paper_ids"], [first_paper_id])
+        self.assertNotIn("dimensions", result.output)
+        self.assertEqual(result.output["section_matrices"][0]["dimensions"], ["method_core"])
+        self.assertEqual(
+            result.output["section_matrices"][0]["items"][0]["dimension_values"],
+            {"method_core": "different"},
+        )
+        self.assertEqual(
+            result.output["section_matrices"][0]["items"][0]["supporting_paper_ids"],
+            [first_paper_id],
+        )
+        self.assertEqual(
+            result.output["section_matrices"][0]["items"][0]["evidence_spans"],
+            ["0", "1"],
+        )
+        self.assertNotIn("section_id", result.output["section_matrices"][0]["items"][0])
+        self.assertEqual(
+            result.output["section_matrices"][0]["claim_bank"][0]["source_paper_ids"],
+            [first_paper_id],
+        )
+        self.assertNotIn("section_id", result.output["section_matrices"][0]["claim_bank"][0])
 
     def test_run_comparator_agent_hides_highlight_payload_and_uses_agent_papers(self) -> None:
         from review_pipeline.agents.comparator import run_comparator_agent
@@ -139,7 +155,6 @@ class TestComparatorRuntime(unittest.TestCase):
             return {
                 "topic_id": request.topic_id,
                 "generated_at_utc": "2026-01-01T00:00:00Z",
-                "highlight_strategy": request.highlight_strategy,
                 "dimensions": ["method_core"],
                 "items": [
                     {
@@ -170,28 +185,18 @@ class TestComparatorRuntime(unittest.TestCase):
             }
 
         request.invoke_stage = invoke_stage
-        run_comparator_agent(request)
+        result = run_comparator_agent(request)
 
         self.assertNotIn("highlight_payload", captured_payload)
         self.assertNotIn("highlight_payload_meta", captured_payload)
-        self.assertEqual(
-            captured_payload["highlight_strategy"],
-            {
-                "representation": "r1",
-                "source": "author_highlights",
-            },
-        )
+        self.assertNotIn("highlight_strategy", captured_payload)
         self.assertNotIn("version", captured_payload["planner_outline"])
         self.assertNotIn("generated_at_utc", captured_payload["planner_outline"])
-        self.assertEqual(
-            captured_payload["planner_outline"]["highlight_strategy"],
-            {
-                "representation": "r1",
-                "source": "author_highlights",
-            },
-        )
+        self.assertNotIn("highlight_strategy", captured_payload["planner_outline"])
         self.assertNotIn("author_highlights", captured_payload["papers"][0])
         self.assertNotIn("auto_highlights", captured_payload["papers"][0])
+        self.assertEqual(result.output["highlight_strategy"], request.highlight_strategy)
+        self.assertIn("section_matrices", result.output)
 
 
 if __name__ == "__main__":

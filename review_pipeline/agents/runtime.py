@@ -423,7 +423,7 @@ def _compose_review_markdown(intro_out: dict[str, Any]) -> str:
 def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
     """在 mock 模式下生成确定性的阶段输出。"""
     topic_id = payload["topic_id"]
-    strategy = payload["highlight_strategy"]
+    strategy = payload.get("highlight_strategy", {})
     papers = payload.get("papers", [])
     first_pid = papers[0]["paper_id"] if papers else "paper_001"
     second_pid = papers[1]["paper_id"] if len(papers) > 1 else first_pid

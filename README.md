@@ -16,6 +16,7 @@
 4. 6-agent 串行主流程：`planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`。
 5. `intro_conclusion_writer` 负责 `review_title + 引言 + 结论`，runtime 负责结构化组装最终综述，`review_editor` 负责全文一致性修订。
 6. `claim_citation`、引用一致性与 schema 校验。
+7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + evidence_bank`；`section_writer` 单次调用只消费当前章节作用域下的 `section_matrix`。
 
 当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
 `configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
@@ -296,7 +297,7 @@ tests/
 1. 主流程仍是普通 Python 串行编排，不是 `LangGraph` 图编排。
 2. `scripts/freeze_config.py` 虽仍保留，但只作为兼容 / 调试 CLI，不再作为 workbench 独立高级工具暴露。
 3. 独立验证脚本尚未自动并入主流程闭环。
-4. 截至 2026-04-06，已落地 `section_writer` / `intro_conclusion_writer` 的 scoped highlight 上下文裁剪；真实 live run 的剩余上下文上限仍需继续验证。
+4. 截至 2026-04-16，`comparator` 的持久化输出虽已收口为 section-scoped `comparison_matrix`，但其模型输入仍是全量章节上下文；真实 live run 的剩余上下文上限仍需继续验证。
 
 ## 2026-04-14 任务操作台补充
 
