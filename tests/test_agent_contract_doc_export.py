@@ -31,11 +31,16 @@ class TestAgentContractDocExport(TestCase):
         self.assertNotIn("`constraints.required_sections`", markdown)
         self.assertIn("`section_matrices[].section_id`", markdown)
         self.assertIn("`section_matrices[].items[].supporting_paper_ids`", markdown)
+        self.assertIn("`section_claim_seeds[].claim_id`", markdown)
         self.assertNotIn("`items[].section_id`", markdown)
         self.assertNotIn("`claim_bank_seed`", markdown)
         self.assertNotIn("`claim_slots[].description`", markdown)
         self.assertIn("`highlight_strategy.representation`", markdown)
         self.assertIn("`edited_review_markdown`", markdown)
+        self.assertIn("`section_task.section_id`", markdown)
+        self.assertIn("`section_claim_seed[].claim_id`", markdown)
+        self.assertIn("`section_claim_trace.claims[].source_claim_ids`", markdown)
+        self.assertNotIn("当前实现中由 section_writer 首次生成", markdown)
 
     def test_repository_agent_contract_doc_matches_generated_output(self) -> None:
         from review_pipeline.agent_contracts.doc_export import render_agent_contracts_doc

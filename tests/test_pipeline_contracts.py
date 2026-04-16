@@ -4,6 +4,7 @@ import unittest
 
 from review_pipeline.contracts import (
     assert_strategy_equal,
+    build_section_writer_section_view,
     dedupe_string_list,
     extract_strategy,
     normalize_comparison_matrix_payload,
@@ -59,6 +60,120 @@ class TestPipelineContracts(unittest.TestCase):
         out = normalize_section_writer_payload(payload)
         self.assertEqual(out["section_drafts"][0]["used_paper_ids"], ["p1", "p2"])
         self.assertEqual(out["claim_citation"]["claims"][0]["cited_paper_ids"], ["p9", "p8"])
+
+    def test_build_section_writer_section_view_extracts_section_scoped_inputs(self) -> None:
+        planner_outline = {
+            "version": 1,
+            "topic_id": "topic_001",
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": {"strategy_id": "hs", "representation": "r1", "source": "author_highlights", "injection_mode": "planner_and_section_writer"},
+            "sections": [
+                {
+                    "section_id": "sec_1",
+                    "title": "Comparison",
+                    "objective": "Compare methods",
+                    "subsections": [
+                        {
+                            "subsection_id": "sec_1_1",
+                            "title": "Methods",
+                            "objective": "Explain method differences",
+                        }
+                    ],
+                },
+                {
+                    "section_id": "sec_2",
+                    "title": "Future Directions",
+                    "objective": "Summarize open problems",
+                    "subsections": [],
+                },
+            ],
+            "coverage_plan": [
+                {"section_id": "sec_1", "paper_ids": ["p1", "p1", "p2"]},
+                {"section_id": "sec_2", "paper_ids": ["p3"]},
+            ],
+            "constraints": {"target_words_min": 3000, "target_words_max": 5000, "required_body_sections": ["Comparison"]},
+        }
+        comparison_matrix = {
+            "version": 1,
+            "topic_id": "topic_001",
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": {"strategy_id": "hs", "representation": "r1", "source": "author_highlights", "injection_mode": "planner_and_section_writer"},
+            "section_matrices": [
+                {
+                    "section_id": "sec_1",
+                    "dimensions": ["method_core"],
+                    "items": [{"item_id": "cmp_1", "normalized_statement": "Statement", "dimension_values": {"method_core": "intro"}, "supporting_paper_ids": ["p1"], "evidence_spans": ["p1:abstract:1"], "confidence": 0.7}],
+                    "claim_bank": [{"claim_id": "cb_1", "claim_text": "Section claim.", "source_paper_ids": ["p1", "p2"]}],
+                },
+                {
+                    "section_id": "sec_2",
+                    "dimensions": ["future_direction"],
+                    "items": [],
+                    "claim_bank": [{"claim_id": "cb_2", "claim_text": "Other section claim.", "source_paper_ids": ["p3"]}],
+                },
+            ],
+            "evidence_bank": [
+                {"evidence_id": "ev_1", "paper_id": "p1", "span": "abstract:1", "text": "Evidence one."},
+                {"evidence_id": "ev_2", "paper_id": "p2", "span": "abstract:2", "text": "Evidence two."},
+                {"evidence_id": "ev_3", "paper_id": "p3", "span": "abstract:3", "text": "Evidence three."},
+            ],
+        }
+
+        view = build_section_writer_section_view(planner_outline, comparison_matrix, "sec_1")
+
+        self.assertEqual(view["section_task"]["section_id"], "sec_1")
+        self.assertEqual(view["section_task"]["planned_paper_ids"], ["p1", "p2"])
+        self.assertEqual(view["section_matrix"]["section_id"], "sec_1")
+        self.assertEqual(view["section_matrix"]["claim_bank"][0]["claim_id"], "cb_1")
+        self.assertEqual(view["section_claim_seed"][0]["claim_id"], "cb_1")
+        self.assertEqual(view["section_claim_seed"][0]["cited_paper_ids"], ["p1", "p2"])
+        self.assertEqual(view["section_claim_seed"][0]["evidence_spans"], ["p1:abstract:1", "p2:abstract:2"])
+        self.assertNotIn("planner_outline", view)
+        self.assertNotIn("comparison_matrix", view)
+
+    def test_build_section_writer_section_view_prefers_explicit_comparator_section_claim_seeds(self) -> None:
+        planner_outline = {
+            "version": 1,
+            "topic_id": "topic_001",
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": {"strategy_id": "hs", "representation": "r1", "source": "author_highlights", "injection_mode": "planner_and_section_writer"},
+            "sections": [
+                {"section_id": "sec_1", "title": "Comparison", "objective": "Compare methods", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "sec_1", "paper_ids": ["p1"]}],
+            "constraints": {"target_words_min": 3000, "target_words_max": 5000, "required_body_sections": ["Comparison"]},
+        }
+        comparison_matrix = {
+            "version": 1,
+            "topic_id": "topic_001",
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": {"strategy_id": "hs", "representation": "r1", "source": "author_highlights", "injection_mode": "planner_and_section_writer"},
+            "section_matrices": [
+                {
+                    "section_id": "sec_1",
+                    "dimensions": ["method_core"],
+                    "items": [],
+                    "claim_bank": [{"claim_id": "cb_1", "claim_text": "Legacy claim.", "source_paper_ids": ["p1"]}],
+                }
+            ],
+            "section_claim_seeds": [
+                {
+                    "section_id": "sec_1",
+                    "claim_id": "seed_1",
+                    "claim_text": "Explicit comparator seed.",
+                    "source_paper_ids": ["p1"],
+                    "evidence_spans": ["p1:abstract:9"],
+                }
+            ],
+            "evidence_bank": [{"evidence_id": "ev_1", "paper_id": "p1", "span": "abstract:1", "text": "Evidence one."}],
+        }
+
+        view = build_section_writer_section_view(planner_outline, comparison_matrix, "sec_1")
+
+        self.assertEqual(view["section_claim_seed"][0]["claim_id"], "seed_1")
+        self.assertEqual(view["section_claim_seed"][0]["claim_text"], "Explicit comparator seed.")
+        self.assertEqual(view["section_claim_seed"][0]["cited_paper_ids"], ["p1"])
+        self.assertEqual(view["section_claim_seed"][0]["evidence_spans"], ["p1:abstract:9"])
 
     def test_extract_strategy_requires_mapping(self) -> None:
         payload = {"highlight_strategy": {"strategy_id": "s1"}}

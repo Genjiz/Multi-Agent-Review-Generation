@@ -25,6 +25,7 @@ class TestAgentContractSchemaExport(TestCase):
         schema = build_runtime_schema_bundle()["comparison_matrix"]
 
         self.assertIn("section_matrices", schema["properties"])
+        self.assertIn("section_claim_seeds", schema["properties"])
         self.assertNotIn("dimensions", schema["properties"])
         self.assertNotIn("items", schema["properties"])
         self.assertNotIn("claim_bank", schema["properties"])
@@ -44,3 +45,24 @@ class TestAgentContractSchemaExport(TestCase):
         for alias, schema_path in expected_files.items():
             on_disk = json.loads(schema_path.read_text(encoding="utf-8"))
             self.assertEqual(on_disk, bundle[alias], msg=f"{alias} schema snapshot is out of sync")
+
+    def test_section_writer_section_contract_is_separate_from_runtime_bundle(self):
+        from review_pipeline.agent_contracts.schema_export import build_runtime_schema_bundle
+        from review_pipeline.agent_contracts.section_writer import (
+            SectionWriterOutput,
+            SectionWriterSectionOutput,
+        )
+
+        bundle = build_runtime_schema_bundle()
+        section_schema = SectionWriterSectionOutput.model_json_schema()
+        stage_schema = SectionWriterOutput.model_json_schema()
+
+        self.assertIn("claim_citation", bundle)
+        self.assertIn("outline", bundle)
+        self.assertIn("section_draft", section_schema["properties"])
+        self.assertIn("section_claim_trace", section_schema["properties"])
+        self.assertNotIn("section_drafts", section_schema["properties"])
+        self.assertNotIn("claim_citation", section_schema["properties"])
+        self.assertIn("section_drafts", stage_schema["properties"])
+        self.assertIn("claim_citation", stage_schema["properties"])
+        self.assertNotIn("section_draft", stage_schema["properties"])

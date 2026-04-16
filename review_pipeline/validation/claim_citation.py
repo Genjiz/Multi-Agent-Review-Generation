@@ -73,6 +73,38 @@ def compare_strategy(actual: dict[str, Any], expected: dict[str, Any]) -> list[s
     return mismatches
 
 
+def aggregate_section_claim_traces(
+    section_outputs: list[dict[str, Any]],
+    *,
+    topic_id: str,
+    highlight_strategy: dict[str, Any],
+) -> dict[str, Any]:
+    """把多个章节级 claim trace 聚合为最终全局 claim_citation。"""
+    claims: list[dict[str, Any]] = []
+    version = 1
+
+    for section_output in section_outputs:
+        if not isinstance(section_output, dict):
+            continue
+        section_claim_trace = section_output.get("section_claim_trace")
+        if not isinstance(section_claim_trace, dict):
+            continue
+        version = int(section_claim_trace.get("version", version) or version)
+        trace_claims = section_claim_trace.get("claims")
+        if not isinstance(trace_claims, list):
+            continue
+        for claim in trace_claims:
+            if isinstance(claim, dict):
+                claims.append(claim)
+
+    return {
+        "version": version,
+        "topic_id": topic_id,
+        "highlight_strategy": highlight_strategy,
+        "claims": claims,
+    }
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate claim_citation quality and consistency")
     parser.add_argument("--claim-citation-file", default="final/claim_citation_final.json", help="Path to claim_citation JSON")
