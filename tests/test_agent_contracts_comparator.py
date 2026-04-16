@@ -74,3 +74,37 @@ class TestComparatorContracts(TestCase):
         )
         self.assertNotIn("section_id", output.section_matrices[0].items[0].model_dump())
         self.assertNotIn("section_id", output.section_matrices[0].claim_bank[0].model_dump())
+
+    def test_comparator_output_exposes_section_claim_seeds(self):
+        from review_pipeline.agent_contracts.comparator import ComparatorOutput
+
+        output = ComparatorOutput(
+            version=1,
+            topic_id="topic_001",
+            generated_at_utc="2026-01-01T00:00:00Z",
+            highlight_strategy={
+                "strategy_id": "hs",
+                "representation": "r1",
+                "source": "author_highlights",
+                "injection_mode": "planner_and_section_writer",
+            },
+            section_matrices=[],
+            section_claim_seeds=[
+                {
+                    "section_id": "sec_1",
+                    "claim_id": "cb_1",
+                    "claim_text": "A differs from B.",
+                    "source_paper_ids": ["paper_001", "paper_002"],
+                    "evidence_spans": ["paper_001:abstract:1", "paper_002:abstract:1"],
+                }
+            ],
+            evidence_bank=[],
+        )
+
+        self.assertIn("section_claim_seeds", ComparatorOutput.model_fields)
+        self.assertEqual(output.section_claim_seeds[0].section_id, "sec_1")
+        self.assertEqual(output.section_claim_seeds[0].source_paper_ids, ["paper_001", "paper_002"])
+        self.assertEqual(
+            output.section_claim_seeds[0].evidence_spans,
+            ["paper_001:abstract:1", "paper_002:abstract:1"],
+        )

@@ -93,7 +93,7 @@
 13. `highlight_representation` 模块已提供预计算工件模型、加载器与注入策略编译
 14. shared runtime 已实现 `agent_papers` 裁剪与 `highlight_payload` 的 agent 级硬门控
 15. `section_writer` / `intro_conclusion_writer` 已接入按论文子集裁剪的 `highlight_payload` 与 `reference_registry`
-16. `comparator` 的持久化输出已收口为按章节组织的 `section_matrices + evidence_bank`，`section_writer` 单次调用只消费当前章节的 `section_matrix`
+16. `comparator` 的持久化输出已收口为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`，`section_writer` 单次调用只消费当前章节的 `section_matrix` 及对应 seed 视图
 
 当前系统更准确的定义是：
 
@@ -243,7 +243,7 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 15. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用后再聚合回 `section_drafts + claim_citation`
 16. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
 17. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
-18. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`，并把 `comparison_matrix` 进一步裁剪为“当前章节唯一 `section_matrix` + 相关 `evidence_bank`”
+18. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`，并把 `comparison_matrix` 进一步裁剪为“当前章节唯一 `section_matrix` + 对应 `section_claim_seeds` + 相关 `evidence_bank`”
 19. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
 20. `review_editor` 消费 runtime 结构化装配后的全文草稿、`planner_outline`、`section_drafts`、`claim_citation` 与 `reference_registry`，只做表达层修订，并阻止引入新的 `paper_id`
 21. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
@@ -325,10 +325,10 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 
 补充说明：
 
-1. `section_matrices` 是当前比较矩阵的顶层真值；每个 `section_matrix` 内部再持有该章节自己的 `dimensions / items / claim_bank`。
+1. `section_matrices` 是当前比较矩阵的顶层真值；每个 `section_matrix` 内部再持有该章节自己的 `dimensions / items / claim_bank`，顶层 `section_claim_seeds` 则提供 section_writer 直用的初始论断 seed。
 2. `ComparisonMatrixItem` 与 `ClaimBankItem` 不再在顶层扁平列表中重复携带 `section_id`，章节归属由外层 `section_matrix.section_id` 表达。
-3. 运行时会兼容旧版扁平 `dimensions / items / claim_bank` LLM 输出，并在落盘前自动归一化到 `section_matrices + evidence_bank`。
-4. 当前 comparator 的模型可见 request view 不再暴露顶层 `highlight_strategy` 或 `claim_bank_seed`。
+3. 运行时会兼容旧版扁平 `dimensions / items / claim_bank` LLM 输出，并在落盘前自动归一化到 `section_matrices + section_claim_seeds + evidence_bank`。
+4. 当前 comparator 的模型可见 request view 不再暴露顶层 `highlight_strategy` 或 `claim_bank_seed`，但会把章节级 `section_claim_seeds` 一并落盘给后续 `section_writer`。
 
 ### Section Writer
 
@@ -349,7 +349,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 1. 当前运行时会按 `planner_outline.sections` 逐章调用 `section_writer`
 2. 单次调用通常只看到当前章节作用域下裁剪后的 `planner_outline`、`comparison_matrix`、`papers`、`reference_registry`
 3. 若当前注入策略允许 `section_writer` 可见 highlights，则对应 `highlight_payload` 也会按同一 `section_paper_ids` 子集裁剪
-4. `comparison_matrix` 在单次调用里通常只保留一个与当前章节匹配的 `section_matrix`，而不是再对扁平 `items / claim_bank` 按 `section_id` 做二次过滤
+4. `comparison_matrix` 在单次调用里通常只保留一个与当前章节匹配的 `section_matrix`，以及对应的 `section_claim_seeds`；旧运行目录若缺少显式 seed，runtime 会短期兼容地从 `claim_bank + evidence_bank` 回放生成
 5. 多次调用结果会在运行时重新聚合为最终的 `section_drafts` 与 `claim_citation`
 6. 对 `future` 章节，运行时会在首次输出存在 grounding 问题时带上 `revision_request + previous_output` 自动重试一次；`conclusion` 不再属于 `section_writer` 职责域
 7. 当前 prompt 已显式要求正文与 `claim_text` 默认使用中文学术写作；引用标签、`paper_id`、论文标题、模型名与必要英文术语可保留原文
@@ -783,6 +783,6 @@ runs/<run_id>/
 截至 2026-04-16，围绕 comparator / section_writer 边界又完成了以下收口：
 
 1. `ComparatorInput` 已移除过时的顶层 `highlight_strategy` 与 `claim_bank_seed`；模型可见 request view 也会同步剥离 `planner_outline.highlight_strategy`。
-2. `ComparatorOutput` 已统一为顶层 `section_matrices + evidence_bank`；每个章节包内部独立维护 `dimensions / items / claim_bank`。
-3. runtime 会兼容旧版扁平 comparator 输出，并在合同校验前自动归一化为新的 section-scoped 结构。
-4. `section_writer` 单次调用不再从扁平 `items / claim_bank` 中按 `section_id` 做过滤，而是直接消费当前章节的单个 `section_matrix`。
+2. `ComparatorOutput` 已统一为顶层 `section_matrices + section_claim_seeds + evidence_bank`；每个章节包内部独立维护 `dimensions / items / claim_bank`。
+3. runtime 会兼容旧版扁平 comparator 输出，并在合同校验前自动归一化为新的 section-scoped 结构，同时补齐章节级 `section_claim_seeds`。
+4. `section_writer` 单次调用不再从扁平 `items / claim_bank` 中按 `section_id` 做过滤，而是优先消费当前章节的显式 `section_claim_seeds`，并保留旧运行目录的回放兼容路径。
