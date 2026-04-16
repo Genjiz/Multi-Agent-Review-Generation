@@ -40,17 +40,6 @@ class ClaimBankItem(BaseModel):
     source_paper_ids: list[str] = Field(description="支持该候选论断的论文标识列表")
 
 
-class SectionClaimSeed(BaseModel):
-    """供 section_writer 使用的章节级初始 claim seed。"""
-
-    section_id: str = Field(description="seed 所属章节标识")
-    claim_id: str = Field(description="seed 对应的候选论断标识")
-    claim_text: str = Field(description="可直接进入章节写作的初始论断文本")
-    source_paper_ids: list[str] = Field(description="支撑该 seed 的论文标识列表")
-    evidence_ids: list[str] = Field(default_factory=list, description="关联的 evidence_bank 条目标识列表")
-    evidence_spans: list[str] = Field(default_factory=list, description="关联的证据片段定位列表")
-
-
 class EvidenceBankItem(BaseModel):
     """显式整理后的证据片段条目。"""
 
@@ -77,8 +66,4 @@ class ComparatorOutput(BaseModel):
     generated_at_utc: str = Field(description="输出生成时间")
     highlight_strategy: HighlightStrategy = Field(description="本次运行使用的高亮策略")
     section_matrices: list[SectionComparisonMatrix] = Field(description="按章节组织的比较矩阵列表")
-    section_claim_seeds: list[SectionClaimSeed] = Field(
-        default_factory=list,
-        description="按章节组织的初始 claim seed 集合",
-    )
     evidence_bank: list[EvidenceBankItem] = Field(default_factory=list, description="显式整理后的证据片段库")

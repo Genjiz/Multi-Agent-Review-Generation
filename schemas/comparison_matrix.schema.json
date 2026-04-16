@@ -197,58 +197,6 @@
       "title": "HighlightStrategy",
       "type": "object"
     },
-    "SectionClaimSeed": {
-      "description": "供 section_writer 使用的章节级初始 claim seed。",
-      "properties": {
-        "section_id": {
-          "description": "seed 所属章节标识",
-          "title": "Section Id",
-          "type": "string"
-        },
-        "claim_id": {
-          "description": "seed 对应的候选论断标识",
-          "title": "Claim Id",
-          "type": "string"
-        },
-        "claim_text": {
-          "description": "可直接进入章节写作的初始论断文本",
-          "title": "Claim Text",
-          "type": "string"
-        },
-        "source_paper_ids": {
-          "description": "支撑该 seed 的论文标识列表",
-          "items": {
-            "type": "string"
-          },
-          "title": "Source Paper Ids",
-          "type": "array"
-        },
-        "evidence_ids": {
-          "description": "关联的 evidence_bank 条目标识列表",
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Ids",
-          "type": "array"
-        },
-        "evidence_spans": {
-          "description": "关联的证据片段定位列表",
-          "items": {
-            "type": "string"
-          },
-          "title": "Evidence Spans",
-          "type": "array"
-        }
-      },
-      "required": [
-        "section_id",
-        "claim_id",
-        "claim_text",
-        "source_paper_ids"
-      ],
-      "title": "SectionClaimSeed",
-      "type": "object"
-    },
     "SectionComparisonMatrix": {
       "description": "单个章节的局部比较矩阵。",
       "properties": {
@@ -318,14 +266,6 @@
         "$ref": "#/$defs/SectionComparisonMatrix"
       },
       "title": "Section Matrices",
-      "type": "array"
-    },
-    "section_claim_seeds": {
-      "description": "按章节组织的初始 claim seed 集合",
-      "items": {
-        "$ref": "#/$defs/SectionClaimSeed"
-      },
-      "title": "Section Claim Seeds",
       "type": "array"
     },
     "evidence_bank": {

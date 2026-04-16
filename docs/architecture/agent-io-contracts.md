@@ -258,13 +258,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `section_matrices[].claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
 | `section_matrices[].claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
 | `section_matrices[].claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
-| `section_claim_seeds` | `list[SectionClaimSeed]` | 否 | 按章节组织的初始 claim seed 集合 |
-| `section_claim_seeds[].section_id` | `string` | 是 | seed 所属章节标识 |
-| `section_claim_seeds[].claim_id` | `string` | 是 | seed 对应的候选论断标识 |
-| `section_claim_seeds[].claim_text` | `string` | 是 | 可直接进入章节写作的初始论断文本 |
-| `section_claim_seeds[].source_paper_ids` | `list[string]` | 是 | 支撑该 seed 的论文标识列表 |
-| `section_claim_seeds[].evidence_ids` | `list[string]` | 否 | 关联的 evidence_bank 条目标识列表 |
-| `section_claim_seeds[].evidence_spans` | `list[string]` | 否 | 关联的证据片段定位列表 |
 | `evidence_bank` | `list[EvidenceBankItem]` | 否 | 显式整理后的证据片段库 |
 | `evidence_bank[].evidence_id` | `string` | 是 | 证据片段的唯一标识 |
 | `evidence_bank[].paper_id` | `string` | 是 | 该证据片段所属论文 |
@@ -337,13 +330,6 @@ runtime 根据当前 representation 选中的预计算高亮工件，按注入�
 | `comparison_matrix.section_matrices[].claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
 | `comparison_matrix.section_matrices[].claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
 | `comparison_matrix.section_matrices[].claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
-| `comparison_matrix.section_claim_seeds` | `list[SectionClaimSeed]` | 否 | 按章节组织的初始 claim seed 集合 |
-| `comparison_matrix.section_claim_seeds[].section_id` | `string` | 是 | seed 所属章节标识 |
-| `comparison_matrix.section_claim_seeds[].claim_id` | `string` | 是 | seed 对应的候选论断标识 |
-| `comparison_matrix.section_claim_seeds[].claim_text` | `string` | 是 | 可直接进入章节写作的初始论断文本 |
-| `comparison_matrix.section_claim_seeds[].source_paper_ids` | `list[string]` | 是 | 支撑该 seed 的论文标识列表 |
-| `comparison_matrix.section_claim_seeds[].evidence_ids` | `list[string]` | 否 | 关联的 evidence_bank 条目标识列表 |
-| `comparison_matrix.section_claim_seeds[].evidence_spans` | `list[string]` | 否 | 关联的证据片段定位列表 |
 | `comparison_matrix.evidence_bank` | `list[EvidenceBankItem]` | 否 | 显式整理后的证据片段库 |
 | `comparison_matrix.evidence_bank[].evidence_id` | `string` | 是 | 证据片段的唯一标识 |
 | `comparison_matrix.evidence_bank[].paper_id` | `string` | 是 | 该证据片段所属论文 |

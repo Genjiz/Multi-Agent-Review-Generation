@@ -354,76 +354,6 @@ def _paper_ids_for_section(
     return dedupe_string_list(paper_ids)
 
 
-def _compose_evidence_span(paper_id: str, span: Any) -> str:
-    """将 evidence_bank 的纸面定位收口成可追溯字符串。"""
-    paper_token = str(paper_id or "").strip()
-    span_token = str(span or "").strip()
-    if not paper_token:
-        return span_token
-    if not span_token:
-        return paper_token
-    if span_token.startswith(f"{paper_token}:") or span_token == paper_token:
-        return span_token
-    return f"{paper_token}:{span_token}"
-
-
-def _normalize_section_claim_seed(raw_seed: dict[str, Any]) -> dict[str, Any]:
-    """收口 comparator 产出的章节级 claim seed。"""
-    return {
-        "section_id": str(raw_seed.get("section_id") or "").strip(),
-        "claim_id": str(raw_seed.get("claim_id") or "").strip(),
-        "claim_text": str(raw_seed.get("claim_text") or "").strip(),
-        "source_paper_ids": dedupe_string_list(raw_seed.get("source_paper_ids")),
-        "evidence_ids": dedupe_string_list(raw_seed.get("evidence_ids")),
-        "evidence_spans": _normalize_claim_evidence_spans(raw_seed.get("evidence_spans")),
-    }
-
-
-def _section_claim_seeds_from_legacy_matrix(
-    target_section_matrix: dict[str, Any],
-    evidence_bank: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """将旧式 comparison_matrix 中的 claim_bank / evidence_bank 临时拼成 seed。"""
-    claim_bank = target_section_matrix.get("claim_bank")
-    evidence_by_paper: dict[str, list[dict[str, Any]]] = {}
-    for evidence in evidence_bank:
-        paper_id = str(evidence.get("paper_id") or "").strip()
-        if not paper_id:
-            continue
-        evidence_by_paper.setdefault(paper_id, []).append(evidence)
-
-    if not isinstance(claim_bank, list):
-        return []
-
-    section_id = str(target_section_matrix.get("section_id") or "").strip()
-    seeds: list[dict[str, Any]] = []
-    for claim in claim_bank:
-        if not isinstance(claim, dict):
-            continue
-        source_paper_ids = dedupe_string_list(claim.get("source_paper_ids"))
-        evidence_ids: list[str] = []
-        evidence_spans: list[str] = []
-        for paper_id in source_paper_ids:
-            for evidence in evidence_by_paper.get(paper_id, []):
-                evidence_id = str(evidence.get("evidence_id") or "").strip()
-                if evidence_id and evidence_id not in evidence_ids:
-                    evidence_ids.append(evidence_id)
-                evidence_span = _compose_evidence_span(paper_id, evidence.get("span"))
-                if evidence_span and evidence_span not in evidence_spans:
-                    evidence_spans.append(evidence_span)
-        seeds.append(
-            {
-                "section_id": section_id,
-                "claim_id": str(claim.get("claim_id") or "").strip(),
-                "claim_text": str(claim.get("claim_text") or "").strip(),
-                "source_paper_ids": source_paper_ids,
-                "evidence_ids": evidence_ids,
-                "evidence_spans": evidence_spans,
-            }
-        )
-    return seeds
-
-
 def _filter_comparison_matrix_for_section(
     comparison_out: dict[str, Any],
     section_id: str,
@@ -467,21 +397,6 @@ def _filter_comparison_matrix_for_section(
         for item in comparison_out.get("evidence_bank", [])
         if isinstance(item, dict) and str(item.get("paper_id")) in allowed_paper_ids
     ]
-    section_claim_seeds = comparison_out.get("section_claim_seeds")
-    if isinstance(section_claim_seeds, list):
-        scoped_matrix["section_claim_seeds"] = [
-            _normalize_section_claim_seed(seed)
-            for seed in section_claim_seeds
-            if isinstance(seed, dict) and str(seed.get("section_id")) == section_id
-        ]
-    else:
-        scoped_matrix["section_claim_seeds"] = []
-
-    if not scoped_matrix["section_claim_seeds"]:
-        scoped_matrix["section_claim_seeds"] = _section_claim_seeds_from_legacy_matrix(
-            target_section_matrix,
-            scoped_matrix["evidence_bank"],
-        )
     return scoped_matrix
 
 
