@@ -340,9 +340,9 @@ class TestSectionWriterRuntime(unittest.TestCase):
         self.assertEqual(result.output["claim_citation"]["claims"][0]["support_level"], "strong")
         self.assertEqual(result.output["claim_citation"]["claims"][0]["evidence_source"], "mixed")
 
-    def test_run_section_writer_agent_adapts_section_scoped_output_shape(self) -> None:
+    def test_normalize_and_validate_section_output_keeps_section_scoped_shape(self) -> None:
         from review_pipeline.agents.runtime import build_agent_run_request
-        from review_pipeline.agents.section_writer import run_section_writer_agent
+        from review_pipeline.agents.section_writer import _normalize_and_validate_section_output
 
         request = build_agent_run_request(
             config_path=self.config_path,
@@ -434,11 +434,15 @@ class TestSectionWriterRuntime(unittest.TestCase):
                 },
             }
 
-        request.invoke_stage = invoke_stage
-        result = run_section_writer_agent(request)
+        scoped_output = _normalize_and_validate_section_output(
+            request,
+            invoke_stage("section_writer", {"section_task": {"section_id": "sec_1"}}),
+            "sec_1",
+        )
 
-        self.assertEqual(result.output["section_drafts"][0]["section_id"], "sec_1")
-        self.assertEqual(result.output["claim_citation"]["claims"][0]["claim_id"], "sec_1_claim_1")
+        self.assertEqual(scoped_output["section_draft"]["section_id"], "sec_1")
+        self.assertEqual(scoped_output["section_claim_trace"]["section_id"], "sec_1")
+        self.assertNotIn("claim_citation", scoped_output)
 
     def test_run_section_writer_agent_normalizes_future_claim_status_llm_variants(self) -> None:
         from review_pipeline.agents.runtime import build_agent_run_request

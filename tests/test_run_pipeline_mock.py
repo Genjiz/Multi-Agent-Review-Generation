@@ -8,6 +8,7 @@ from pathlib import Path
 
 from review_pipeline.orchestrator import run_pipeline as package_run_pipeline
 from review_pipeline.validation.reference_consistency import extract_ids_from_text
+from review_pipeline.validation.claim_citation import normalize_claim_payload
 from scripts.run_pipeline import (
     _load_dotenv_if_exists,
     _normalize_comparison_matrix_payload,
@@ -141,6 +142,20 @@ class TestRunPipelineMock(unittest.TestCase):
                 "006_auditor_request.txt",
             ],
         )
+
+    def test_mock_pipeline_passes_final_claim_citation_to_downstream_agents(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        fixture = create_highlight_runtime_fixture(root, name="test_run_pipeline_mock_downstream")
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        result = run_pipeline(config_path=fixture.config_path, use_mock=True)
+
+        claim_citation_path = Path(result["artifacts"]["claim_citation"])
+        claim_data = json.loads(claim_citation_path.read_text(encoding="utf-8"))
+        intro_conclusion_path = Path(result["artifacts"]["intro_conclusion_draft"])
+        self.assertTrue(intro_conclusion_path.exists())
+        self.assertGreaterEqual(len(claim_data["claims"]), 1)
+        self.assertEqual(len(normalize_claim_payload(claim_data)[1]), len(claim_data["claims"]))
 
     def test_normalize_outline_payload_only_dedupes_paper_ids(self) -> None:
         payload = {

@@ -10,8 +10,8 @@ from typing import Any
 from review_pipeline.artifacts import save_json
 from review_pipeline.agent_contracts.section_writer import (
     SectionWriterSectionInput,
-    SectionWriterOutput,
     SectionWriterRevisionRequest,
+    SectionWriterSectionOutput,
 )
 from review_pipeline.agents.context_pruning import scope_highlight_payload, scope_reference_registry
 from review_pipeline.agents.runtime import (
@@ -30,6 +30,7 @@ from review_pipeline.contracts import (
     extract_strategy,
     normalize_section_writer_payload,
 )
+from review_pipeline.validation.claim_citation import aggregate_section_claim_traces
 from review_pipeline.validation.schema_runtime import validate_payload
 
 
@@ -132,16 +133,16 @@ def _normalize_claim_status(raw_status: Any) -> str:
 
 def _prepare_section_writer_raw_output(raw_payload: dict[str, Any]) -> dict[str, Any]:
     """在严格合同校验前，收口 section_writer 常见的宽松输出格式。"""
-    prepared = dict(raw_payload)
+    prepared = _adapt_section_scoped_output_to_stage_shape(dict(raw_payload))
     prepared["version"] = 1
 
-    claim_citation = prepared.get("claim_citation")
-    if not isinstance(claim_citation, dict):
+    section_claim_trace = prepared.get("section_claim_trace")
+    if not isinstance(section_claim_trace, dict):
         return prepared
 
-    prepared_claim_citation = dict(claim_citation)
-    prepared_claim_citation["version"] = 1
-    claims = prepared_claim_citation.get("claims")
+    prepared_section_claim_trace = dict(section_claim_trace)
+    prepared_section_claim_trace["version"] = 1
+    claims = prepared_section_claim_trace.get("claims")
     if isinstance(claims, list):
         for claim in claims:
             if not isinstance(claim, dict):
@@ -150,7 +151,12 @@ def _prepare_section_writer_raw_output(raw_payload: dict[str, Any]) -> dict[str,
             claim["evidence_source"] = _normalize_claim_evidence_source(claim.get("evidence_source"))
             claim["support_level"] = _normalize_claim_support_level(claim.get("support_level"))
             claim["status"] = _normalize_claim_status(claim.get("status"))
-    prepared["claim_citation"] = prepared_claim_citation
+            source_claim_ids = claim.get("source_claim_ids")
+            if isinstance(source_claim_ids, list):
+                claim["source_claim_ids"] = [str(item).strip() for item in source_claim_ids if str(item).strip()]
+            else:
+                claim["source_claim_ids"] = []
+    prepared["section_claim_trace"] = prepared_section_claim_trace
     return prepared
 
 
@@ -159,8 +165,8 @@ def _collect_grounding_issues_for_section(section_out: dict[str, Any], section_i
     if section_id not in FUTURE_SECTION_IDS:
         return []
 
-    claim_citation = section_out.get("claim_citation")
-    claims = claim_citation.get("claims") if isinstance(claim_citation, dict) else None
+    section_claim_trace = section_out.get("section_claim_trace")
+    claims = section_claim_trace.get("claims") if isinstance(section_claim_trace, dict) else None
     if not isinstance(claims, list):
         return [{"claim_id": "", "problem": "section_claim_trace.claims 缺失", "requirement": "补齐 claim 列表并保证与正文一致"}]
 
@@ -209,20 +215,12 @@ def _build_revision_request(section_id: str, issues: list[dict[str, str]]) -> Se
 
 def _build_previous_section_output(section_out: dict[str, Any], section_id: str) -> dict[str, Any]:
     """把阶段级输出收口成当前章节可见的上一轮结果。"""
-    section_drafts = section_out.get("section_drafts")
-    section_draft = None
-    if isinstance(section_drafts, list):
-        section_draft = next(
-            (
-                draft
-                for draft in section_drafts
-                if isinstance(draft, dict) and str(draft.get("section_id")) == section_id
-            ),
-            None,
-        )
+    section_draft = section_out.get("section_draft")
+    if not isinstance(section_draft, dict):
+        section_draft = {"section_id": section_id, "title": "", "markdown": "", "used_paper_ids": []}
 
-    claim_citation = section_out.get("claim_citation")
-    claims = claim_citation.get("claims") if isinstance(claim_citation, dict) else []
+    section_claim_trace = section_out.get("section_claim_trace")
+    claims = section_claim_trace.get("claims") if isinstance(section_claim_trace, dict) else []
     section_claims = [
         claim
         for claim in claims
@@ -230,9 +228,9 @@ def _build_previous_section_output(section_out: dict[str, Any], section_id: str)
     ]
 
     return {
-        "section_draft": dict(section_draft or {"section_id": section_id, "title": "", "markdown": "", "used_paper_ids": []}),
+        "section_draft": dict(section_draft),
         "section_claim_trace": {
-            "version": int(claim_citation.get("version", 1)) if isinstance(claim_citation, dict) else 1,
+            "version": int(section_claim_trace.get("version", 1)) if isinstance(section_claim_trace, dict) else 1,
             "topic_id": str(section_out.get("topic_id") or ""),
             "section_id": section_id,
             "highlight_strategy": section_out.get("highlight_strategy"),
@@ -242,51 +240,66 @@ def _build_previous_section_output(section_out: dict[str, Any], section_id: str)
 
 
 def _adapt_section_scoped_output_to_stage_shape(raw_output: dict[str, Any]) -> dict[str, Any]:
-    """把 section-scoped 输出临时收口为 runtime 仍在使用的阶段级单章节形状。"""
-    if "section_draft" not in raw_output or "section_claim_trace" not in raw_output:
+    """把旧的阶段级输出临时收口为当前运行时需要的章节级形状。"""
+    if "section_draft" in raw_output and "section_claim_trace" in raw_output:
         return raw_output
-    if "section_drafts" in raw_output or "claim_citation" in raw_output:
+    if "section_drafts" not in raw_output and "claim_citation" not in raw_output:
         return raw_output
 
     adapted = dict(raw_output)
 
-    section_draft = adapted.pop("section_draft", None)
+    section_drafts = adapted.pop("section_drafts", None)
+    section_draft = None
+    if isinstance(section_drafts, list):
+        section_draft = next((draft for draft in section_drafts if isinstance(draft, dict)), None)
     if isinstance(section_draft, dict):
-        adapted["section_drafts"] = [section_draft]
+        adapted["section_draft"] = dict(section_draft)
 
-    section_claim_trace = adapted.pop("section_claim_trace", None)
-    if isinstance(section_claim_trace, dict):
+    claim_citation = adapted.pop("claim_citation", None)
+    if isinstance(claim_citation, dict):
+        section_id = ""
+        if isinstance(adapted.get("section_draft"), dict):
+            section_id = str(adapted["section_draft"].get("section_id") or "").strip()
+        if not section_id:
+            section_id = str(claim_citation.get("section_id") or "").strip()
+
         claims = []
-        for claim in section_claim_trace.get("claims", []):
-            if not isinstance(claim, dict):
-                continue
-            adapted_claim = dict(claim)
-            adapted_claim.pop("source_claim_ids", None)
-            claims.append(adapted_claim)
-        adapted["claim_citation"] = {
-            "version": section_claim_trace.get("version", 1),
-            "topic_id": section_claim_trace.get("topic_id") or adapted.get("topic_id") or "",
-            "highlight_strategy": section_claim_trace.get("highlight_strategy") or adapted.get("highlight_strategy"),
+        claim_items = claim_citation.get("claims")
+        if isinstance(claim_items, list):
+            for claim in claim_items:
+                if not isinstance(claim, dict):
+                    continue
+                claim_section_id = str(claim.get("section_id") or "").strip()
+                if section_id and claim_section_id and claim_section_id != section_id:
+                    continue
+                adapted_claim = dict(claim)
+                source_claim_ids = adapted_claim.get("source_claim_ids")
+                if isinstance(source_claim_ids, list):
+                    adapted_claim["source_claim_ids"] = [str(item).strip() for item in source_claim_ids if str(item).strip()]
+                else:
+                    adapted_claim["source_claim_ids"] = []
+                claims.append(adapted_claim)
+
+        adapted["section_claim_trace"] = {
+            "version": claim_citation.get("version", 1),
+            "topic_id": claim_citation.get("topic_id") or adapted.get("topic_id") or "",
+            "section_id": section_id or str(adapted.get("section_draft", {}).get("section_id") or ""),
+            "highlight_strategy": claim_citation.get("highlight_strategy") or adapted.get("highlight_strategy"),
             "claims": claims,
         }
 
     return adapted
 
 
-def _validate_section_claim_citation(
+def _validate_section_claim_trace(
     request: AgentRunRequest,
     scoped_section_out: dict[str, Any],
 ) -> None:
-    """校验单个章节输出中的 claim_citation 结构与策略一致性。"""
-    claim_citation = scoped_section_out.get("claim_citation")
-    if not isinstance(claim_citation, dict):
-        raise ValueError("section_writer output missing claim_citation object")
-    assert_strategy_equal(extract_strategy(claim_citation), request.highlight_strategy, "claim_citation output")
-    validate_payload(
-        claim_citation,
-        request.schemas["claim_citation"],
-        schema_name=str(request.schema_paths["claim_citation"]),
-    )
+    """校验单个章节输出中的 section_claim_trace 结构与策略一致性。"""
+    section_claim_trace = scoped_section_out.get("section_claim_trace")
+    if not isinstance(section_claim_trace, dict):
+        raise ValueError("section_writer output missing section_claim_trace object")
+    assert_strategy_equal(extract_strategy(section_claim_trace), request.highlight_strategy, "section_claim_trace output")
 
 
 def _normalize_and_validate_section_output(
@@ -299,16 +312,17 @@ def _normalize_and_validate_section_output(
         _adapt_section_scoped_output_to_stage_shape(raw_output)
     )
     prepared_output["highlight_strategy"] = request.highlight_strategy
-    claim_citation = prepared_output.get("claim_citation")
-    if isinstance(claim_citation, dict):
-        claim_citation["highlight_strategy"] = request.highlight_strategy
-    section_writer_output = SectionWriterOutput.model_validate(prepared_output)
-    scoped_section_out = normalize_section_writer_payload(
-        section_writer_output.model_dump(mode="json", exclude_none=True)
-    )
+    section_claim_trace = prepared_output.get("section_claim_trace")
+    if isinstance(section_claim_trace, dict):
+        section_claim_trace["highlight_strategy"] = request.highlight_strategy
+    section_writer_output = SectionWriterSectionOutput.model_validate(prepared_output)
+    scoped_section_out = section_writer_output.model_dump(mode="json", exclude_none=True)
+    scoped_section_out["version"] = int(prepared_output.get("version", 1) or 1)
+    scoped_section_out["topic_id"] = str(prepared_output.get("topic_id") or request.topic_id)
+    scoped_section_out["highlight_strategy"] = request.highlight_strategy
     assert_strategy_equal(extract_strategy(scoped_section_out), request.highlight_strategy, "section_writer output")
     _validate_section_scoped_output(scoped_section_out, section_id)
-    _validate_section_claim_citation(request, scoped_section_out)
+    _validate_section_claim_trace(request, scoped_section_out)
     return scoped_section_out
 
 
@@ -485,20 +499,17 @@ def _filter_papers_for_section(papers: list[dict[str, Any]], section_paper_ids: 
 
 def _validate_section_scoped_output(section_out: dict[str, Any], section_id: str) -> None:
     """检查单次 section_writer 调用没有越界写到其他章节。"""
-    section_drafts = section_out.get("section_drafts")
-    if not isinstance(section_drafts, list) or not section_drafts:
-        raise ValueError(f"section_writer output missing section_drafts for {section_id}")
-    for draft in section_drafts:
-        if not isinstance(draft, dict) or str(draft.get("section_id")) != section_id:
-            raise ValueError(f"section_writer draft is not scoped to target section {section_id}")
+    section_draft = section_out.get("section_draft")
+    if not isinstance(section_draft, dict) or str(section_draft.get("section_id")) != section_id:
+        raise ValueError(f"section_writer output missing section_draft for {section_id}")
 
-    claim_citation = section_out.get("claim_citation")
-    claims = claim_citation.get("claims") if isinstance(claim_citation, dict) else None
+    section_claim_trace = section_out.get("section_claim_trace")
+    claims = section_claim_trace.get("claims") if isinstance(section_claim_trace, dict) else None
     if not isinstance(claims, list):
-        raise ValueError(f"section_writer output missing claim_citation.claims for {section_id}")
+        raise ValueError(f"section_writer output missing section_claim_trace.claims for {section_id}")
     for claim in claims:
         if not isinstance(claim, dict) or str(claim.get("section_id")) != section_id:
-            raise ValueError(f"claim_citation claim is not scoped to target section {section_id}")
+            raise ValueError(f"section_claim_trace claim is not scoped to target section {section_id}")
 
 
 def _merge_section_outputs(request: AgentRunRequest, section_outputs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -507,33 +518,29 @@ def _merge_section_outputs(request: AgentRunRequest, section_outputs: list[dict[
         raise ValueError("section_writer produced no section outputs")
 
     first_output = section_outputs[0]
-    first_claim_citation = first_output.get("claim_citation")
-    if not isinstance(first_claim_citation, dict):
-        raise ValueError("section_writer output missing claim_citation object")
+    first_section_draft = first_output.get("section_draft")
+    if not isinstance(first_section_draft, dict):
+        raise ValueError("section_writer output missing section_draft object")
 
     merged: dict[str, Any] = {
         "version": first_output.get("version", 1),
         "topic_id": request.topic_id,
         "highlight_strategy": request.highlight_strategy,
         "section_drafts": [],
-        "claim_citation": {
-            "version": first_claim_citation.get("version", 1),
-            "topic_id": request.topic_id,
-            "highlight_strategy": request.highlight_strategy,
-            "claims": [],
-        },
+        "claim_citation": aggregate_section_claim_traces(
+            section_outputs,
+            topic_id=request.topic_id,
+            highlight_strategy=request.highlight_strategy,
+        ),
     }
 
     merged_section_drafts = merged["section_drafts"]
-    merged_claims = merged["claim_citation"]["claims"]
     assert isinstance(merged_section_drafts, list)
-    assert isinstance(merged_claims, list)
 
     for section_out in section_outputs:
-        merged_section_drafts.extend(section_out.get("section_drafts", []))
-        claim_citation = section_out.get("claim_citation")
-        if isinstance(claim_citation, dict):
-            merged_claims.extend(claim_citation.get("claims", []))
+        section_draft = section_out.get("section_draft")
+        if isinstance(section_draft, dict):
+            merged_section_drafts.append(section_draft)
 
     return normalize_section_writer_payload(merged)
 
