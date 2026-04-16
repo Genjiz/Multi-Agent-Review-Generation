@@ -85,6 +85,225 @@ class TestSectionWriterRuntime(unittest.TestCase):
         self.assertIn("claims", saved_claim_citation)
         self.assertNotEqual(section_stage_output, final_claim_citation)
 
+    def test_run_section_writer_agent_prefers_comparator_section_claim_seeds(self) -> None:
+        from review_pipeline.agents.runtime import build_agent_run_request
+        from review_pipeline.agents.section_writer import run_section_writer_agent
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        paper_one = request.papers[0]
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {"section_id": "sec_1", "title": "Comparison", "objective": "Compare the methods", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "sec_1", "paper_ids": [paper_one["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_body_sections": ["Comparison"],
+            },
+        }
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
+                {
+                    "section_id": "sec_1",
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_1",
+                            "normalized_statement": "Section one statement.",
+                            "dimension_values": {"method_core": "intro"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                        }
+                    ],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_1",
+                            "claim_text": "Legacy section claim.",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
+                }
+            ],
+            [
+                {
+                    "evidence_id": "ev_1",
+                    "paper_id": paper_one["paper_id"],
+                    "span": "abstract:1",
+                    "text": "Evidence one.",
+                }
+            ],
+        )
+        request.stage_outputs["comparison_matrix"]["section_claim_seeds"] = [
+            {
+                "section_id": "sec_1",
+                "claim_id": "seed_1",
+                "claim_text": "Comparator seed claim.",
+                "source_paper_ids": [paper_one["paper_id"]],
+                "evidence_spans": [f"{paper_one['paper_id']}:abstract:9"],
+            }
+        ]
+
+        captured_payloads: list[dict[str, object]] = []
+
+        def invoke_stage(agent_name: str, payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "section_writer")
+            captured_payloads.append(payload)
+            target_section = payload["section_task"]
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "section_draft": {
+                    "section_id": target_section["section_id"],
+                    "title": target_section["title"],
+                    "markdown": "Comparison draft",
+                    "used_paper_ids": [paper_one["paper_id"]],
+                },
+                "section_claim_trace": {
+                    "version": 1,
+                    "topic_id": request.topic_id,
+                    "section_id": target_section["section_id"],
+                    "highlight_strategy": request.highlight_strategy,
+                    "claims": [
+                        {
+                            "claim_id": "comparison_claim_1",
+                            "section_id": target_section["section_id"],
+                            "claim_text": "Comparison claim.",
+                            "source_claim_ids": ["seed_1"],
+                            "cited_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                            "support_level": "strong",
+                            "status": "supported",
+                            "evidence_source": "mixed",
+                        }
+                    ],
+                },
+            }
+
+        request.invoke_stage = invoke_stage
+        run_section_writer_agent(request)
+
+        self.assertEqual(len(captured_payloads), 1)
+        self.assertEqual(captured_payloads[0]["section_claim_seed"][0]["claim_id"], "seed_1")
+        self.assertEqual(
+            captured_payloads[0]["section_claim_seed"][0]["claim_text"],
+            "Comparator seed claim.",
+        )
+        self.assertEqual(
+            captured_payloads[0]["section_claim_seed"][0]["evidence_spans"],
+            [f"{paper_one['paper_id']}:abstract:9"],
+        )
+
+    def test_run_section_writer_agent_synthesizes_section_claim_seeds_for_legacy_matrix(self) -> None:
+        from review_pipeline.agents.runtime import build_agent_run_request
+        from review_pipeline.agents.section_writer import run_section_writer_agent
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        paper_one = request.papers[0]
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {"section_id": "sec_1", "title": "Comparison", "objective": "Compare the methods", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "sec_1", "paper_ids": [paper_one["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_body_sections": ["Comparison"],
+            },
+        }
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
+                {
+                    "section_id": "sec_1",
+                    "dimensions": ["method_core"],
+                    "items": [],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_legacy_1",
+                            "claim_text": "Legacy claim.",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
+                }
+            ],
+            [
+                {
+                    "evidence_id": "ev_legacy_1",
+                    "paper_id": paper_one["paper_id"],
+                    "span": "abstract:1",
+                    "text": "Legacy evidence.",
+                }
+            ],
+        )
+
+        captured_payloads: list[dict[str, object]] = []
+
+        def invoke_stage(agent_name: str, payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "section_writer")
+            captured_payloads.append(payload)
+            target_section = payload["section_task"]
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "section_draft": {
+                    "section_id": target_section["section_id"],
+                    "title": target_section["title"],
+                    "markdown": "Comparison draft",
+                    "used_paper_ids": [paper_one["paper_id"]],
+                },
+                "section_claim_trace": {
+                    "version": 1,
+                    "topic_id": request.topic_id,
+                    "section_id": target_section["section_id"],
+                    "highlight_strategy": request.highlight_strategy,
+                    "claims": [
+                        {
+                            "claim_id": "comparison_claim_1",
+                            "section_id": target_section["section_id"],
+                            "claim_text": "Comparison claim.",
+                            "source_claim_ids": ["cb_legacy_1"],
+                            "cited_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                            "support_level": "strong",
+                            "status": "supported",
+                            "evidence_source": "mixed",
+                        }
+                    ],
+                },
+            }
+
+        request.invoke_stage = invoke_stage
+        run_section_writer_agent(request)
+
+        self.assertEqual(len(captured_payloads), 1)
+        self.assertEqual(captured_payloads[0]["section_claim_seed"][0]["claim_id"], "cb_legacy_1")
+        self.assertEqual(
+            captured_payloads[0]["section_claim_seed"][0]["evidence_spans"],
+            [f"{paper_one['paper_id']}:abstract:1"],
+        )
+
     def test_run_section_writer_agent_invokes_model_once_per_section_and_aggregates(self) -> None:
         from review_pipeline.agents.runtime import build_agent_run_request
         from review_pipeline.agents.section_writer import run_section_writer_agent

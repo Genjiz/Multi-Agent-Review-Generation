@@ -246,10 +246,46 @@ def _build_section_matrix_view(comparison_out: dict[str, Any], section_id: str) 
 
 
 def _build_section_claim_seed_view(
+    comparison_out: dict[str, Any],
+    section_matrix: dict[str, Any],
+    section_id: str,
+    evidence_bank: Any,
+) -> list[dict[str, Any]]:
+    """优先使用 comparator 显式 seed；缺失时再回放旧式 claim_bank。"""
+    explicit_seeds = comparison_out.get("section_claim_seeds")
+    if isinstance(explicit_seeds, list):
+        scoped_explicit_seeds: list[dict[str, Any]] = []
+        for seed in explicit_seeds:
+            if not isinstance(seed, dict) or str(seed.get("section_id")) != section_id:
+                continue
+            cited_paper_ids = dedupe_string_list(seed.get("source_paper_ids") or seed.get("cited_paper_ids"))
+            raw_spans = seed.get("evidence_spans")
+            evidence_spans = dedupe_string_list(
+                [str(span) for span in raw_spans if span is not None]
+            ) if isinstance(raw_spans, list) else []
+            scoped_explicit_seeds.append(
+                {
+                    "claim_id": str(seed.get("claim_id") or "").strip(),
+                    "section_id": section_id,
+                    "claim_text": str(seed.get("claim_text") or "").strip(),
+                    "cited_paper_ids": cited_paper_ids,
+                    "evidence_spans": evidence_spans,
+                    "support_level": "medium" if evidence_spans else "weak",
+                    "status": "supported" if evidence_spans else "weak",
+                    "evidence_source": "mixed",
+                }
+            )
+        if scoped_explicit_seeds:
+            return scoped_explicit_seeds
+
+    return _build_legacy_section_claim_seed_view(section_matrix, evidence_bank)
+
+
+def _build_legacy_section_claim_seed_view(
     section_matrix: dict[str, Any],
     evidence_bank: Any,
 ) -> list[dict[str, Any]]:
-    """从章节比较矩阵和证据库临时组装 section_claim_seed。"""
+    """从章节比较矩阵和证据库临时组装旧式 section_claim_seed。"""
     evidence_items = evidence_bank if isinstance(evidence_bank, list) else []
     evidence_by_paper_id: dict[str, list[str]] = {}
     for evidence in evidence_items:
@@ -301,7 +337,12 @@ def build_section_writer_section_view(
     return {
         "section_task": _build_section_task_view(planner_out, section_id),
         "section_matrix": section_matrix,
-        "section_claim_seed": _build_section_claim_seed_view(section_matrix, comparison_out.get("evidence_bank")),
+        "section_claim_seed": _build_section_claim_seed_view(
+            comparison_out,
+            section_matrix,
+            section_id,
+            comparison_out.get("evidence_bank"),
+        ),
     }
 
 

@@ -19,6 +19,7 @@ from review_pipeline.agents.runtime import (
 from review_pipeline.contracts import (
     assert_strategy_equal,
     build_comparator_visible_payload,
+    dedupe_string_list,
     extract_strategy,
     normalize_comparison_matrix_payload,
     runtime_generated_at_utc,
@@ -79,6 +80,89 @@ def _normalize_section_matrix_raw_output(section_matrix: dict[str, Any]) -> dict
     return prepared
 
 
+def _normalize_section_claim_seed_raw_output(section_claim_seed: dict[str, Any]) -> dict[str, Any]:
+    """在严格合同校验前，收口单个章节 seed 的宽松字段格式。"""
+    prepared = dict(section_claim_seed)
+    prepared["section_id"] = str(prepared.get("section_id") or "").strip()
+    prepared["claim_id"] = str(prepared.get("claim_id") or "").strip()
+    prepared["claim_text"] = str(prepared.get("claim_text") or "").strip()
+    prepared["source_paper_ids"] = dedupe_string_list(prepared.get("source_paper_ids"))
+    prepared["evidence_ids"] = dedupe_string_list(prepared.get("evidence_ids"))
+    raw_spans = prepared.get("evidence_spans")
+    if isinstance(raw_spans, list):
+        prepared["evidence_spans"] = [str(span) for span in raw_spans if span is not None]
+    else:
+        prepared["evidence_spans"] = []
+    return prepared
+
+
+def _compose_evidence_span(paper_id: str, span: str | None) -> str:
+    """将 evidence_bank 的 paper/span 组合成可追溯的定位字符串。"""
+    paper_token = str(paper_id or "").strip()
+    span_token = str(span or "").strip()
+    if not paper_token:
+        return span_token
+    if not span_token:
+        return paper_token
+    if span_token.startswith(f"{paper_token}:") or span_token == paper_token:
+        return span_token
+    return f"{paper_token}:{span_token}"
+
+
+def _build_section_claim_seeds(comparison_out: dict[str, Any]) -> list[dict[str, Any]]:
+    """从章节矩阵与 evidence_bank 回放生成 section_writer 可消费的 seed。"""
+    evidence_bank = comparison_out.get("evidence_bank")
+    evidence_items = evidence_bank if isinstance(evidence_bank, list) else []
+    evidence_by_paper: dict[str, list[dict[str, Any]]] = {}
+    for evidence in evidence_items:
+        if not isinstance(evidence, dict):
+            continue
+        paper_id = str(evidence.get("paper_id") or "").strip()
+        if not paper_id:
+            continue
+        evidence_by_paper.setdefault(paper_id, []).append(evidence)
+
+    section_claim_seeds: list[dict[str, Any]] = []
+    section_matrices = comparison_out.get("section_matrices")
+    if not isinstance(section_matrices, list):
+        return section_claim_seeds
+
+    for section_matrix in section_matrices:
+        if not isinstance(section_matrix, dict):
+            continue
+        section_id = str(section_matrix.get("section_id") or "").strip()
+        if not section_id:
+            continue
+        claim_bank = section_matrix.get("claim_bank")
+        if not isinstance(claim_bank, list):
+            continue
+        for claim in claim_bank:
+            if not isinstance(claim, dict):
+                continue
+            source_paper_ids = dedupe_string_list(claim.get("source_paper_ids"))
+            evidence_ids: list[str] = []
+            evidence_spans: list[str] = []
+            for paper_id in source_paper_ids:
+                for evidence in evidence_by_paper.get(paper_id, []):
+                    evidence_id = str(evidence.get("evidence_id") or "").strip()
+                    if evidence_id and evidence_id not in evidence_ids:
+                        evidence_ids.append(evidence_id)
+                    evidence_span = _compose_evidence_span(paper_id, evidence.get("span"))
+                    if evidence_span and evidence_span not in evidence_spans:
+                        evidence_spans.append(evidence_span)
+            section_claim_seeds.append(
+                {
+                    "section_id": section_id,
+                    "claim_id": str(claim.get("claim_id") or "").strip(),
+                    "claim_text": str(claim.get("claim_text") or "").strip(),
+                    "source_paper_ids": source_paper_ids,
+                    "evidence_ids": evidence_ids,
+                    "evidence_spans": evidence_spans,
+                }
+            )
+    return section_claim_seeds
+
+
 def _prepare_comparator_raw_output(raw_payload: dict[str, Any]) -> dict[str, Any]:
     """在严格合同校验前，收口真实模型常见的宽松返回格式。"""
     prepared = dict(raw_payload)
@@ -112,6 +196,15 @@ def run_comparator_agent(request: AgentRunRequest) -> AgentRunResult:
     comparator_payload = build_comparator_visible_payload(comparator_input.model_dump(mode="json", exclude_none=True))
     raw_output = request.invoke_stage("comparator", comparator_payload)
     comparator_candidate = normalize_comparison_matrix_payload(_prepare_comparator_raw_output(raw_output))
+    section_claim_seeds = comparator_candidate.get("section_claim_seeds")
+    if isinstance(section_claim_seeds, list) and section_claim_seeds:
+        comparator_candidate["section_claim_seeds"] = [
+            _normalize_section_claim_seed_raw_output(section_claim_seed)
+            for section_claim_seed in section_claim_seeds
+            if isinstance(section_claim_seed, dict)
+        ]
+    else:
+        comparator_candidate["section_claim_seeds"] = _build_section_claim_seeds(comparator_candidate)
     comparator_candidate["generated_at_utc"] = str(
         comparator_candidate.get("generated_at_utc") or runtime_generated_at_utc()
     )

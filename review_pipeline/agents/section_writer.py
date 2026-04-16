@@ -405,6 +405,13 @@ def _paper_ids_for_section(
                 continue
             paper_ids.extend(item.get("paper_ids", []))
 
+    section_claim_seeds = comparison_out.get("section_claim_seeds")
+    if isinstance(section_claim_seeds, list):
+        for seed in section_claim_seeds:
+            if not isinstance(seed, dict) or str(seed.get("section_id")) != section_id:
+                continue
+            paper_ids.extend(seed.get("source_paper_ids", []))
+
     section_matrices = comparison_out.get("section_matrices")
     if not isinstance(section_matrices, list):
         return dedupe_string_list(paper_ids)

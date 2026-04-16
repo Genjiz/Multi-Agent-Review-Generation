@@ -39,6 +39,15 @@ class TestComparatorRuntime(unittest.TestCase):
         self.assertTrue(result.artifacts["comparison_matrix"].exists())
         self.assertNotIn("items", result.output)
         self.assertEqual(result.output["section_matrices"][0]["section_id"], "sec_1")
+        self.assertEqual(result.output["section_claim_seeds"][0]["section_id"], "sec_1")
+        self.assertEqual(
+            result.output["section_claim_seeds"][0]["source_paper_ids"],
+            [request.agent_papers[0]["paper_id"], request.agent_papers[1]["paper_id"]],
+        )
+        self.assertEqual(
+            result.output["section_claim_seeds"][0]["evidence_spans"],
+            [f"{request.agent_papers[0]['paper_id']}:abstract:1"],
+        )
 
     def test_run_comparator_agent_normalizes_dimension_objects_and_runtime_version(self) -> None:
         from review_pipeline.agents.comparator import run_comparator_agent
@@ -86,6 +95,15 @@ class TestComparatorRuntime(unittest.TestCase):
                         "source_paper_ids": [first_paper_id, first_paper_id],
                     }
                 ],
+                "section_claim_seeds": [
+                    {
+                        "section_id": "sec_1",
+                        "claim_id": "cb_1",
+                        "claim_text": "A differs from B.",
+                        "source_paper_ids": [first_paper_id, first_paper_id],
+                        "evidence_spans": [0, 1],
+                    }
+                ],
                 "evidence_bank": [
                     {
                         "evidence_id": "ev_1",
@@ -120,6 +138,14 @@ class TestComparatorRuntime(unittest.TestCase):
             [first_paper_id],
         )
         self.assertNotIn("section_id", result.output["section_matrices"][0]["claim_bank"][0])
+        self.assertEqual(
+            result.output["section_claim_seeds"][0]["source_paper_ids"],
+            [first_paper_id],
+        )
+        self.assertEqual(
+            result.output["section_claim_seeds"][0]["evidence_spans"],
+            ["0", "1"],
+        )
 
     def test_run_comparator_agent_hides_highlight_payload_and_uses_agent_papers(self) -> None:
         from review_pipeline.agents.comparator import run_comparator_agent
