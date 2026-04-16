@@ -26,7 +26,10 @@ from review_pipeline.agent_contracts.intro_conclusion_writer import (
 )
 from review_pipeline.agent_contracts.planner import PlannerInput, PlannerOutput
 from review_pipeline.agent_contracts.review_editor import ReviewEditorInput, ReviewEditorOutput
-from review_pipeline.agent_contracts.section_writer import SectionWriterInput, SectionWriterOutput
+from review_pipeline.agent_contracts.section_writer import (
+    SectionWriterSectionInput,
+    SectionWriterSectionOutput,
+)
 
 
 @dataclass(frozen=True)
@@ -92,7 +95,7 @@ def get_shared_model_bindings() -> list[SharedModelBinding]:
         SharedModelBinding(
             title="ClaimCitation",
             model_cls=ClaimCitation,
-            summary="正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 section_writer 首次生成，后续继续传给 intro_conclusion_writer、review_editor 与 auditor。",
+            summary="正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 runtime 聚合各章 section_claim_trace 形成，再继续传给 intro_conclusion_writer、review_editor 与 auditor。",
         ),
     ]
 
@@ -120,8 +123,8 @@ def get_agent_doc_bindings() -> list[AgentDocBinding]:
             prompt_path="prompts/section_writer.md",
             schema_path="schemas/claim_citation.schema.json",
             schema_note="当前 schema 快照用于兼容校验 `claim_citation` 子对象，而不是整份 SectionWriterOutput。",
-            input_model_cls=SectionWriterInput,
-            output_model_cls=SectionWriterOutput,
+            input_model_cls=SectionWriterSectionInput,
+            output_model_cls=SectionWriterSectionOutput,
         ),
         AgentDocBinding(
             title="Intro / Conclusion Writer",

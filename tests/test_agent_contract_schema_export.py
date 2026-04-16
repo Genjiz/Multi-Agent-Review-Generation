@@ -25,6 +25,7 @@ class TestAgentContractSchemaExport(TestCase):
         schema = build_runtime_schema_bundle()["comparison_matrix"]
 
         self.assertIn("section_matrices", schema["properties"])
+        self.assertIn("section_claim_seeds", schema["properties"])
         self.assertNotIn("dimensions", schema["properties"])
         self.assertNotIn("items", schema["properties"])
         self.assertNotIn("claim_bank", schema["properties"])

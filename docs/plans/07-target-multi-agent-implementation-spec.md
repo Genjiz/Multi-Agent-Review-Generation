@@ -269,32 +269,29 @@
 输入：`claim_bank_v1.json`、摘要/亮点证据片段  
 输出：`02_comparator/evidence_bank_v1.json`
 
-步骤 `C4` 初始 `claim_citation` 构建  
+步骤 `C4` 初始 claim seed 构建  
 输入：`comparison_matrix_v1.json`、`evidence_bank_v1.json`  
-输出：`02_comparator/claim_citation_v1.json`
+输出：为 `comparison_matrix_v1.json` 补齐 `section_claim_seeds[]`
 
 ## 3.4 `Section Writer`
 
-步骤 `S1` 章节微规划  
-输入：`outline_v*.json`、`comparison_matrix_v1.json`、`claim_citation_v1.json`  
-输出：`03_sections/section_plan_<section_id>_v1.json`
-
-步骤 `S2` 带文内引用的章节草稿生成  
-输入：章节微规划、`reference_registry.json`  
+步骤 `S1` 单章节草稿生成  
+输入：当前章节的 `section_task`、`section_matrix`、`section_claim_seed`、`reference_registry.json`  
 输出：`03_sections/section_<section_id>_draft_v1.md`
 
-步骤 `S3` 论断追踪回填  
-输入：章节草稿、`claim_citation_v1.json`  
+步骤 `S2` 章节 claim trace 回填  
+输入：章节草稿、当前章节的 `section_claim_seed`  
 输出：`03_sections/section_claim_trace_<section_id>_v1.json`
 
-步骤 `S4` 章节修订循环  
-输入：`patch_tasks_section_<section_id>_v*.json`  
-输出：`section_<section_id>_draft_v2+.md`
+步骤 `S3` 章节修订循环  
+输入：`patch_tasks_section_<section_id>_v*.json`、上一轮章节输出  
+输出：`section_<section_id>_draft_v2+.md`、`section_claim_trace_<section_id>_v2+.json`
 
 说明：
 
-1. `Section Writer` 在单章节调用中应直接消费当前 `section_id` 对应的 `section_matrix`，而不是再从全局扁平 `items / claim_bank` 中做二次过滤。
-2. `comparison_matrix_v*.json` 顶层仍可携带共享 `evidence_bank`，供当前章节内的条目和论断追溯证据片段。
+1. `Section Writer` 在单章节调用中应直接消费当前 `section_id` 对应的 `section_task / section_matrix / section_claim_seed`，而不是再从全局扁平 `items / claim_bank` 中做二次过滤。
+2. `comparison_matrix_v*.json` 顶层仍可携带共享 `evidence_bank`，供当前章节内的条目、seed 与 trace 追溯证据片段。
+3. 全局 `claim_citation` 不再要求由 `Section Writer` 单次模型输出直接生成，而是由 runtime 聚合全部 `section_claim_trace_<section_id>_v*.json` 后形成，再交给下游 agent 消费。
 
 ## 3.5 `Intro/Conclusion Writer`
 
