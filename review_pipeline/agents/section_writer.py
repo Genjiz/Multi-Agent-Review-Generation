@@ -532,7 +532,8 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
             continue
 
         section_view = build_section_writer_section_view(planner_out, comparator_out, section_id)
-        section_paper_ids = section_view["section_task"]["planned_paper_ids"]
+        # 运行时裁剪仍需要保留 comparator 显式整理出的论文，否则 planner 覆盖不完整时会误删可用上下文。
+        section_paper_ids = _paper_ids_for_section(planner_out, comparator_out, section_id)
         scoped_papers = _filter_papers_for_section(request.agent_papers, section_paper_ids)
         scoped_reference_registry = scope_reference_registry(
             request.reference_registry,
