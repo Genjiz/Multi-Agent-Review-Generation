@@ -158,7 +158,7 @@ class TestSectionWriterRuntime(unittest.TestCase):
         def invoke_stage(agent_name: str, payload: dict[str, object]) -> dict[str, object]:
             self.assertEqual(agent_name, "section_writer")
             captured_payloads.append(payload)
-            target_section = payload["planner_outline"]["sections"][0]
+            target_section = payload["section_task"]
             section_id = target_section["section_id"]
             paper_id = payload["papers"][0]["paper_id"]
             return {
@@ -197,19 +197,21 @@ class TestSectionWriterRuntime(unittest.TestCase):
 
         self.assertEqual(len(captured_payloads), 2)
         self.assertEqual(
-            [payload["planner_outline"]["sections"][0]["section_id"] for payload in captured_payloads],
+            [payload["section_task"]["section_id"] for payload in captured_payloads],
             ["sec_1", "sec_2"],
         )
         self.assertEqual(
             [payload["papers"][0]["paper_id"] for payload in captured_payloads],
             [paper_one["paper_id"], paper_two["paper_id"]],
         )
-        self.assertTrue(all(len(payload["comparison_matrix"]["section_matrices"]) == 1 for payload in captured_payloads))
         self.assertEqual(
-            [payload["comparison_matrix"]["section_matrices"][0]["section_id"] for payload in captured_payloads],
+            [payload["section_matrix"]["section_id"] for payload in captured_payloads],
             ["sec_1", "sec_2"],
         )
-        self.assertTrue(all("items" not in payload["comparison_matrix"] for payload in captured_payloads))
+        self.assertEqual(
+            [payload["section_claim_seed"][0]["claim_id"] for payload in captured_payloads],
+            ["cb_1", "cb_2"],
+        )
         self.assertEqual(len(result.output["section_drafts"]), 2)
         self.assertEqual(len(result.output["claim_citation"]["claims"]), 2)
 
@@ -259,6 +261,34 @@ class TestSectionWriterRuntime(unittest.TestCase):
                         }
                     ],
                     "claim_bank": [],
+                },
+                {
+                    "section_id": "sec_2",
+                    "dimensions": ["future_direction"],
+                    "items": [
+                        {
+                            "item_id": "cmp_2",
+                            "normalized_statement": "Section two statement.",
+                            "dimension_values": {"future_direction": "open_problem"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:2"],
+                        }
+                    ],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_2",
+                            "claim_text": "Section two claim.",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
+                }
+            ],
+            [
+                {
+                    "evidence_id": "ev_1",
+                    "paper_id": paper_one["paper_id"],
+                    "span": "abstract:1",
+                    "text": "Evidence one.",
                 }
             ],
         )
@@ -483,10 +513,10 @@ class TestSectionWriterRuntime(unittest.TestCase):
 
         self.assertEqual(len(captured_payloads), 2)
         self.assertIn("revision_request", captured_payloads[1])
-        self.assertIn("previous_output", captured_payloads[1])
-        self.assertNotIn("version", captured_payloads[1]["previous_output"])
+        self.assertIn("previous_section_output", captured_payloads[1])
+        self.assertNotIn("version", captured_payloads[1]["previous_section_output"])
         self.assertEqual(
-            captured_payloads[1]["previous_output"]["claim_citation"]["highlight_strategy"],
+            captured_payloads[1]["previous_section_output"]["section_claim_trace"]["highlight_strategy"],
             {
                 "representation": "r1",
                 "source": "author_highlights",
@@ -542,7 +572,21 @@ class TestSectionWriterRuntime(unittest.TestCase):
                             "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
                         }
                     ],
-                    "claim_bank": [],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_1",
+                            "claim_text": "Section one claim.",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
+                }
+            ],
+            [
+                {
+                    "evidence_id": "ev_1",
+                    "paper_id": paper_one["paper_id"],
+                    "span": "abstract:1",
+                    "text": "Evidence one.",
                 }
             ],
         )
@@ -595,30 +639,34 @@ class TestSectionWriterRuntime(unittest.TestCase):
         )
         self.assertEqual(captured_payload["highlight_payload"]["representation"], "r1")
         self.assertNotIn("schema_version", captured_payload["highlight_payload"])
-        self.assertNotIn("version", captured_payload["planner_outline"])
-        self.assertNotIn("generated_at_utc", captured_payload["planner_outline"])
-        self.assertNotIn("version", captured_payload["comparison_matrix"])
-        self.assertNotIn("generated_at_utc", captured_payload["comparison_matrix"])
         self.assertEqual(
-            captured_payload["planner_outline"]["highlight_strategy"],
-            {
-                "representation": "r1",
-                "source": "author_highlights",
-            },
-        )
-        self.assertEqual(
-            captured_payload["comparison_matrix"]["highlight_strategy"],
-            {
-                "representation": "r1",
-                "source": "author_highlights",
-            },
-        )
-        self.assertEqual(len(captured_payload["comparison_matrix"]["section_matrices"]), 1)
-        self.assertEqual(
-            captured_payload["comparison_matrix"]["section_matrices"][0]["section_id"],
+            captured_payload["section_task"]["section_id"],
             "sec_1",
         )
-        self.assertNotIn("items", captured_payload["comparison_matrix"])
+        self.assertEqual(
+            captured_payload["section_task"]["planned_paper_ids"],
+            [paper_one["paper_id"]],
+        )
+        self.assertEqual(
+            captured_payload["section_matrix"]["section_id"],
+            "sec_1",
+        )
+        self.assertEqual(
+            captured_payload["section_claim_seed"][0]["claim_id"],
+            "cb_1",
+        )
+        self.assertEqual(
+            captured_payload["section_claim_seed"][0]["cited_paper_ids"],
+            [paper_one["paper_id"]],
+        )
+        self.assertEqual(
+            captured_payload["section_claim_seed"][0]["evidence_spans"],
+            [f"{paper_one['paper_id']}:abstract:1"],
+        )
+        self.assertNotIn("planner_outline", captured_payload)
+        self.assertNotIn("comparison_matrix", captured_payload)
+        self.assertNotIn("highlight_strategy", captured_payload["section_task"])
+        self.assertNotIn("highlight_strategy", captured_payload["section_matrix"])
         self.assertEqual(
             [paper["paper_id"] for paper in captured_payload["highlight_payload"]["papers"]],
             [paper_one["paper_id"]],
@@ -698,7 +746,7 @@ class TestSectionWriterRuntime(unittest.TestCase):
         def invoke_stage(agent_name: str, payload: dict[str, object]) -> dict[str, object]:
             self.assertEqual(agent_name, "section_writer")
             captured_payloads.append(payload)
-            target_section = payload["planner_outline"]["sections"][0]
+            target_section = payload["section_task"]
             return {
                 "topic_id": request.topic_id,
                 "highlight_strategy": request.highlight_strategy,
@@ -732,10 +780,7 @@ class TestSectionWriterRuntime(unittest.TestCase):
         result = run_section_writer_agent(request)
 
         self.assertEqual(len(captured_payloads), 1)
-        self.assertEqual(
-            captured_payloads[0]["planner_outline"]["sections"][0]["section_id"],
-            "comparison",
-        )
+        self.assertEqual(captured_payloads[0]["section_task"]["section_id"], "comparison")
         self.assertEqual(
             [draft["section_id"] for draft in result.output["section_drafts"]],
             ["comparison"],

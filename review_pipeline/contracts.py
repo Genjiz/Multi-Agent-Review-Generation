@@ -165,6 +165,146 @@ def normalize_intro_payload(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def _build_section_task_view(planner_out: dict[str, Any], section_id: str) -> dict[str, Any]:
+    """从 planner_outline 中提取单章写作任务视图。"""
+    sections = planner_out.get("sections")
+    if not isinstance(sections, list):
+        raise ValueError("planner_outline.sections must be a list")
+
+    target_section = next(
+        (
+            section
+            for section in sections
+            if isinstance(section, dict) and str(section.get("section_id")) == section_id
+        ),
+        None,
+    )
+    if not isinstance(target_section, dict):
+        raise ValueError(f"planner_outline is missing target section: {section_id}")
+
+    coverage_plan = planner_out.get("coverage_plan")
+    planned_paper_ids: list[str] = []
+    if isinstance(coverage_plan, list):
+        for item in coverage_plan:
+            if not isinstance(item, dict) or str(item.get("section_id")) != section_id:
+                continue
+            planned_paper_ids.extend(item.get("paper_ids", []))
+
+    subsections = target_section.get("subsections")
+    scoped_subsections: list[dict[str, Any]] = []
+    if isinstance(subsections, list):
+        for subsection in subsections:
+            if not isinstance(subsection, dict):
+                continue
+            scoped_subsections.append(
+                {
+                    "subsection_id": str(subsection.get("subsection_id") or "").strip(),
+                    "title": str(subsection.get("title") or "").strip(),
+                    "objective": str(subsection.get("objective") or "").strip(),
+                }
+            )
+
+    return {
+        "section_id": str(target_section.get("section_id") or section_id),
+        "title": str(target_section.get("title") or "").strip(),
+        "objective": str(target_section.get("objective") or "").strip(),
+        "subsections": scoped_subsections,
+        "planned_paper_ids": dedupe_string_list(planned_paper_ids),
+    }
+
+
+def _build_section_matrix_view(comparison_out: dict[str, Any], section_id: str) -> dict[str, Any]:
+    """从 comparison_matrix 中提取当前章节的比较矩阵视图。"""
+    section_matrices = comparison_out.get("section_matrices")
+    target_section_matrix = None
+    if isinstance(section_matrices, list):
+        target_section_matrix = next(
+            (
+                section_matrix
+                for section_matrix in section_matrices
+                if isinstance(section_matrix, dict) and str(section_matrix.get("section_id")) == section_id
+            ),
+            None,
+        )
+
+    if not isinstance(target_section_matrix, dict):
+        target_section_matrix = {
+            "section_id": section_id,
+            "dimensions": [],
+            "items": [],
+            "claim_bank": [],
+        }
+
+    scoped_matrix = {
+        "section_id": str(target_section_matrix.get("section_id") or section_id),
+        "dimensions": list(target_section_matrix.get("dimensions") or []),
+        "items": list(target_section_matrix.get("items") or []),
+        "claim_bank": list(target_section_matrix.get("claim_bank") or []),
+    }
+    _normalize_section_matrix_payload(scoped_matrix)
+    return scoped_matrix
+
+
+def _build_section_claim_seed_view(
+    section_matrix: dict[str, Any],
+    evidence_bank: Any,
+) -> list[dict[str, Any]]:
+    """从章节比较矩阵和证据库临时组装 section_claim_seed。"""
+    evidence_items = evidence_bank if isinstance(evidence_bank, list) else []
+    evidence_by_paper_id: dict[str, list[str]] = {}
+    for evidence in evidence_items:
+        if not isinstance(evidence, dict):
+            continue
+        paper_id = str(evidence.get("paper_id") or "").strip()
+        if not paper_id:
+            continue
+        span = str(evidence.get("span") or "").strip()
+        if span:
+            evidence_by_paper_id.setdefault(paper_id, []).append(f"{paper_id}:{span}")
+
+    section_id = str(section_matrix.get("section_id") or "").strip()
+    claim_bank = section_matrix.get("claim_bank")
+    if not isinstance(claim_bank, list):
+        return []
+
+    section_claim_seed: list[dict[str, Any]] = []
+    for claim in claim_bank:
+        if not isinstance(claim, dict):
+            continue
+        cited_paper_ids = dedupe_string_list(claim.get("source_paper_ids"))
+        evidence_spans: list[str] = []
+        for paper_id in cited_paper_ids:
+            evidence_spans.extend(evidence_by_paper_id.get(paper_id, []))
+
+        section_claim_seed.append(
+            {
+                "claim_id": str(claim.get("claim_id") or "").strip(),
+                "section_id": section_id,
+                "claim_text": str(claim.get("claim_text") or "").strip(),
+                "cited_paper_ids": cited_paper_ids,
+                "evidence_spans": dedupe_string_list(evidence_spans),
+                "support_level": "medium" if evidence_spans else "weak",
+                "status": "supported" if evidence_spans else "weak",
+                "evidence_source": "mixed",
+            }
+        )
+    return section_claim_seed
+
+
+def build_section_writer_section_view(
+    planner_out: dict[str, Any],
+    comparison_out: dict[str, Any],
+    section_id: str,
+) -> dict[str, Any]:
+    """为 section_writer 运行时构造章节级输入视图。"""
+    section_matrix = _build_section_matrix_view(comparison_out, section_id)
+    return {
+        "section_task": _build_section_task_view(planner_out, section_id),
+        "section_matrix": section_matrix,
+        "section_claim_seed": _build_section_claim_seed_view(section_matrix, comparison_out.get("evidence_bank")),
+    }
+
+
 def build_model_visible_payload(payload: Any) -> Any:
     """递归裁剪模型可见输入，剥离 runtime 追踪元数据。"""
 

@@ -9,7 +9,7 @@ from typing import Any
 
 from review_pipeline.artifacts import save_json
 from review_pipeline.agent_contracts.section_writer import (
-    SectionWriterInput,
+    SectionWriterSectionInput,
     SectionWriterOutput,
     SectionWriterRevisionRequest,
 )
@@ -25,6 +25,7 @@ from review_pipeline.agents.runtime import (
 from review_pipeline.contracts import (
     assert_strategy_equal,
     build_model_visible_payload,
+    build_section_writer_section_view,
     dedupe_string_list,
     extract_strategy,
     normalize_section_writer_payload,
@@ -206,6 +207,40 @@ def _build_revision_request(section_id: str, issues: list[dict[str, str]]) -> Se
     )
 
 
+def _build_previous_section_output(section_out: dict[str, Any], section_id: str) -> dict[str, Any]:
+    """把阶段级输出收口成 section-scoped 的上一轮结果。"""
+    section_drafts = section_out.get("section_drafts")
+    section_draft = None
+    if isinstance(section_drafts, list):
+        section_draft = next(
+            (
+                draft
+                for draft in section_drafts
+                if isinstance(draft, dict) and str(draft.get("section_id")) == section_id
+            ),
+            None,
+        )
+
+    claim_citation = section_out.get("claim_citation")
+    claims = claim_citation.get("claims") if isinstance(claim_citation, dict) else []
+    section_claims = [
+        claim
+        for claim in claims
+        if isinstance(claim, dict) and str(claim.get("section_id")) == section_id
+    ]
+
+    return {
+        "section_draft": dict(section_draft or {"section_id": section_id, "title": "", "markdown": "", "used_paper_ids": []}),
+        "section_claim_trace": {
+            "version": int(claim_citation.get("version", 1)) if isinstance(claim_citation, dict) else 1,
+            "topic_id": str(section_out.get("topic_id") or ""),
+            "section_id": section_id,
+            "highlight_strategy": section_out.get("highlight_strategy"),
+            "claims": section_claims,
+        },
+    }
+
+
 def _validate_section_claim_citation(
     request: AgentRunRequest,
     scoped_section_out: dict[str, Any],
@@ -263,7 +298,7 @@ def _invoke_section_writer_with_optional_repair(
         mode="json",
         exclude_none=True,
     )
-    repair_payload["previous_output"] = first_output
+    repair_payload["previous_section_output"] = _build_previous_section_output(first_output, section_id)
     repaired_output = _normalize_and_validate_section_output(
         request,
         request.invoke_stage("section_writer", build_model_visible_payload(repair_payload)),
@@ -496,13 +531,8 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
         if not section_id:
             continue
 
-        scoped_planner_outline = _filter_planner_outline_for_section(planner_out, section_id)
-        section_paper_ids = _paper_ids_for_section(planner_out, comparator_out, section_id)
-        scoped_comparison_matrix = _filter_comparison_matrix_for_section(
-            comparator_out,
-            section_id,
-            section_paper_ids,
-        )
+        section_view = build_section_writer_section_view(planner_out, comparator_out, section_id)
+        section_paper_ids = section_view["section_task"]["planned_paper_ids"]
         scoped_papers = _filter_papers_for_section(request.agent_papers, section_paper_ids)
         scoped_reference_registry = scope_reference_registry(
             request.reference_registry,
@@ -515,11 +545,12 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
                 allowed_paper_ids=section_paper_ids,
             )
 
-        section_input = SectionWriterInput(
+        section_input = SectionWriterSectionInput(
             topic_id=request.topic_id,
             highlight_strategy=request.highlight_strategy,
-            planner_outline=scoped_planner_outline,
-            comparison_matrix=scoped_comparison_matrix,
+            section_task=section_view["section_task"],
+            section_matrix=section_view["section_matrix"],
+            section_claim_seed=section_view["section_claim_seed"],
             reference_registry=scoped_reference_registry,
             papers=scoped_papers,
             highlight_payload=scoped_highlight_payload,
