@@ -59,6 +59,32 @@ class TestSectionWriterRuntime(unittest.TestCase):
         self.assertTrue(result.artifacts["claim_citation"].exists())
         self.assertIn("claim_citation", result.output)
 
+    def test_run_section_writer_agent_keeps_section_draft_artifact_separate_from_claim_citation(self) -> None:
+        from review_pipeline.agents.comparator import run_comparator_agent
+        from review_pipeline.agents.planner import run_planner_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+        from review_pipeline.agents.section_writer import run_section_writer_agent
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        run_planner_agent(request)
+        run_comparator_agent(request)
+        result = run_section_writer_agent(request)
+
+        section_stage_output = request.stage_outputs["section_draft"]
+        final_claim_citation = request.stage_outputs["claim_citation"]
+        saved_section = json.loads(result.artifacts["section_draft"].read_text(encoding="utf-8"))
+        saved_claim_citation = json.loads(result.artifacts["claim_citation"].read_text(encoding="utf-8"))
+
+        self.assertNotIn("claim_citation", section_stage_output)
+        self.assertNotIn("claim_citation", saved_section)
+        self.assertIn("claims", final_claim_citation)
+        self.assertIn("claims", saved_claim_citation)
+        self.assertNotEqual(section_stage_output, final_claim_citation)
+
     def test_run_section_writer_agent_invokes_model_once_per_section_and_aggregates(self) -> None:
         from review_pipeline.agents.runtime import build_agent_run_request
         from review_pipeline.agents.section_writer import run_section_writer_agent

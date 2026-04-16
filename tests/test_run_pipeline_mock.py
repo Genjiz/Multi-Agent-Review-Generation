@@ -94,6 +94,9 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertEqual(review_text.count("## 结论\n"), 1)
         self.assertNotIn("## Comparison\n", review_text)
 
+        section_draft_path = Path(artifact_paths["section_draft"])
+        section_draft = json.loads(section_draft_path.read_text(encoding="utf-8"))
+
         planner_outline_path = Path(artifact_paths["planner_outline"])
         planner_outline = json.loads(planner_outline_path.read_text(encoding="utf-8"))
         self.assertEqual(
@@ -110,6 +113,7 @@ class TestRunPipelineMock(unittest.TestCase):
 
         claim_citation_path = Path(artifact_paths["claim_citation"])
         claim_data = json.loads(claim_citation_path.read_text(encoding="utf-8"))
+        self.assertNotIn("claim_citation", section_draft)
         self.assertIn("highlight_strategy", claim_data)
         self.assertEqual(claim_data["highlight_strategy"]["strategy_id"], result["strategy_id"])
 

@@ -614,12 +614,22 @@ def run_section_writer_agent(request: AgentRunRequest) -> AgentRunResult:
         schema_name=str(request.schema_paths["claim_citation"]),
     )
 
+    # 章节草稿工件只保留正文层数据，避免把最终全局 claim map 泄漏到 section_draft 边界。
+    section_draft_out = normalize_section_writer_payload(
+        {
+            "version": section_out.get("version", 1),
+            "topic_id": request.topic_id,
+            "highlight_strategy": request.highlight_strategy,
+            "section_drafts": list(section_out.get("section_drafts", [])),
+        }
+    )
+
     section_path = artifact_path_for(request, "section_draft")
     claim_path = artifact_path_for(request, "claim_citation")
-    save_json(section_path, section_out)
+    save_json(section_path, section_draft_out)
     save_json(claim_path, claim_citation)
 
-    request.stage_outputs["section_draft"] = section_out
+    request.stage_outputs["section_draft"] = section_draft_out
     request.stage_outputs["claim_citation"] = claim_citation
     request.artifact_paths["section_draft"] = section_path
     request.artifact_paths["claim_citation"] = claim_path
