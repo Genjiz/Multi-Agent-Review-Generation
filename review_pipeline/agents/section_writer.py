@@ -241,6 +241,38 @@ def _build_previous_section_output(section_out: dict[str, Any], section_id: str)
     }
 
 
+def _adapt_section_scoped_output_to_stage_shape(raw_output: dict[str, Any]) -> dict[str, Any]:
+    """把 section-scoped 输出临时收口为 runtime 仍在使用的阶段级单章节形状。"""
+    if "section_draft" not in raw_output or "section_claim_trace" not in raw_output:
+        return raw_output
+    if "section_drafts" in raw_output or "claim_citation" in raw_output:
+        return raw_output
+
+    adapted = dict(raw_output)
+
+    section_draft = adapted.pop("section_draft", None)
+    if isinstance(section_draft, dict):
+        adapted["section_drafts"] = [section_draft]
+
+    section_claim_trace = adapted.pop("section_claim_trace", None)
+    if isinstance(section_claim_trace, dict):
+        claims = []
+        for claim in section_claim_trace.get("claims", []):
+            if not isinstance(claim, dict):
+                continue
+            adapted_claim = dict(claim)
+            adapted_claim.pop("source_claim_ids", None)
+            claims.append(adapted_claim)
+        adapted["claim_citation"] = {
+            "version": section_claim_trace.get("version", 1),
+            "topic_id": section_claim_trace.get("topic_id") or adapted.get("topic_id") or "",
+            "highlight_strategy": section_claim_trace.get("highlight_strategy") or adapted.get("highlight_strategy"),
+            "claims": claims,
+        }
+
+    return adapted
+
+
 def _validate_section_claim_citation(
     request: AgentRunRequest,
     scoped_section_out: dict[str, Any],
@@ -263,7 +295,9 @@ def _normalize_and_validate_section_output(
     section_id: str,
 ) -> dict[str, Any]:
     """规范化并校验一次 section_writer 单章输出。"""
-    prepared_output = _prepare_section_writer_raw_output(raw_output)
+    prepared_output = _prepare_section_writer_raw_output(
+        _adapt_section_scoped_output_to_stage_shape(raw_output)
+    )
     prepared_output["highlight_strategy"] = request.highlight_strategy
     claim_citation = prepared_output.get("claim_citation")
     if isinstance(claim_citation, dict):
