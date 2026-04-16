@@ -98,7 +98,10 @@ class TestHighlightRepresentationContracts(TestCase):
             self.assertFalse(model_cls.model_fields["highlight_payload"].is_required())
             self.assertNotIn("highlight_payload_meta", model_cls.model_fields)
 
-        for model_cls in (ReviewEditorInput, AuditorInput):
+        self.assertNotIn("highlight_payload", ReviewEditorInput.model_fields)
+        self.assertNotIn("highlight_payload_meta", ReviewEditorInput.model_fields)
+
+        for model_cls in (AuditorInput,):
             self.assertIn("highlight_payload", model_cls.model_fields)
             self.assertIn("highlight_payload_meta", model_cls.model_fields)
             self.assertFalse(model_cls.model_fields["highlight_payload"].is_required())

@@ -23,6 +23,8 @@ from review_pipeline.agents.runtime import (
 )
 from review_pipeline.contracts import (
     assert_strategy_equal,
+    build_intro_conclusion_body_sections,
+    build_intro_conclusion_storyline_seed,
     build_model_visible_payload,
     dedupe_string_list,
     extract_strategy,
@@ -30,35 +32,10 @@ from review_pipeline.contracts import (
 )
 
 
-def _normalize_future_directions(raw_future_directions: object) -> list[str]:
-    """将模型返回的未来方向对象列表收口为合同要求的字符串列表。"""
-    if not isinstance(raw_future_directions, list):
-        return []
-
-    normalized: list[str] = []
-    for item in raw_future_directions:
-        if isinstance(item, str):
-            token = item.strip()
-            if token:
-                normalized.append(token)
-            continue
-        if isinstance(item, dict):
-            token = str(item.get("description") or item.get("text") or item.get("title") or "").strip()
-            if token:
-                normalized.append(token)
-            continue
-        if item is not None:
-            token = str(item).strip()
-            if token:
-                normalized.append(token)
-    return normalized
-
-
 def _prepare_intro_conclusion_raw_output(raw_payload: dict[str, object]) -> dict[str, object]:
     """在严格合同校验前，收口 intro_conclusion_writer 常见的宽松输出格式。"""
     prepared = dict(raw_payload)
     prepared["version"] = 1
-    prepared["future_directions"] = _normalize_future_directions(prepared.get("future_directions"))
     return prepared
 
 
@@ -164,6 +141,8 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
         artifact_key="claim_citation",
     )
     section_drafts = section_out.get("section_drafts", [])
+    body_sections = build_intro_conclusion_body_sections(planner_out, section_drafts, claim_citation)
+    storyline_seed = build_intro_conclusion_storyline_seed(planner_out, section_drafts, claim_citation)
     scoped_paper_ids = _collect_intro_conclusion_paper_ids(section_drafts, claim_citation)
     scoped_reference_registry = scope_reference_registry(
         request.reference_registry,
@@ -179,9 +158,8 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
     intro_input = IntroConclusionWriterInput(
         topic_id=request.topic_id,
         highlight_strategy=request.highlight_strategy,
-        planner_outline=planner_out,
-        section_drafts=section_drafts,
-        claim_citation=claim_citation,
+        storyline_seed=storyline_seed,
+        body_sections=body_sections,
         reference_registry=scoped_reference_registry,
         highlight_payload=scoped_highlight_payload,
     )
@@ -195,19 +173,28 @@ def run_intro_conclusion_writer_agent(request: AgentRunRequest) -> AgentRunResul
     assert_strategy_equal(extract_strategy(intro_out), request.highlight_strategy, "intro_conclusion_writer output")
 
     intro_path = artifact_path_for(request, "intro_conclusion_draft")
+    review_structured_draft_path = artifact_path_for(request, "review_structured_draft")
     final_review_path = artifact_path_for(request, "final_review")
-    review_markdown = _compose_review_markdown(intro_out, section_drafts)
+    review_markdown = _compose_review_markdown(intro_out, body_sections)
 
     save_json(intro_path, intro_out)
+    # 结构化成稿由 runtime 统一装配，供 review_editor 作为首选输入。
+    save_markdown(review_structured_draft_path, review_markdown)
+    # 过渡期继续同步写入 final_review，兼容尚未切换的下游路径。
     save_markdown(final_review_path, review_markdown)
 
     request.stage_outputs["intro_conclusion_draft"] = intro_out
     request.artifact_paths["intro_conclusion_draft"] = intro_path
+    request.artifact_paths["review_structured_draft"] = review_structured_draft_path
     request.artifact_paths["final_review"] = final_review_path
     return AgentRunResult(
         agent_name="intro_conclusion_writer",
         output=intro_out,
-        artifacts={"intro_conclusion_draft": intro_path, "final_review": final_review_path},
+        artifacts={
+            "intro_conclusion_draft": intro_path,
+            "review_structured_draft": review_structured_draft_path,
+            "final_review": final_review_path,
+        },
     )
 
 

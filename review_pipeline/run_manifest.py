@@ -127,6 +127,7 @@ def build_run_manifest(
             "comparison_matrix_file": outputs.get("comparison_matrix_file"),
             "section_draft_file": outputs.get("section_draft_file"),
             "intro_conclusion_draft_file": outputs.get("intro_conclusion_draft_file"),
+            "review_structured_draft_file": outputs.get("review_structured_draft_file"),
             "review_editor_draft_file": outputs.get("review_editor_draft_file"),
             "auditor_report_file": outputs.get("auditor_report_file"),
         },

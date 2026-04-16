@@ -14,6 +14,7 @@ LEGACY_OUTPUT_DEFAULTS = {
     "comparison_matrix_file": "intermediate/comparison_matrix.json",
     "section_draft_file": "intermediate/section_draft.json",
     "intro_conclusion_draft_file": "intermediate/intro_conclusion_draft.json",
+    "review_structured_draft_file": "intermediate/review_structured_draft.md",
     "review_editor_draft_file": "intermediate/review_editor_draft.json",
     "auditor_report_file": "intermediate/auditor_report.json",
 }
@@ -27,6 +28,7 @@ LAYOUT_OUTPUT_DEFAULTS = {
     "comparison_matrix_file": "02_comparator/comparison_matrix_v1.json",
     "section_draft_file": "03_sections/section_draft_v1.json",
     "intro_conclusion_draft_file": "04_intro_conclusion/intro_conclusion_draft_v1.json",
+    "review_structured_draft_file": "04_intro_conclusion/review_structured_draft_v1.md",
     "review_editor_draft_file": "05_review_editor/review_editor_draft_v1.json",
     "auditor_report_file": "06_auditor/auditor_report_v1.json",
 }
@@ -40,6 +42,7 @@ OUTPUT_CFG_KEY_TO_LAYOUT_FIELD = {
     "comparison_matrix_file": "comparison_matrix",
     "section_draft_file": "section_draft",
     "intro_conclusion_draft_file": "intro_conclusion_draft",
+    "review_structured_draft_file": "review_structured_draft",
     "review_editor_draft_file": "review_editor_draft",
     "auditor_report_file": "auditor_report",
 }
@@ -56,6 +59,7 @@ class RunLayout:
     comparison_matrix: Path
     section_draft: Path
     intro_conclusion_draft: Path
+    review_structured_draft: Path
     review_editor_draft: Path
     auditor_report: Path
     final_review: Path
@@ -100,6 +104,11 @@ def build_run_layout(run_dir: Path, outputs_cfg: dict[str, Any] | None) -> RunLa
             resolved_run_dir,
             normalized_outputs,
             "intro_conclusion_draft_file",
+        ),
+        review_structured_draft=_resolve_layout_path(
+            resolved_run_dir,
+            normalized_outputs,
+            "review_structured_draft_file",
         ),
         review_editor_draft=_resolve_layout_path(
             resolved_run_dir,

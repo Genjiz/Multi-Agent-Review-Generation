@@ -66,3 +66,25 @@ class TestAgentContractSchemaExport(TestCase):
         self.assertIn("section_drafts", stage_schema["properties"])
         self.assertIn("claim_citation", stage_schema["properties"])
         self.assertNotIn("section_draft", stage_schema["properties"])
+
+    def test_intro_conclusion_output_schema_uses_storyline_fields(self):
+        from review_pipeline.agent_contracts.intro_conclusion_writer import IntroConclusionWriterOutput
+
+        schema = IntroConclusionWriterOutput.model_json_schema()
+
+        self.assertIn("global_storyline", schema["properties"])
+        self.assertIn("intro_conclusion_claim_links", schema["properties"])
+        self.assertNotIn("future_directions", schema["properties"])
+        self.assertNotIn("review_markdown", schema["properties"])
+
+    def test_review_editor_input_schema_uses_guardrail_fields(self):
+        from review_pipeline.agent_contracts.review_editor import ReviewEditorInput
+
+        schema = ReviewEditorInput.model_json_schema()
+
+        self.assertIn("review_structure", schema["properties"])
+        self.assertIn("claim_guardrails", schema["properties"])
+        self.assertIn("allowed_citation_ids", schema["properties"])
+        self.assertNotIn("highlight_payload", schema["properties"])
+        self.assertNotIn("highlight_payload_meta", schema["properties"])
+        self.assertNotIn("planner_outline", schema["properties"])

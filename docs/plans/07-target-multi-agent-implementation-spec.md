@@ -47,33 +47,36 @@
 4. `prompts/comparator.md`
 5. `prompts/section_writer.md`
 6. `prompts/intro_conclusion_writer.md`
-7. `prompts/auditor.md`
-8. `schemas/outline.schema.json`
-9. `schemas/comparison_matrix.schema.json`
-10. `schemas/claim_citation.schema.json`
-11. `schemas/reference_registry.schema.json`
-12. `schemas/audit_report.schema.json`
-13. `review_pipeline/__main__.py`
-14. `review_pipeline/orchestrator.py`
-15. `review_pipeline/agents/runtime.py`
-16. `review_pipeline/agents/registry.py`
-17. `review_pipeline/agents/planner.py`
-18. `review_pipeline/agents/comparator.py`
-19. `review_pipeline/agents/section_writer.py`
-20. `review_pipeline/agents/intro_conclusion_writer.py`
-21. `review_pipeline/agents/auditor.py`
-22. `review_pipeline/data/reference_registry.py`
-23. `review_pipeline/validation/claim_citation.py`
-24. `review_pipeline/validation/reference_consistency.py`
-25. `review_pipeline/agent_contracts/common.py`
-26. `review_pipeline/agent_contracts/planner.py`
-27. `review_pipeline/agent_contracts/comparator.py`
-28. `review_pipeline/agent_contracts/section_writer.py`
-29. `review_pipeline/agent_contracts/intro_conclusion_writer.py`
-30. `review_pipeline/agent_contracts/auditor.py`
-31. `review_pipeline/agent_contracts/format_instructions.py`
-32. `review_pipeline/agent_contracts/schema_export.py`
-33. `review_pipeline/agent_contracts/doc_export.py`
+7. `prompts/review_editor.md`
+8. `prompts/auditor.md`
+9. `schemas/outline.schema.json`
+10. `schemas/comparison_matrix.schema.json`
+11. `schemas/claim_citation.schema.json`
+12. `schemas/reference_registry.schema.json`
+13. `schemas/audit_report.schema.json`
+14. `review_pipeline/__main__.py`
+15. `review_pipeline/orchestrator.py`
+16. `review_pipeline/agents/runtime.py`
+17. `review_pipeline/agents/registry.py`
+18. `review_pipeline/agents/planner.py`
+19. `review_pipeline/agents/comparator.py`
+20. `review_pipeline/agents/section_writer.py`
+21. `review_pipeline/agents/intro_conclusion_writer.py`
+22. `review_pipeline/agents/review_editor.py`
+23. `review_pipeline/agents/auditor.py`
+24. `review_pipeline/data/reference_registry.py`
+25. `review_pipeline/validation/claim_citation.py`
+26. `review_pipeline/validation/reference_consistency.py`
+27. `review_pipeline/agent_contracts/common.py`
+28. `review_pipeline/agent_contracts/planner.py`
+29. `review_pipeline/agent_contracts/comparator.py`
+30. `review_pipeline/agent_contracts/section_writer.py`
+31. `review_pipeline/agent_contracts/intro_conclusion_writer.py`
+32. `review_pipeline/agent_contracts/review_editor.py`
+33. `review_pipeline/agent_contracts/auditor.py`
+34. `review_pipeline/agent_contracts/format_instructions.py`
+35. `review_pipeline/agent_contracts/schema_export.py`
+36. `review_pipeline/agent_contracts/doc_export.py`
 
 理由：如果缺少以上任一项，目标系统无法稳定完成“生成 -> 引用约束 -> 一致性校验”的闭环。
 
@@ -295,38 +298,45 @@
 
 ## 3.5 `Intro/Conclusion Writer`
 
-步骤 `I1` 全局叙事线综合  
-输入：全部章节草稿、比较矩阵  
-输出：`04_intro_conclusion/global_storyline_v1.json`
+步骤 `I1` runtime 构造全局叙事视图  
+输入：`planner_outline`、全部章节草稿、全局 `claim_citation`  
+输出：`storyline_seed + body_sections`
 
-步骤 `I2` 全文标题与引言写作  
-输入：全局叙事线、`claim_citation` 映射、`reference_registry`  
-输出：`04_intro_conclusion/review_title_v1.json`、`04_intro_conclusion/intro_v1.md`
+步骤 `I2` 标题、引言、结论与全局叙事写作  
+输入：`storyline_seed`、`body_sections`、裁剪后的 `reference_registry`、可选 `highlight_payload`  
+输出：`04_intro_conclusion/intro_conclusion_draft_v1.json`
 
-步骤 `I3` 结论与未来方向写作  
-输入：全局叙事线、章节输出、`claim_citation` 映射  
-输出：`04_intro_conclusion/conclusion_v1.md`
+步骤 `I3` runtime 装配结构化成稿  
+输入：`intro_conclusion_draft_v1.json`、正文 `body_sections`  
+输出：`04_intro_conclusion/review_structured_draft_v1.md`
 
 步骤 `I4` 全局修订循环  
 输入：`patch_tasks_intro_conclusion_v*.json`  
-输出：`intro_v2+.md`、`conclusion_v2+.md`
+输出：`intro_conclusion_draft_v2+.json`
 
 说明：
 
 1. `review_title + 引言 + 结论` 由 `Intro/Conclusion Writer` 独占生成。
-2. `future_directions` 可保留为结构化辅助字段，但不意味着 `Section Writer` 还要额外写一章 `结论`。
+2. `Intro/Conclusion Writer` 的模型可见输入应收口为 `storyline_seed + body_sections + reference_registry + optional highlight_payload`，不再直接透传 `planner_outline / section_drafts / claim_citation`。
+3. 该阶段的结构化真值应收口为 `review_title + global_storyline + intro_markdown + conclusion_markdown + intro_conclusion_claim_links + used_paper_ids`。
+4. `future_directions` 如果属于 `required_body_sections`，它就是正文 canonical section，只能由 `Section Writer` 负责，不再由 `Intro/Conclusion Writer` 生成第二份真值。
+5. 全文 markdown 的装配权属于 runtime，不属于 `Intro/Conclusion Writer`。
 
 ## 3.6 `Review Editor`
 
 步骤 `E1` 全文一致性修订  
-输入：结构化装配后的综述草稿、`planner_outline`、章节草稿、`claim_citation`、`reference_registry`  
-输出：`05_review_editor/review_editor_draft_v1.json`、`final/review_draft.md`
+输入：`04_intro_conclusion/review_structured_draft_v1.md`、`review_structure`、`claim_guardrails`、`allowed_citation_ids`  
+输出：`05_review_editor/review_editor_draft_v1.json`、`final/review_final.md`
 
 步骤 `E2` 编辑修订循环  
 输入：`patch_tasks_review_editor_v*.json`  
 输出：`review_editor_draft_v2+.json`
 
-说明：`Review Editor` 只负责表达层一致性、术语统一与跨章节衔接修订，不新增核心 claim，也不改变引用归属。
+说明：
+
+1. `Review Editor` 只负责表达层一致性、术语统一与跨章节衔接修订，不新增核心 claim，也不改变引用归属。
+2. 它的模型可见输入应收口为 `review_markdown + review_structure + claim_guardrails + allowed_citation_ids`，不再直接暴露 `planner_outline / section_drafts / claim_citation / reference_registry / highlight_payload`。
+3. runtime 需要保留至少三类硬校验：不能新增 citation id、不能改坏 heading 结构、不能突破正文 claim 护栏。
 
 ## 3.7 `Auditor`
 
@@ -372,10 +382,10 @@
 目标态要求：`F3` 与 `F4` 应该作为主流程的自动执行步骤，而不是主流程之外的手工补充命令。
 
 步骤 `F1` 合并标题、章节、引言、结论  
-输出：`final/review_structured_draft.md`
+输出：`04_intro_conclusion/review_structured_draft_v1.md`
 
 步骤 `F2` 运行 `review_editor` 全文修订  
-输出：`final/review_draft.md`
+输出：`05_review_editor/review_editor_draft_v1.json`、`final/review_final.md`
 
 步骤 `F3` 运行 `claim-citation` 校验  
 输出：`final/claim_citation_validation.json`

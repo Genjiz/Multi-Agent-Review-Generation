@@ -17,7 +17,15 @@ from review_pipeline.agents.runtime import (
     build_agent_run_request,
     load_json_artifact,
 )
-from review_pipeline.contracts import assert_strategy_equal, dedupe_string_list, extract_strategy
+from review_pipeline.contracts import (
+    assert_strategy_equal,
+    build_allowed_citation_ids,
+    build_model_visible_payload,
+    build_review_editor_claim_guardrails,
+    build_review_editor_structure,
+    dedupe_string_list,
+    extract_strategy,
+)
 from review_pipeline.validation.reference_consistency import extract_ids_from_text
 
 
@@ -78,13 +86,100 @@ def _validate_review_editor_citations(
         raise ValueError(f"review_editor must not introduce new paper_id(s): {new_ids}")
 
 
+def _parse_review_sections(review_markdown: str) -> tuple[str, list[str], dict[str, str]]:
+    """解析综述标题、二级标题顺序与对应正文，供结构/claim 护栏复用。"""
+    review_title = ""
+    section_order: list[str] = []
+    current_section: str | None = None
+    section_lines: dict[str, list[str]] = {}
+
+    for raw_line in str(review_markdown or "").splitlines():
+        line = raw_line.rstrip()
+        stripped = line.strip()
+        if stripped.startswith("# ") and not review_title:
+            review_title = stripped[2:].strip()
+            current_section = None
+            continue
+        if stripped.startswith("## "):
+            current_section = stripped[3:].strip()
+            if current_section:
+                section_order.append(current_section)
+                section_lines.setdefault(current_section, [])
+            continue
+        if current_section:
+            section_lines.setdefault(current_section, []).append(line)
+
+    return (
+        review_title,
+        section_order,
+        {
+            title: "\n".join(lines).strip()
+            for title, lines in section_lines.items()
+        },
+    )
+
+
+def _validate_review_editor_structure(
+    edited_review_markdown: str,
+    review_structure: dict[str, Any],
+) -> None:
+    """确保 review_editor 没有改坏标题与章节骨架。"""
+    actual_title, actual_sections, _ = _parse_review_sections(edited_review_markdown)
+    expected_title = str(review_structure.get("review_title") or "").strip()
+    expected_sections = dedupe_string_list(review_structure.get("required_headings"))
+
+    if expected_title and actual_title != expected_title:
+        raise ValueError(
+            "review_editor introduced heading drift: "
+            f"expected review title '{expected_title}', got '{actual_title}'"
+        )
+    if actual_sections != expected_sections:
+        raise ValueError(
+            "review_editor introduced heading drift: "
+            f"expected headings {expected_sections}, got {actual_sections}"
+        )
+
+
+def _validate_review_editor_claim_guardrails(
+    edited_review_markdown: str,
+    claim_guardrails: list[dict[str, Any]],
+) -> None:
+    """确保正文 claim 所在章节仍保留原有证据引用。"""
+    _, _, section_bodies = _parse_review_sections(edited_review_markdown)
+
+    for guardrail in claim_guardrails:
+        if not isinstance(guardrail, dict):
+            continue
+        if str(guardrail.get("status") or "").strip() == "linked":
+            continue
+
+        claim_id = str(guardrail.get("claim_id") or "").strip()
+        location = str(guardrail.get("location") or "").strip()
+        if not claim_id or not location:
+            continue
+
+        section_body = section_bodies.get(location)
+        if section_body is None:
+            raise ValueError(
+                "review_editor violated claim guardrail: "
+                f"missing section body for claim_id={claim_id}, location={location}"
+            )
+
+        cited_paper_ids = dedupe_string_list(guardrail.get("cited_paper_ids"))
+        if not cited_paper_ids:
+            continue
+
+        section_citation_ids, _ = extract_ids_from_text(section_body, set(cited_paper_ids))
+        missing_ids = [paper_id for paper_id in cited_paper_ids if paper_id not in section_citation_ids]
+        if missing_ids:
+            raise ValueError(
+                "review_editor violated claim guardrail: "
+                f"claim_id={claim_id} is missing citation(s) {missing_ids} in section '{location}'"
+            )
+
+
 def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
     """运行 review_editor，并写回编辑后全文与中间产物。"""
-    planner_out = load_json_artifact(
-        request,
-        stage_key="planner_outline",
-        artifact_key="planner_outline",
-    )
     section_out = load_json_artifact(
         request,
         stage_key="section_draft",
@@ -102,28 +197,36 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
     )
     section_drafts = section_out.get("section_drafts", [])
 
-    final_review_path = request.artifact_paths.get("final_review") or artifact_path_for(request, "final_review")
-    review_markdown = (
-        final_review_path.read_text(encoding="utf-8")
-        if final_review_path.exists()
-        else _fallback_review_markdown(intro_out, section_drafts)
+    review_structured_draft_path = request.artifact_paths.get("review_structured_draft") or artifact_path_for(
+        request,
+        "review_structured_draft",
     )
+    final_review_path = request.artifact_paths.get("final_review") or artifact_path_for(request, "final_review")
+    if review_structured_draft_path.exists():
+        review_markdown = review_structured_draft_path.read_text(encoding="utf-8")
+    elif final_review_path.exists():
+        review_markdown = final_review_path.read_text(encoding="utf-8")
+    else:
+        review_markdown = _fallback_review_markdown(intro_out, section_drafts)
 
     editor_input = ReviewEditorInput(
         topic_id=request.topic_id,
         highlight_strategy=request.highlight_strategy,
         review_markdown=review_markdown,
-        planner_outline=planner_out,
-        section_drafts=section_drafts,
-        claim_citation=claim_citation,
-        reference_registry=request.reference_registry,
-        highlight_payload=request.highlight_payloads.get("review_editor"),
-        highlight_payload_meta=request.highlight_payload_metas.get("review_editor"),
+        review_structure=build_review_editor_structure(review_markdown),
+        claim_guardrails=build_review_editor_claim_guardrails(
+            claim_citation,
+            intro_out,
+            section_drafts=section_drafts,
+        ),
+        allowed_citation_ids=build_allowed_citation_ids(request.reference_registry),
     )
-    editor_payload = editor_input.model_dump(mode="json", exclude_none=True)
-    editor_output = ReviewEditorOutput.model_validate(
-        _prepare_review_editor_raw_output(request.invoke_stage("review_editor", editor_payload))
-    )
+    editor_payload = build_model_visible_payload(editor_input.model_dump(mode="json", exclude_none=True))
+    if isinstance(editor_payload, dict):
+        editor_payload.pop("highlight_strategy", None)
+    editor_candidate = _prepare_review_editor_raw_output(request.invoke_stage("review_editor", editor_payload))
+    editor_candidate["highlight_strategy"] = request.highlight_strategy
+    editor_output = ReviewEditorOutput.model_validate(editor_candidate)
     editor_out = editor_output.model_dump(mode="json", exclude_none=True)
     assert_strategy_equal(extract_strategy(editor_out), request.highlight_strategy, "review_editor output")
     _validate_review_editor_citations(
@@ -131,18 +234,34 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
         edited_review_markdown=editor_out["edited_review_markdown"],
         reference_registry=request.reference_registry,
     )
+    _validate_review_editor_structure(
+        edited_review_markdown=editor_out["edited_review_markdown"],
+        review_structure=editor_input.review_structure.model_dump(mode="json", exclude_none=True),
+    )
+    _validate_review_editor_claim_guardrails(
+        edited_review_markdown=editor_out["edited_review_markdown"],
+        claim_guardrails=[
+            item.model_dump(mode="json", exclude_none=True)
+            for item in editor_input.claim_guardrails
+        ],
+    )
 
     review_editor_path = artifact_path_for(request, "review_editor_draft")
     save_json(review_editor_path, editor_out)
     save_markdown(final_review_path, editor_out["edited_review_markdown"])
 
     request.stage_outputs["review_editor_draft"] = editor_out
+    request.artifact_paths["review_structured_draft"] = review_structured_draft_path
     request.artifact_paths["review_editor_draft"] = review_editor_path
     request.artifact_paths["final_review"] = final_review_path
     return AgentRunResult(
         agent_name="review_editor",
         output=editor_out,
-        artifacts={"review_editor_draft": review_editor_path, "final_review": final_review_path},
+        artifacts={
+            "review_structured_draft": review_structured_draft_path,
+            "review_editor_draft": review_editor_path,
+            "final_review": final_review_path,
+        },
     )
 
 

@@ -4,6 +4,11 @@ import unittest
 
 from review_pipeline.contracts import (
     assert_strategy_equal,
+    build_allowed_citation_ids,
+    build_intro_conclusion_body_sections,
+    build_intro_conclusion_storyline_seed,
+    build_review_editor_claim_guardrails,
+    build_review_editor_structure,
     build_section_writer_section_view,
     dedupe_string_list,
     extract_strategy,
@@ -174,6 +179,80 @@ class TestPipelineContracts(unittest.TestCase):
         self.assertEqual(view["section_claim_seed"][0]["claim_text"], "Explicit comparator seed.")
         self.assertEqual(view["section_claim_seed"][0]["cited_paper_ids"], ["p1"])
         self.assertEqual(view["section_claim_seed"][0]["evidence_spans"], ["p1:abstract:9"])
+
+    def test_build_intro_conclusion_storyline_seed_and_body_sections(self) -> None:
+        planner_outline = {
+            "sections": [
+                {"section_id": "sec_1", "title": "比较分析", "objective": "比较方法", "subsections": []},
+                {"section_id": "sec_2", "title": "研究空白", "objective": "识别空白", "subsections": []},
+            ]
+        }
+        section_drafts = [
+            {
+                "section_id": "sec_1",
+                "title": "比较分析",
+                "markdown": "比较分析正文。",
+                "used_paper_ids": ["p1", "p1", "p2"],
+            }
+        ]
+        claim_citation = {
+            "claims": [
+                {
+                    "claim_id": "claim_1",
+                    "section_id": "sec_1",
+                    "claim_text": "比较分析的关键结论。",
+                    "cited_paper_ids": ["p1", "p2"],
+                }
+            ]
+        }
+
+        storyline_seed = build_intro_conclusion_storyline_seed(planner_outline, section_drafts, claim_citation)
+        body_sections = build_intro_conclusion_body_sections(planner_outline, section_drafts, claim_citation)
+
+        self.assertIn("review_scope", storyline_seed)
+        self.assertIn("body_section_summaries", storyline_seed)
+        self.assertEqual(body_sections[0]["section_id"], "sec_1")
+        self.assertEqual(body_sections[0]["used_paper_ids"], ["p1", "p2"])
+        self.assertEqual(body_sections[0]["key_claims"][0]["claim_id"], "claim_1")
+
+    def test_build_review_editor_guardrails(self) -> None:
+        review_markdown = "# 面向主题的自动综述\n\n## 引言\n引言正文。\n\n## 比较分析\n比较分析正文。[@paper_001]\n\n## 结论\n结论正文。\n"
+        claim_citation = {
+            "claims": [
+                {
+                    "claim_id": "claim_1",
+                    "section_id": "sec_comp",
+                    "claim_text": "比较分析正文。",
+                    "cited_paper_ids": ["paper_001", "paper_001"],
+                    "status": "supported",
+                }
+            ]
+        }
+        intro_conclusion_draft = {
+            "review_title": "面向主题的自动综述",
+            "intro_conclusion_claim_links": [
+                {
+                    "link_id": "link_001",
+                    "location": "conclusion",
+                    "claim_text": "结论正文。",
+                    "source_claim_ids": ["claim_1"],
+                }
+            ],
+        }
+        reference_registry = {
+            "ordered_paper_ids": ["paper_001", "paper_002"],
+            "entries": {"paper_001": {}, "paper_002": {}},
+        }
+
+        review_structure = build_review_editor_structure(review_markdown)
+        claim_guardrails = build_review_editor_claim_guardrails(claim_citation, intro_conclusion_draft)
+        allowed_citation_ids = build_allowed_citation_ids(reference_registry)
+
+        self.assertEqual(review_structure["review_title"], "面向主题的自动综述")
+        self.assertIn("比较分析", review_structure["section_order"])
+        self.assertEqual(claim_guardrails[0]["claim_id"], "claim_1")
+        self.assertEqual(claim_guardrails[1]["source_claim_ids"], ["claim_1"])
+        self.assertEqual(allowed_citation_ids, ["paper_001", "paper_002"])
 
     def test_extract_strategy_requires_mapping(self) -> None:
         payload = {"highlight_strategy": {"strategy_id": "s1"}}

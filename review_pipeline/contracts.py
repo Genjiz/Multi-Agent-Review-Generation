@@ -162,7 +162,228 @@ def normalize_intro_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """规范化引言/结论阶段产物中的论文集合字段。"""
     if "used_paper_ids" in payload:
         payload["used_paper_ids"] = dedupe_string_list(payload.get("used_paper_ids"))
+
+    claim_links = payload.get("intro_conclusion_claim_links")
+    if isinstance(claim_links, list):
+        for link in claim_links:
+            if not isinstance(link, dict):
+                continue
+            link["source_claim_ids"] = dedupe_string_list(link.get("source_claim_ids"))
     return payload
+
+
+def _build_claims_by_section(claim_citation: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """按 section_id 对全局 claim_citation 做分组。"""
+    claims_by_section: dict[str, list[dict[str, Any]]] = {}
+    claims = claim_citation.get("claims")
+    if not isinstance(claims, list):
+        return claims_by_section
+
+    for claim in claims:
+        if not isinstance(claim, dict):
+            continue
+        section_id = str(claim.get("section_id") or "").strip()
+        if not section_id:
+            continue
+        claims_by_section.setdefault(section_id, []).append(claim)
+    return claims_by_section
+
+
+def build_intro_conclusion_body_sections(
+    planner_out: dict[str, Any],
+    section_drafts: list[dict[str, Any]],
+    claim_citation: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """为 intro_conclusion_writer 构造按正文顺序组织的章节语义包。"""
+    planner_sections = planner_out.get("sections")
+    planner_by_section_id = (
+        {
+            str(section.get("section_id") or "").strip(): section
+            for section in planner_sections
+            if isinstance(section, dict)
+        }
+        if isinstance(planner_sections, list)
+        else {}
+    )
+    draft_by_section_id = {
+        str(section.get("section_id") or "").strip(): section
+        for section in section_drafts
+        if isinstance(section, dict) and str(section.get("section_id") or "").strip()
+    }
+    claims_by_section = _build_claims_by_section(claim_citation)
+
+    ordered_sections: list[dict[str, Any]] = []
+    if isinstance(planner_sections, list):
+        for planner_section in planner_sections:
+            if not isinstance(planner_section, dict):
+                continue
+            section_id = str(planner_section.get("section_id") or "").strip()
+            if not section_id or section_id not in draft_by_section_id:
+                continue
+            ordered_sections.append(draft_by_section_id[section_id])
+    else:
+        ordered_sections = [section for section in section_drafts if isinstance(section, dict)]
+
+    body_sections: list[dict[str, Any]] = []
+    for section in ordered_sections:
+        section_id = str(section.get("section_id") or "").strip()
+        planner_section = planner_by_section_id.get(section_id, {})
+        key_claims = [
+            {
+                "claim_id": str(claim.get("claim_id") or "").strip(),
+                "claim_text": str(claim.get("claim_text") or "").strip(),
+            }
+            for claim in claims_by_section.get(section_id, [])
+            if isinstance(claim, dict)
+        ]
+        body_sections.append(
+            {
+                "section_id": section_id,
+                "title": str(section.get("title") or planner_section.get("title") or "").strip(),
+                "objective": str(planner_section.get("objective") or "").strip(),
+                "markdown": str(section.get("markdown") or "").strip(),
+                "used_paper_ids": dedupe_string_list(section.get("used_paper_ids")),
+                "key_claims": key_claims,
+            }
+        )
+    return body_sections
+
+
+def build_intro_conclusion_storyline_seed(
+    planner_out: dict[str, Any],
+    section_drafts: list[dict[str, Any]],
+    claim_citation: dict[str, Any],
+) -> dict[str, Any]:
+    """为 intro_conclusion_writer 构造全局叙事种子。"""
+    body_sections = build_intro_conclusion_body_sections(planner_out, section_drafts, claim_citation)
+    claim_texts: list[str] = []
+    for section in body_sections:
+        for claim in section.get("key_claims", []):
+            if not isinstance(claim, dict):
+                continue
+            token = str(claim.get("claim_text") or "").strip()
+            if token:
+                claim_texts.append(token)
+
+    body_section_summaries = []
+    for section in body_sections:
+        markdown = str(section.get("markdown") or "").strip()
+        summary = markdown.replace("\n", " ")[:160].strip()
+        body_section_summaries.append(
+            {
+                "section_id": section["section_id"],
+                "title": section["title"],
+                "summary": summary or section["objective"],
+            }
+        )
+
+    return {
+        "review_scope": f"围绕 {len(body_sections)} 个正文章节组织综述。",
+        "organizing_principle": "围绕正文既有章节主线组织标题、引言与结论。",
+        "body_section_summaries": body_section_summaries,
+        "shared_consensus": claim_texts[:3],
+        "major_tensions": [],
+        "gap_signals": [
+            str(section.get("title") or "").strip()
+            for section in body_sections
+            if "空白" in str(section.get("title") or "") or "未来" in str(section.get("title") or "")
+        ],
+    }
+
+
+def build_review_editor_structure(review_markdown: str) -> dict[str, Any]:
+    """从完整综述草稿中提取最小结构护栏。"""
+    review_title = ""
+    section_order: list[str] = []
+
+    for raw_line in str(review_markdown or "").splitlines():
+        line = raw_line.strip()
+        if line.startswith("# ") and not review_title:
+            review_title = line[2:].strip()
+            continue
+        if line.startswith("## "):
+            section_title = line[3:].strip()
+            if section_title:
+                section_order.append(section_title)
+
+    return {
+        "review_title": review_title,
+        "section_order": section_order,
+        "required_headings": list(section_order),
+    }
+
+
+def build_review_editor_claim_guardrails(
+    claim_citation: dict[str, Any],
+    intro_conclusion_draft: dict[str, Any],
+    section_drafts: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """从正文 claim 与首尾回链对象构造编辑阶段护栏。"""
+    guardrails: list[dict[str, Any]] = []
+    claims_by_id: dict[str, dict[str, Any]] = {}
+    section_title_by_id = {
+        str(section.get("section_id") or "").strip(): str(section.get("title") or "").strip()
+        for section in (section_drafts or [])
+        if isinstance(section, dict) and str(section.get("section_id") or "").strip()
+    }
+
+    claims = claim_citation.get("claims")
+    if isinstance(claims, list):
+        for claim in claims:
+            if not isinstance(claim, dict):
+                continue
+            claim_id = str(claim.get("claim_id") or "").strip()
+            section_id = str(claim.get("section_id") or "").strip()
+            if not claim_id:
+                continue
+            claims_by_id[claim_id] = claim
+            guardrails.append(
+                {
+                    "claim_id": claim_id,
+                    "location": section_title_by_id.get(section_id, section_id),
+                    "claim_text": str(claim.get("claim_text") or "").strip(),
+                    "cited_paper_ids": dedupe_string_list(claim.get("cited_paper_ids")),
+                    "source_claim_ids": [],
+                    "status": str(claim.get("status") or "").strip(),
+                }
+            )
+
+    claim_links = intro_conclusion_draft.get("intro_conclusion_claim_links")
+    if isinstance(claim_links, list):
+        for link in claim_links:
+            if not isinstance(link, dict):
+                continue
+            source_claim_ids = dedupe_string_list(link.get("source_claim_ids"))
+            cited_paper_ids: list[str] = []
+            for source_claim_id in source_claim_ids:
+                source_claim = claims_by_id.get(source_claim_id)
+                if not isinstance(source_claim, dict):
+                    continue
+                cited_paper_ids.extend(source_claim.get("cited_paper_ids", []))
+
+            guardrails.append(
+                {
+                    "claim_id": str(link.get("link_id") or "").strip(),
+                    "location": str(link.get("location") or "").strip(),
+                    "claim_text": str(link.get("claim_text") or "").strip(),
+                    "cited_paper_ids": dedupe_string_list(cited_paper_ids),
+                    "source_claim_ids": source_claim_ids,
+                    "status": "linked",
+                }
+            )
+    return guardrails
+
+
+def build_allowed_citation_ids(reference_registry: dict[str, Any]) -> list[str]:
+    """从引用注册表派生编辑阶段允许使用的 citation id 列表。"""
+    ordered_paper_ids = reference_registry.get("ordered_paper_ids")
+    if isinstance(ordered_paper_ids, list):
+        return dedupe_string_list(ordered_paper_ids)
+
+    entries = reference_registry.get("entries")
+    if isinstance(entries, dict):
+        return dedupe_string_list(list(entries.keys()))
+    return []
 
 
 def _build_section_task_view(planner_out: dict[str, Any], section_id: str) -> dict[str, Any]:

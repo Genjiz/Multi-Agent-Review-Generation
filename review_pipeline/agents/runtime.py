@@ -543,24 +543,28 @@ def _mock_responder(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         }
 
     if agent_name == "intro_conclusion_writer":
-        body = payload.get("section_drafts", [{}])[0].get("markdown", "")
+        body = payload.get("body_sections", [{}])[0].get("markdown", "")
         return {
             "version": 1,
             "topic_id": topic_id,
             "highlight_strategy": strategy,
             "review_title": "面向主题的自动综述",
+            "global_storyline": {
+                "scope_statement": "围绕正文既有主线组织整篇综述。",
+                "organizing_principle": "按正文章节组织首尾叙事。",
+                "major_takeaways": ["总结代表性方法与证据模式。"],
+                "open_tensions": ["不同方法的证据强度仍不均衡。"],
+            },
             "intro_markdown": "This review summarizes representative methods and evidence patterns.",
             "conclusion_markdown": "Evidence strength varies across methods and motivates future work.",
-            "future_directions": ["Stronger evaluation protocols", "Better reporting of limitations"],
-            "review_markdown": (
-                "# Auto Review Draft\n\n"
-                "## Introduction\n"
-                "This review summarizes representative methods and evidence patterns.\n\n"
-                "## Comparison\n"
-                f"{body}\n\n"
-                "## Conclusion\n"
-                "Evidence strength varies across methods and motivates future work.\n"
-            ),
+            "intro_conclusion_claim_links": [
+                {
+                    "link_id": "intro_link_1",
+                    "location": "conclusion",
+                    "claim_text": "Evidence strength varies across methods and motivates future work.",
+                    "source_claim_ids": [],
+                }
+            ],
             "used_paper_ids": [first_pid, second_pid],
         }
 

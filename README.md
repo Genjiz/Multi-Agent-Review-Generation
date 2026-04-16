@@ -14,7 +14,7 @@
 2. `papers.jsonl -> reference_registry.json` 引用注册表构建。
 3. 正式支持 `none / R1 / R3 / R5` 研究亮点实验条件；其中 `representation = none` 且 `injection_mode = none` 表示无 highlight 基线。
 4. 6-agent 串行主流程：`planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`。
-5. `intro_conclusion_writer` 负责 `review_title + 引言 + 结论`，runtime 负责结构化组装最终综述，`review_editor` 负责全文一致性修订。
+5. `intro_conclusion_writer` 负责 `review_title + global_storyline + 引言 + 结论 + claim links`，runtime 负责装配 `review_structured_draft`，`review_editor` 只做全文表达层修订。
 6. `claim_citation`、引用一致性与 schema 校验。
 7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`；`section_writer` 单次调用只消费当前章节的 `section_task / section_matrix / section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
 
@@ -246,7 +246,8 @@ runs/<run_id>/
 
 1. `run_index.json` 供 workbench 列表页和对比页读取 run 摘要
 2. `task_history.json` 供任务执行历史与运行时间线使用
-3. `final/` 继续保留稳定交付路径，避免现有脚本和人工检查入口失效
+3. `04_intro_conclusion/review_structured_draft_v1.md` 是 runtime 基于标题、引言、正文和结论装配出的结构化成稿，供 `review_editor` 优先消费
+4. `final/review_final.md` 是 `review_editor` 编辑后的最终交付稿；`final/` 继续保留稳定交付路径，避免现有脚本和人工检查入口失效
 
 ## 仓库补充结构
 

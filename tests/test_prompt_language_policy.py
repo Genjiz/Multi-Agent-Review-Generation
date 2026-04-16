@@ -26,8 +26,8 @@ class TestPromptLanguagePolicy(TestCase):
         prompt = (self.root / "prompts" / "intro_conclusion_writer.md").read_text(encoding="utf-8")
 
         self.assertIn(
-            "`intro_markdown`、`conclusion_markdown`、`review_markdown` 与 `future_directions` 默认使用中文学术写作",
+            "`review_title`、`global_storyline`、`intro_markdown` 与 `conclusion_markdown` 默认使用中文学术写作",
             prompt,
         )
         self.assertIn("引用标签、`paper_id`、论文标题、模型名、必要英文术语可以保留原文", prompt)
-        self.assertIn("不要因为 `section_drafts` 中出现英文片段就把引言、结论或整篇综述整体切换成英文", prompt)
+        self.assertIn("不要因为 `body_sections` 中出现英文片段就把引言、结论或标题整体切换成英文", prompt)

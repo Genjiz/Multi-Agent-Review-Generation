@@ -57,6 +57,31 @@ class TestPromptHighlightPolicy(unittest.TestCase):
         self.assertIn("`papers`：提供摘要级基础证据上下文与论文身份信息", text)
         self.assertIn("`highlight_payload`：在可见条件下提供由 runtime 注入的高亮辅助信号", text)
 
+    def test_intro_conclusion_prompt_uses_storyline_seed_and_claim_links(self) -> None:
+        text = (self.root / "prompts" / "intro_conclusion_writer.md").read_text(encoding="utf-8")
+
+        self.assertIn("`storyline_seed`", text)
+        self.assertIn("`body_sections`", text)
+        self.assertIn("`global_storyline`", text)
+        self.assertIn("`intro_conclusion_claim_links`", text)
+        self.assertNotIn("future_directions", text)
+        self.assertNotIn("review_markdown", text)
+        self.assertIn("`highlight_payload`", text)
+        self.assertIn("不能脱离正文既有 claim 或证据链", text)
+
+    def test_review_editor_prompt_uses_guardrail_payload_without_highlight_context(self) -> None:
+        text = (self.root / "prompts" / "review_editor.md").read_text(encoding="utf-8")
+
+        self.assertIn("`review_structure`", text)
+        self.assertIn("`claim_guardrails`", text)
+        self.assertIn("`allowed_citation_ids`", text)
+        self.assertNotIn("planner_outline", text)
+        self.assertNotIn("section_drafts", text)
+        self.assertNotIn("claim_citation", text)
+        self.assertNotIn("reference_registry", text)
+        self.assertNotIn("highlight_payload", text)
+        self.assertNotIn("highlight_strategy", text)
+
 
 if __name__ == "__main__":
     unittest.main()

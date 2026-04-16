@@ -95,7 +95,7 @@ def get_shared_model_bindings() -> list[SharedModelBinding]:
         SharedModelBinding(
             title="ClaimCitation",
             model_cls=ClaimCitation,
-            summary="正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 runtime 聚合各章 section_claim_trace 形成，再继续传给 intro_conclusion_writer、review_editor 与 auditor。",
+            summary="正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 runtime 聚合各章 section_claim_trace 形成，并作为下游叙事装配与审计护栏的上游真值。",
         ),
     ]
 

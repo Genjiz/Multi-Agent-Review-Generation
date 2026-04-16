@@ -27,6 +27,10 @@ class TestPipelineArtifacts(unittest.TestCase):
             layout.intro_conclusion_draft,
             (run_dir / "04_intro_conclusion" / "intro_conclusion_draft_v1.json").resolve(),
         )
+        self.assertEqual(
+            layout.review_structured_draft,
+            (run_dir / "04_intro_conclusion" / "review_structured_draft_v1.md").resolve(),
+        )
         self.assertEqual(layout.review_editor_draft, (run_dir / "05_review_editor" / "review_editor_draft_v1.json").resolve())
         self.assertEqual(layout.auditor_report, (run_dir / "06_auditor" / "auditor_report_v1.json").resolve())
         self.assertEqual(layout.final_review, (run_dir / "final" / "review_final.md").resolve())

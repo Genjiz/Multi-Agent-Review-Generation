@@ -245,7 +245,7 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 17. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
 18. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`，并把 comparator 结果进一步收口为“当前章节唯一 `section_matrix` + 对应 `section_claim_seed` + 相关 `evidence_bank`”
 19. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
-20. `review_editor` 消费 runtime 结构化装配后的全文草稿、`planner_outline`、`section_drafts`、`claim_citation` 与 `reference_registry`，只做表达层修订，并阻止引入新的 `paper_id`
+20. `review_editor` 当前优先消费 `04_intro_conclusion/review_structured_draft_v1.md`，模型可见输入已收口为 `review_markdown + review_structure + claim_guardrails + allowed_citation_ids`；runtime 还会阻止其引入新的 `paper_id`、改坏 heading 结构或移除正文 claim 的章节内引用
 21. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
 22. 每一步都做必要的：
    - payload 规范化
@@ -268,7 +268,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
   -> section_writer
   -> section_draft.json + claim_citation_final.json(runtime aggregated from section_claim_trace)
   -> intro_conclusion_writer
-  -> intro_conclusion_draft.json + review_final.md(structured draft)
+  -> intro_conclusion_draft.json + review_structured_draft_v1.md + review_final.md(compat mirror)
   -> review_editor
   -> review_editor_draft.json + review_final.md(edited final)
   -> auditor
@@ -362,36 +362,37 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 
 输入：
 
-1. `planner_outline`
-2. `section_drafts`
-3. `claim_citation`
-4. `reference_registry`
-5. `highlight_payload`（仅在可见条件下注入）
+1. `storyline_seed`
+2. `body_sections`
+3. `reference_registry`
+4. `highlight_payload`（仅在可见条件下注入）
 
 输出：
 
 1. `review_title`
-2. `intro_markdown`
-3. `conclusion_markdown`
-4. `future_directions`
-5. `review_markdown`
+2. `global_storyline`
+3. `intro_markdown`
+4. `conclusion_markdown`
+5. `intro_conclusion_claim_links`
+6. `used_paper_ids`
 
 补充说明：
-1. 当前 prompt 已显式要求 `review_title`、`intro_markdown`、`conclusion_markdown`、`review_markdown` 与 `future_directions` 默认使用中文学术写作
-2. `reference_registry` 当前会按正文实际使用到的论文子集裁剪，避免把未使用论文的引用条目整份透传给该阶段
-3. 在 `all_highlight_consumers` 等允许可见 highlights 的模式下，`highlight_payload` 也会按正文实际使用到的论文子集同步裁剪
-4. `review_markdown` 当前降级为 agent 自带的整稿候选；正式的 `final/review_final.md` 由 runtime 基于 `review_title + 引言 + section_drafts + 结论` 结构化装配
-5. 引用标签、`paper_id`、论文标题、模型名与必要英文术语允许保留原文
+1. 当前 prompt 已显式要求 `review_title`、`global_storyline`、`intro_markdown` 与 `conclusion_markdown` 默认使用中文学术写作
+2. runtime 会先从 `planner_outline + section_drafts + claim_citation` 提炼 `storyline_seed + body_sections`，不再把整份阶段对象直接暴露给模型
+3. `reference_registry` 当前会按正文实际使用到的论文子集裁剪，避免把未使用论文的引用条目整份透传给该阶段
+4. 在 `all_highlight_consumers` 等允许可见 highlights 的模式下，`highlight_payload` 也会按正文实际使用到的论文子集同步裁剪
+5. 该阶段不再生成 `future_directions` 或 `review_markdown`；runtime 会基于 `review_title + 引言 + body_sections + 结论` 装配 `04_intro_conclusion/review_structured_draft_v1.md`
+6. `intro_conclusion_claim_links` 只允许把首尾总结句回链到正文已有 claim，不再生成第二份独立 claim trace
+7. 引用标签、`paper_id`、论文标题、模型名与必要英文术语允许保留原文
 
 ### Review Editor
 
 输入：
 
 1. `review_markdown`
-2. `planner_outline`
-3. `section_drafts`
-4. `claim_citation`
-5. `reference_registry`
+2. `review_structure`
+3. `claim_guardrails`
+4. `allowed_citation_ids`
 
 输出：
 
@@ -400,8 +401,10 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 
 补充说明：
 1. 当前 `review_editor` 位于 `intro_conclusion_writer` 与 `auditor` 之间，负责全文表达层统一，而不是新增事实或修改引用归属
-2. runtime 会阻止 `review_editor` 引入新的 `paper_id`
-3. `final/review_final.md` 当前由 `review_editor` 的编辑后整稿覆盖写回
+2. 模型可见输入不再直接暴露 `planner_outline`、`section_drafts`、`claim_citation`、`reference_registry` 或任意高亮工件
+3. runtime 会阻止 `review_editor` 引入新的 `paper_id`
+4. runtime 还会校验 heading 结构不漂移，并要求正文 claim 所在章节继续保留原有章节内引用
+5. `final/review_final.md` 当前由 `review_editor` 的编辑后整稿覆盖写回
 
 ### Auditor
 
@@ -501,11 +504,13 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 
 | 路径 | 当前生成者 | 用途 |
 |---|---|---|
-| `runs/<run_id>/intermediate/planner_outline.json` | Planner | 保存大纲、coverage plan 与规划约束 |
-| `runs/<run_id>/intermediate/comparison_matrix.json` | Comparator | 保存按章节组织的 `section_matrices`、`section_claim_seeds` 与共享 `evidence_bank` |
-| `runs/<run_id>/intermediate/section_draft.json` | Section Writer | 只保存章节草稿层数据；全局 `claim_citation` 独立落盘 |
-| `runs/<run_id>/intermediate/intro_conclusion_draft.json` | Intro / Conclusion Writer | 保存引言、结论与完整 review markdown |
-| `runs/<run_id>/intermediate/auditor_report.json` | Auditor | 保存审计结果，包含结构化 `errors` / `warnings` 与细粒度 `details` |
+| `runs/<run_id>/01_planner/outline_v1.json` | Planner | 保存大纲、coverage plan 与规划约束 |
+| `runs/<run_id>/02_comparator/comparison_matrix_v1.json` | Comparator | 保存按章节组织的 `section_matrices`、`section_claim_seeds` 与共享 `evidence_bank` |
+| `runs/<run_id>/03_sections/section_draft_v1.json` | Section Writer | 保存全部正文章节草稿；全局 `claim_citation` 独立落盘 |
+| `runs/<run_id>/04_intro_conclusion/intro_conclusion_draft_v1.json` | Intro / Conclusion Writer | 保存标题、`global_storyline`、引言、结论与 `intro_conclusion_claim_links` |
+| `runs/<run_id>/04_intro_conclusion/review_structured_draft_v1.md` | runtime（由 `intro_conclusion_writer` 阶段装配并落盘） | 供 `review_editor` 优先消费的结构化成稿 |
+| `runs/<run_id>/05_review_editor/review_editor_draft_v1.json` | Review Editor | 保存表达层编辑结果与 `edit_notes` |
+| `runs/<run_id>/06_auditor/auditor_report_v1.json` | Auditor | 保存审计结果，包含结构化 `errors` / `warnings` 与细粒度 `details` |
 | `runs/<run_id>/logs/<seq>_<agent>_request.txt` | shared runtime | 保存每次 agent 调用的完整 request，便于调试 prompt、format instructions 与运行时输入 |
 | `runs/<run_id>/logs/<seq>_<agent>_response_raw.txt` | shared runtime | 保存每次 agent 调用返回的原始 response，便于排查 JSON 提取与合同校验问题 |
 | `runs/<run_id>/final/review_final.md` | `review_pipeline/agents/review_editor.py` | 最终综述文本 |
@@ -536,7 +541,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 | manifest 冻结 | 作为主流程阶段 0 标配 | shared runtime 已自动写 `runs/<run_id>/manifest.json`，`freeze_config.py` 仅保留兼容 wrapper | 该差异已收口，run 级复现链路与 artifact 索引已对齐 |
 | `claim_citation` 归属 | 由 Comparator 提供初始 seed，并由后续阶段回填最终 trace | 当前由 runtime 聚合各章 `section_claim_trace` 形成最终全局 `claim_citation` | 与目标边界已基本对齐，仍保留旧运行目录兼容层 |
 | 独立验证接入 | 自动并入主流程 | 当前仍是独立 CLI | 主流程完成后仍需额外显式验证 |
-| 运行目录结构 | 分 agent、带版本化目录 | 当前是 `intermediate/` + `final/` | 可审计，但版本粒度不够 |
+| 运行目录结构 | 分 agent、带版本化目录 | 当前已使用 `00_prepare/` 到 `06_auditor/` 的分阶段版本化目录，并保留 `final/` 稳定交付路径 | 与目标态已经大体对齐，仍需继续收口 legacy 输出配置兼容层 |
 | 多次实验运行 | 由正式批处理入口与实验运行组织策略驱动 | 当前仅保留 `execution.mode`，`execution.seeds` 已删除 | 还不是正式实验执行器 |
 
 简化判断：

@@ -41,6 +41,28 @@ class TestAgentContractDocExport(TestCase):
         self.assertIn("`section_claim_seed[].claim_id`", markdown)
         self.assertIn("`section_claim_trace.claims[].source_claim_ids`", markdown)
         self.assertNotIn("当前实现中由 section_writer 首次生成", markdown)
+        self.assertNotIn("继续传给 intro_conclusion_writer、review_editor 与 auditor", markdown)
+
+        intro_section = markdown.split("## 7. Intro / Conclusion Writer", maxsplit=1)[1].split(
+            "## 8. Review Editor",
+            maxsplit=1,
+        )[0]
+        self.assertIn("`storyline_seed.review_scope`", intro_section)
+        self.assertIn("`body_sections[].key_claims[].claim_id`", intro_section)
+        self.assertIn("`global_storyline.scope_statement`", intro_section)
+        self.assertIn("`intro_conclusion_claim_links[].source_claim_ids`", intro_section)
+        self.assertNotIn("`future_directions`", intro_section)
+        self.assertNotIn("`review_markdown`", intro_section)
+
+        review_editor_section = markdown.split("## 8. Review Editor", maxsplit=1)[1].split(
+            "## 9. Auditor",
+            maxsplit=1,
+        )[0]
+        self.assertIn("`review_structure.required_headings`", review_editor_section)
+        self.assertIn("`claim_guardrails[].source_claim_ids`", review_editor_section)
+        self.assertIn("`allowed_citation_ids`", review_editor_section)
+        self.assertNotIn("`highlight_payload`", review_editor_section)
+        self.assertNotIn("`highlight_payload_meta`", review_editor_section)
 
     def test_repository_agent_contract_doc_matches_generated_output(self) -> None:
         from review_pipeline.agent_contracts.doc_export import render_agent_contracts_doc

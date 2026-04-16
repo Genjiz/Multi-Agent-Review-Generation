@@ -73,6 +73,9 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertTrue(artifact_paths["comparison_matrix"].endswith("/02_comparator/comparison_matrix_v1.json"))
         self.assertTrue(artifact_paths["section_draft"].endswith("/03_sections/section_draft_v1.json"))
         self.assertTrue(artifact_paths["intro_conclusion_draft"].endswith("/04_intro_conclusion/intro_conclusion_draft_v1.json"))
+        self.assertTrue(
+            artifact_paths["review_structured_draft"].endswith("/04_intro_conclusion/review_structured_draft_v1.md")
+        )
         self.assertTrue(artifact_paths["review_editor_draft"].endswith("/05_review_editor/review_editor_draft_v1.json"))
         self.assertTrue(artifact_paths["final_review"].endswith("/final/review_final.md"))
         self.assertTrue(artifact_paths["claim_citation"].endswith("/final/claim_citation_final.json"))
@@ -85,7 +88,9 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertTrue((run_dir / "manifest.json").exists())
         self.assertTrue((run_dir / "final" / "reference_registry_final.json").exists())
 
+        structured_review_text = Path(artifact_paths["review_structured_draft"]).read_text(encoding="utf-8")
         review_text = Path(artifact_paths["final_review"]).read_text(encoding="utf-8")
+        self.assertEqual(review_text, structured_review_text)
         self.assertTrue(review_text.startswith("# "))
         self.assertIn("## 引言\n", review_text)
         self.assertIn("## 比较分析\n", review_text)

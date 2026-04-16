@@ -629,6 +629,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
     write_run_index(request)
 
     intro_path = request.artifact_paths["intro_conclusion_draft"]
+    review_structured_draft_path = request.artifact_paths["review_structured_draft"]
     review_editor_path = request.artifact_paths["review_editor_draft"]
     final_review_path = request.artifact_paths["final_review"]
     claim_output_path = request.artifact_paths["claim_citation"]
@@ -647,6 +648,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
             "comparison_matrix": str(request.artifact_paths["comparison_matrix"]).replace("\\", "/"),
             "section_draft": str(request.artifact_paths["section_draft"]).replace("\\", "/"),
             "intro_conclusion_draft": str(intro_path).replace("\\", "/"),
+            "review_structured_draft": str(review_structured_draft_path).replace("\\", "/"),
             "review_editor_draft": str(review_editor_path).replace("\\", "/"),
             "final_review": str(final_review_path).replace("\\", "/"),
             "claim_citation": str(claim_output_path).replace("\\", "/"),
