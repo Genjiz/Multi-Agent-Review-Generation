@@ -38,6 +38,16 @@ class TestPromptHighlightPolicy(unittest.TestCase):
                 text = (self.root / relative_path).read_text(encoding="utf-8")
                 self.assertIn("highlight_payload", text)
 
+    def test_section_writer_prompt_uses_section_scoped_input_and_output_contract(self) -> None:
+        text = (self.root / "prompts" / "section_writer.md").read_text(encoding="utf-8")
+
+        self.assertIn("输入是 `section_task / section_matrix / section_claim_seed`", text)
+        self.assertIn("输出是 `section_draft + section_claim_trace`", text)
+        self.assertNotIn("claim_citation", text)
+        self.assertIn("如果输入中包含 `revision_request` 与 `previous_section_output`，表示你正在执行局部修复回合", text)
+        self.assertIn("优先局部修改当前章节 trace 中有问题的正文和 claim，不要重写无关内容", text)
+        self.assertIn("future grounding repair", text)
+
     def test_comparator_prompt_uses_explicit_papers_and_highlight_payload_boundary(self) -> None:
         text = (self.root / "prompts/comparator.md").read_text(encoding="utf-8")
 

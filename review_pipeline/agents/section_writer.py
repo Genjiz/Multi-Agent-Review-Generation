@@ -155,14 +155,14 @@ def _prepare_section_writer_raw_output(raw_payload: dict[str, Any]) -> dict[str,
 
 
 def _collect_grounding_issues_for_section(section_out: dict[str, Any], section_id: str) -> list[dict[str, str]]:
-    """收集 future 章节中需要局部修复的 grounding 问题。"""
+    """收集当前章节中需要局部修复的 grounding 问题。"""
     if section_id not in FUTURE_SECTION_IDS:
         return []
 
     claim_citation = section_out.get("claim_citation")
     claims = claim_citation.get("claims") if isinstance(claim_citation, dict) else None
     if not isinstance(claims, list):
-        return [{"claim_id": "", "problem": "claim_citation.claims 缺失", "requirement": "补齐 claim 列表并保证与正文一致"}]
+        return [{"claim_id": "", "problem": "section_claim_trace.claims 缺失", "requirement": "补齐 claim 列表并保证与正文一致"}]
 
     issues: list[dict[str, str]] = []
     for claim in claims:
@@ -198,8 +198,8 @@ def _build_revision_request(section_id: str, issues: list[dict[str, str]]) -> Se
     return SectionWriterRevisionRequest(
         target="grounding_repair",
         instructions=(
-            "你正在修复 future section 的 grounding 问题。"
-            "只修改当前章节中有问题的正文与 claim_citation。"
+            "你正在修复当前章节 trace 的 grounding 问题。"
+            "只修改当前章节中有问题的正文与 section_claim_trace。"
             "保留已经正确的内容，不要扩写其他章节。"
             "对于无法给出明确 evidence_spans 的 supported claim，必须删除或改写，不能原样保留。"
         ),
@@ -208,7 +208,7 @@ def _build_revision_request(section_id: str, issues: list[dict[str, str]]) -> Se
 
 
 def _build_previous_section_output(section_out: dict[str, Any], section_id: str) -> dict[str, Any]:
-    """把阶段级输出收口成 section-scoped 的上一轮结果。"""
+    """把阶段级输出收口成当前章节可见的上一轮结果。"""
     section_drafts = section_out.get("section_drafts")
     section_draft = None
     if isinstance(section_drafts, list):

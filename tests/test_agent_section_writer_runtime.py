@@ -514,7 +514,12 @@ class TestSectionWriterRuntime(unittest.TestCase):
         self.assertEqual(len(captured_payloads), 2)
         self.assertIn("revision_request", captured_payloads[1])
         self.assertIn("previous_section_output", captured_payloads[1])
+        self.assertNotIn("previous_output", captured_payloads[1])
         self.assertNotIn("version", captured_payloads[1]["previous_section_output"])
+        self.assertEqual(
+            sorted(captured_payloads[1]["previous_section_output"].keys()),
+            ["section_claim_trace", "section_draft"],
+        )
         self.assertEqual(
             captured_payloads[1]["previous_section_output"]["section_claim_trace"]["highlight_strategy"],
             {
