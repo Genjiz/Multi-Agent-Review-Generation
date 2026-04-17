@@ -5,6 +5,11 @@ import { TaskCatalogNav } from "../components/tasks/TaskCatalogNav";
 import { TaskFormPanel } from "../components/tasks/TaskFormPanel";
 import { TaskLogPanel } from "../components/tasks/TaskLogPanel";
 import { apiGet, apiPost } from "../lib/api";
+import {
+  DEFAULT_EXPERIMENT_SELECTION,
+  loadExperimentSelection,
+  type ExperimentSelection
+} from "../lib/experimentSelection";
 
 type TaskParameterValue = string | boolean;
 
@@ -101,17 +106,69 @@ function buildInitialValues(task: TaskSummary | null): Record<string, TaskParame
   return Object.fromEntries(task.parameters.map((parameter) => [parameter.name, normalizeParameterDefault(parameter)]));
 }
 
-function buildTaskParams(
-  values: Record<string, TaskParameterValue>,
-  topicId: string | null
-): Record<string, TaskParameterValue | string> {
-  if (!topicId) {
-    return values;
+function resolveExperimentSelectionForTask(
+  task: TaskSummary | null,
+  selection: ExperimentSelection
+): ExperimentSelection | null {
+  if (!task) {
+    return null;
   }
-  return {
-    ...values,
-    topic_id: topicId
-  };
+
+  if (task.id === "single_agent_baseline_run") {
+    return {
+      architecture: "single_agent",
+      representation: selection.representation,
+      injectionMode: null
+    };
+  }
+
+  if (task.id === "pipeline_run") {
+    return {
+      architecture: "multi_agent",
+      representation: selection.representation,
+      injectionMode:
+        selection.representation === "none" ? "none" : selection.injectionMode ?? DEFAULT_EXPERIMENT_SELECTION.injectionMode
+    };
+  }
+
+  return selection;
+}
+
+function buildTaskParams(
+  task: TaskSummary | null,
+  values: Record<string, TaskParameterValue>,
+  topicId: string | null,
+  experimentSelection: ExperimentSelection | null
+): Record<string, TaskParameterValue | string> {
+  const params: Record<string, TaskParameterValue | string> = topicId
+    ? {
+        ...values,
+        topic_id: topicId
+      }
+    : { ...values };
+
+  if (!task || !experimentSelection) {
+    return params;
+  }
+
+  if (task.id === "pipeline_run") {
+    return {
+      ...params,
+      architecture: experimentSelection.architecture,
+      representation: experimentSelection.representation,
+      injection_mode: experimentSelection.injectionMode ?? DEFAULT_EXPERIMENT_SELECTION.injectionMode
+    };
+  }
+
+  if (task.id === "single_agent_baseline_run") {
+    return {
+      ...params,
+      architecture: experimentSelection.architecture,
+      representation: experimentSelection.representation
+    };
+  }
+
+  return params;
 }
 
 function taskStatusLabel(status: string): string {
@@ -137,6 +194,7 @@ export function TaskWorkbenchPage() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [formValues, setFormValues] = useState<Record<string, TaskParameterValue>>({});
   const [commandPreview, setCommandPreview] = useState("");
+  const [experimentSelection] = useState<ExperimentSelection>(() => loadExperimentSelection());
   const [isStarting, setIsStarting] = useState(false);
   const [isActivatingTopic, setIsActivatingTopic] = useState(false);
   const [activeTask, setActiveTask] = useState<StartTaskResponse | null>(null);
@@ -157,6 +215,11 @@ export function TaskWorkbenchPage() {
   const selectedTaskStatus = useMemo(
     () => (selectedTask ? taskStatuses[selectedTask.id] ?? null : null),
     [selectedTask, taskStatuses]
+  );
+
+  const taskExperimentSelection = useMemo(
+    () => resolveExperimentSelectionForTask(selectedTask, experimentSelection),
+    [experimentSelection, selectedTask]
   );
 
   const selectedRepresentation =
@@ -232,13 +295,13 @@ export function TaskWorkbenchPage() {
     async function loadPreview() {
       const response = await apiPost<PreviewResponse>("/api/tasks/preview", {
         task_id: selectedTask.id,
-        params: buildTaskParams(formValues, selectedTopicId)
+        params: buildTaskParams(selectedTask, formValues, selectedTopicId, taskExperimentSelection)
       });
       setCommandPreview(response.command_preview);
     }
 
     void loadPreview();
-  }, [formValues, selectedTask, selectedTopicId]);
+  }, [formValues, selectedTask, selectedTopicId, taskExperimentSelection]);
 
   useEffect(() => {
     if (!activeTask || activeTask.status !== "running" || !selectedTopicId) {
@@ -317,7 +380,7 @@ export function TaskWorkbenchPage() {
     try {
       const response = await apiPost<StartTaskResponse>("/api/tasks/start", {
         task_id: selectedTask.id,
-        params: buildTaskParams(formValues, selectedTopicId)
+        params: buildTaskParams(selectedTask, formValues, selectedTopicId, taskExperimentSelection)
       });
       setActiveTask(response);
       setLogLines([`已启动：${response.title}（task_id=${response.id}）`]);
@@ -427,7 +490,12 @@ export function TaskWorkbenchPage() {
           )}
         </section>
 
-        <TaskFormPanel onChange={handleFieldChange} task={selectedTask} values={formValues} />
+        <TaskFormPanel
+          experimentSelection={taskExperimentSelection}
+          onChange={handleFieldChange}
+          task={selectedTask}
+          values={formValues}
+        />
         <CommandPreviewPanel
           commandPreview={commandPreview}
           isDisabled={!selectedTask || !selectedTopicId || activeTask?.status === "running" || isActivatingTopic}

@@ -166,6 +166,36 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertGreaterEqual(len(claim_data["claims"]), 1)
         self.assertEqual(len(normalize_claim_payload(claim_data)[1]), len(claim_data["claims"]))
 
+    def test_mock_pipeline_supports_runtime_no_highlight_override(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        fixture = create_highlight_runtime_fixture(root, name="test_run_pipeline_mock_none")
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        config_text = fixture.config_path.read_text(encoding="utf-8")
+        experiment_block = (
+            "experiment:\n"
+            "  highlight_strategy:\n"
+            "    strategy_id: hs_r1_test_run_pipeline_mock_none\n"
+            "    representation: r1\n"
+            "    source: author_highlights\n"
+            "    injection_mode: planner_and_section_writer\n"
+            "    notes: test fixture for r1 + planner_and_section_writer.\n"
+        )
+        fixture.config_path.write_text(config_text.replace(experiment_block, ""), encoding="utf-8")
+
+        result = run_pipeline(
+            config_path=fixture.config_path,
+            use_mock=True,
+            highlight_representation_override="none",
+            highlight_injection_mode_override="none",
+        )
+
+        manifest_path = Path(result["artifacts"]["manifest"])
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(result["strategy_id"], "hs_none_none_v1")
+        self.assertEqual(manifest["experiment"]["highlight_strategy"]["representation"], "none")
+        self.assertEqual(manifest["experiment"]["highlight_strategy"]["injection_mode"], "none")
+
     def test_normalize_outline_payload_only_dedupes_paper_ids(self) -> None:
         payload = {
             "coverage_plan": [

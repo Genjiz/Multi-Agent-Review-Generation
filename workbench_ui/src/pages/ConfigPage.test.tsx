@@ -4,6 +4,16 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { ConfigPage } from "./ConfigPage";
 
 beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem(
+    "workbench.experimentSelection",
+    JSON.stringify({
+      architecture: "single_agent",
+      representation: "none",
+      injectionMode: null
+    })
+  );
+
   let currentTopicId = "topic_001";
   let topics = [
     {
@@ -164,10 +174,21 @@ test("config page separates editable config from diagnostics", async () => {
   render(<ConfigPage />);
 
   expect(await screen.findByText("生效配置")).toBeInTheDocument();
+  expect(screen.getByText("当前配置摘要")).toBeInTheDocument();
+  expect(screen.getByText("当前实验组合")).toBeInTheDocument();
   expect(screen.getByText("未启用配置")).toBeInTheDocument();
   expect(screen.getByLabelText("runtime.llm.base_url")).toBeInTheDocument();
   expect(screen.getByLabelText("runtime.llm.api_key_env")).toBeInTheDocument();
-  expect(screen.getByLabelText("experiment.highlight_strategy.representation")).toBeInTheDocument();
+  expect(screen.getByLabelText("experiment.architecture")).toBeInTheDocument();
+  expect(screen.getByLabelText("experiment.representation")).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "none" })).toBeInTheDocument();
+  expect(screen.queryByLabelText("experiment.injection_mode")).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("experiment.architecture"), {
+    target: { value: "multi_agent" }
+  });
+
+  expect(await screen.findByLabelText("experiment.injection_mode")).toBeInTheDocument();
   expect(screen.queryByLabelText("experiment.highlight_strategy.strategy_id")).not.toBeInTheDocument();
   expect(screen.getByText("experiment.highlight_strategy.strategy_id")).toBeInTheDocument();
   expect(screen.queryByLabelText("graph.enabled_agents")).not.toBeInTheDocument();

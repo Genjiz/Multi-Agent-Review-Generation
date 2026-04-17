@@ -16,6 +16,7 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
                 "highlight_build",
                 "highlight_response_generate",
                 "pipeline_run",
+                "single_agent_baseline_run",
                 "single_agent_replay",
                 "validate_claim_citation",
                 "validate_reference_consistency",
@@ -27,14 +28,58 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
         with self.assertRaises(KeyError):
             catalog.get("freeze_config")
 
-    def test_pipeline_run_only_adds_mock_flag_when_explicitly_enabled(self) -> None:
+    def test_pipeline_run_derives_highlight_cli_overrides(self) -> None:
         task = build_task_catalog().get("pipeline_run")
 
-        without_mock = task.preview_command({"run_config": "configs/run.yaml", "mock": "false"})
-        with_mock = task.preview_command({"run_config": "configs/run.yaml", "mock": "true"})
+        no_highlight = task.preview_command(
+            {
+                "run_config": "configs/run.yaml",
+                "mock": "false",
+                "architecture": "multi_agent",
+                "representation": "none",
+                "injection_mode": "none",
+            }
+        )
+        with_highlight = task.preview_command(
+            {
+                "run_config": "configs/run.yaml",
+                "mock": "true",
+                "architecture": "multi_agent",
+                "representation": "r5",
+                "injection_mode": "all_highlight_consumers",
+            }
+        )
 
-        self.assertNotIn("--mock", without_mock)
-        self.assertIn("--mock", with_mock)
+        self.assertIn("--highlight-representation none", no_highlight)
+        self.assertIn("--highlight-injection-mode none", no_highlight)
+        self.assertNotIn("--mock", no_highlight)
+        self.assertIn("--highlight-representation r5", with_highlight)
+        self.assertIn("--highlight-injection-mode all_highlight_consumers", with_highlight)
+        self.assertIn("--mock", with_highlight)
+
+    def test_single_agent_baseline_uses_representation_instead_of_condition(self) -> None:
+        task = build_task_catalog().get("single_agent_baseline_run")
+
+        self.assertEqual(
+            [parameter.name for parameter in task.parameters],
+            ["run_config", "mock"],
+        )
+
+        preview = task.preview_command(
+            {
+                "run_config": "configs/run.yaml",
+                "mock": "true",
+                "architecture": "single_agent",
+                "representation": "r3",
+                "topic_id": "topic_999",
+            }
+        )
+
+        self.assertIn("scripts/run_single_agent_baseline.py", preview)
+        self.assertIn("--representation r3", preview)
+        self.assertIn("--run-config configs/run.yaml", preview)
+        self.assertIn("--mock", preview)
+        self.assertNotIn("--condition", preview)
 
     def test_single_agent_replay_exposes_fixed_agent_options(self) -> None:
         task = build_task_catalog().get("single_agent_replay")

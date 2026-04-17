@@ -3,7 +3,7 @@
 本项目面向固定论文集场景，生成带文内引用的自动综述，并对 `claim_citation` 与引用一致性进行结构化校验。当前系统重点是：
 
 1. 固定 `topic` 下的论文集输入，而不是联网检索。
-2. `highlight_strategy` 驱动的研究亮点实验变量。
+2. `architecture + representation + injection_mode` 组合驱动的研究亮点实验变量；多智能体运行时会把它编译成 resolved `highlight_strategy`。
 3. 可落盘、可回放、可校验的中间产物。
 
 ## 当前定位
@@ -17,7 +17,8 @@
 5. `intro_conclusion_writer` 负责 `review_title + global_storyline + 引言 + 结论 + claim links`，runtime 负责装配 `review_structured_draft`，`review_editor` 只做全文表达层修订。
 6. `claim_citation`、引用一致性与 schema 校验。
 7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`；`section_writer` 单次调用只消费当前章节的 `section_task / section_matrix / section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
-8. 独立单智能体基线 runner 已可输出 `SA-A / SA-H` 两个条件下的最小可评测综述工件，用于论文对照实验。
+8. 独立单智能体基线 runner 已可按 `representation = none / r1 / r3 / r5` 运行，并输出最小可评测综述工件。
+9. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
 
 当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
 `configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
@@ -57,19 +58,38 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 每次主流程运行在进入第一个 agent 之前都会自动写 `runs/<run_id>/manifest.json`。`scripts/freeze_config.py` 现在只作为兼容 / 调试入口，不再是推荐的手动前置步骤。
 
+### 主流程实验组合覆盖
+
+主流程支持在启动时显式覆盖实验组合；workbench 任务操作台就是基于这组 CLI 参数生成命令：
+
+```powershell
+conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --highlight-representation none --highlight-injection-mode none --mock
+conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --highlight-representation r1 --highlight-injection-mode planner_and_section_writer --mock
+```
+
+其中：
+
+1. `representation = none` 且 `injection_mode = none` 表示多智能体无 highlight 基线。
+2. 当前 workbench 会把实验组合保存在本地界面状态里，并在任务启动时转成 CLI 覆盖；不会把这组高频实验轴回写到 `configs/run.yaml`。
+3. 实际生效的组合仍会写入当次 run 的 `manifest.json` / resolved config，用于复现。
+
 ### 单智能体基线运行
 
 独立单智能体基线当前使用单独 CLI，不进入多智能体 `orchestrator` 主链：
 
 ```powershell
-conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --condition SA-A --mock
-conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --condition SA-H --mock
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation none --mock
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation r1 --mock
 ```
 
-正式 live run 只需去掉 `--mock`。当前支持两个条件：
+正式 live run 只需去掉 `--mock`。当前支持四种表征：
 
-1. `SA-A`：仅输入摘要
-2. `SA-H`：输入摘要 + `R1` 研究亮点
+1. `none`：仅输入裁剪后的基础论文视图，不加载 `highlight_payload`
+2. `r1`：给单智能体注入统一 `R1` `highlight_payload`
+3. `r3`：给单智能体注入统一 `R3` `highlight_payload`
+4. `r5`：给单智能体注入统一 `R5` `highlight_payload`
+
+论文表格中的 `SA-A / SA-H` 现在更适合作为派生标签，而不是运行时真值开关。
 
 ### 运行前置
 
@@ -78,9 +98,9 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 1. `data/topics/<topic_id>/source_table.xlsx`（新上传 topic 的原始表格托管位置；历史 topic 可能暂时缺失）
 2. `data/topics/<topic_id>/papers.jsonl`
 3. `data/topics/<topic_id>/highlight_representations/manifest.json`
-4. 与 `experiment.highlight_strategy.representation` 对应的研究亮点工件文件
+4. 与本次运行 `representation` 对应的研究亮点工件文件
 
-当 `representation = none` 且 `injection_mode = none` 时，runtime 不要求 highlight 工件；其他 highlight 条件下若工件缺失仍会直接报错。
+当本次运行选择 `representation = none` 时，runtime 不要求 highlight 工件；其他表征条件下若工件缺失仍会直接报错。
 run 级 manifest 不属于运行前置输入，而是 shared runtime phase-0 自动生成的复现快照。
 
 ### 常用辅助命令
@@ -199,8 +219,20 @@ npm --prefix workbench_ui test -- --run
 3. `runtime.llm.base_url`
 4. `runtime.llm.api_key_env`
 5. `input.topic_id / papers_file / use_highlights / highlight_field`
-6. `experiment.highlight_strategy.representation / injection_mode`
-7. `validation.thresholds.*`
+6. `validation.thresholds.*`
+
+同一页会额外提供两个只读摘要区：
+
+1. “当前配置摘要”：直接显示当前可编辑字段的实际值，避免保存后看不见当前配置。
+2. “当前实验组合”：显示 `experiment.architecture / representation / injection_mode`，用于说明任务操作台当前会生成什么实验命令。
+
+实验组合编辑器当前暴露：
+
+1. `experiment.architecture`
+2. `experiment.representation`
+3. `experiment.injection_mode`（仅 `multi_agent` 时显示）
+
+这些实验轴不会回写到 `configs/run.yaml`；它们只影响任务操作台生成的 CLI 覆盖与最终 `manifest` 快照。
 
 同一页现在还包含“表格 Topic”面板，用于：
 1. 上传 `.xlsx` 表格并自动创建新的 `topic_id`
@@ -218,7 +250,7 @@ npm --prefix workbench_ui test -- --run
 
 说明：
 1. `provider` 当前主要是标签字段，真实模型调用主要由 `adapter + model + base_url + api_key_env` 决定。
-2. `experiment.highlight_strategy.strategy_id` 会根据当前 `representation + injection_mode` 自动派生，不再作为手填字段暴露。
+2. 诊断区里的 `experiment.highlight_strategy.*` 当前是配置快照 / 兼容字段视角，不是配置页“当前实验组合”的真值来源。
 3. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
 
 ### 2026-04-13 收口补充
@@ -227,15 +259,16 @@ npm --prefix workbench_ui test -- --run
 
 1. 工作台默认首先进入“配置”页，然后再进入任务操作台、实验对比台和运行结果页。
 2. 配置页默认可编辑字段为：
-   `project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.topic_id/papers_file/use_highlights/highlight_field`、`experiment.highlight_strategy.representation/injection_mode`、`validation.thresholds.*`
-3. `experiment.highlight_strategy.strategy_id` 不再手工填写，而是根据当前 `representation + injection_mode` 自动派生；默认组合会派生为 `hs_r1_psw_v1`。
-4. `runtime.llm.provider / adapter / extra_body / stream / stream_print`、`runtime.orchestrator.*`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents / graph.revision_loops`、`outputs` 当前只在“未启用配置”只读诊断区展示。
-5. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”组织已有 CLI 入口。
-6. 主入口任务包括：`xlsx -> papers.jsonl`、构建研究亮点工件、生成 `R3/R5` 研究亮点响应、运行主流程（mock / live）。
-7. 高级工具包括：单 agent 回放、`claim_citation` 与引用一致性校验、schema / agent 合同文档导出。
-8. 工作台和配置界面统一使用“研究亮点”表达实验里的 highlight，不再翻译成“高亮”。
-9. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 高级任务暴露。
-10. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
+   `project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.topic_id/papers_file/use_highlights/highlight_field`、`validation.thresholds.*`
+3. 配置页新增“当前配置摘要”和“当前实验组合”两个只读区域；前者用于确认保存后的稳定配置，后者用于确认当前任务会采用的实验搭配。
+4. `experiment.architecture / representation / injection_mode` 当前只存在于 workbench 本地状态与任务级 CLI 覆盖，不会回写到 `configs/run.yaml`。
+5. `runtime.llm.provider / adapter / extra_body / stream / stream_print`、`runtime.orchestrator.*`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents / graph.revision_loops`、`outputs` 当前只在“未启用配置”只读诊断区展示。
+6. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”组织已有 CLI 入口。
+7. 主入口任务包括：`xlsx -> papers.jsonl`、构建研究亮点工件、生成 `R3/R5` 研究亮点响应、运行主流程（mock / live）、运行单智能体基线（mock / live）。
+8. `运行主流程` 会强制使用 `multi_agent` 架构；`运行单智能体基线` 会强制使用 `single_agent` 架构；`单 agent 回放` 继续保留为高级调试工具。
+9. 工作台和配置界面统一使用“研究亮点”表达实验里的 highlight，不再翻译成“高亮”。
+10. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 高级任务暴露。
+11. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
 
 ## 运行目录结构
 
@@ -267,7 +300,7 @@ runs/<run_id>/
 独立单智能体基线当前写入 `runs/single_agent/`，典型形态如下：
 
 ```text
-runs/single_agent/<base_run_id>__<condition>[__mock]/
+runs/single_agent/<base_run_id>__<representation>[__mock]/
   input_payload.json
   prompt.txt
   output_raw.txt
@@ -279,6 +312,7 @@ runs/single_agent/<base_run_id>__<condition>[__mock]/
 
 1. `input_payload.json` 固化单智能体输入包，便于后续 judge 与论文复盘
 2. `output_parsed.json` 与 `review_final.md` 分别用于结构化读取与人工直接查看
+3. 目录名中的 `<representation>` 直接反映本次单智能体基线是否为 `none / r1 / r3 / r5`
 
 ## 仓库补充结构
 
@@ -344,8 +378,10 @@ tests/
 2. `重建 papers.jsonl` 不再暴露 `input_xlsx / output_jsonl`，只针对 `data/topics/<topic_id>/source_table.xlsx -> papers.jsonl`。
 3. `构建研究亮点工件` 不再暴露 `papers_file / output_dir`，统一使用当前 topic 下的托管路径。
 4. `生成 R3/R5 研究亮点响应` 不再暴露 `papers_file / output_dir`，只保留 `run_config` 与 `representation` 选择。
-5. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。
-6. 中间摘要面板会显示当前任务的输入路径、输出路径、最近处理时间，以及 `R3/R5` 的分表征状态或主流程最近一次 `run_id`。
+5. `运行主流程` 与 `运行单智能体基线` 都会读取当前实验组合摘要；前者强制 `multi_agent`，后者强制 `single_agent`，并把对应 `representation / injection_mode` 编译进实际命令。
+6. `单 agent 回放` 继续保留为高级工具，不和单智能体基线共用入口。
+7. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。
+8. 中间摘要面板会显示当前任务的输入路径、输出路径、最近处理时间，以及 `R3/R5` 的分表征状态或主流程最近一次 `run_id`。
 
 状态判断当前按 topic 托管产物收口：
 

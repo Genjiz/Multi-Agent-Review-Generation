@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 import unittest
 from pathlib import Path
@@ -36,7 +37,7 @@ class TestSingleAgentBaseline(unittest.TestCase):
         cleanup_highlight_runtime_fixture(self.fixture)
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
-    def test_build_single_agent_input_omits_highlights_for_sa_a(self) -> None:
+    def test_build_single_agent_input_omits_highlight_payload_for_none(self) -> None:
         from review_pipeline.single_agent_baseline import build_single_agent_input, load_papers_jsonl
 
         papers = load_papers_jsonl(self.fixture.papers_file)
@@ -44,27 +45,37 @@ class TestSingleAgentBaseline(unittest.TestCase):
             topic_id="topic_001",
             topic_title="Test Topic",
             papers=papers,
-            condition="SA-A",
+            representation="none",
         )
 
-        self.assertEqual(payload["condition_id"], "SA-A")
+        self.assertEqual(payload["representation"], "none")
+        self.assertNotIn("highlight_payload", payload)
         self.assertNotIn("author_highlights", payload["papers"][0])
         self.assertIn("abstract", payload["papers"][0])
 
-    def test_build_single_agent_input_includes_highlights_for_sa_h(self) -> None:
+    def test_build_single_agent_input_includes_optional_highlight_payload(self) -> None:
         from review_pipeline.single_agent_baseline import build_single_agent_input, load_papers_jsonl
 
         papers = load_papers_jsonl(self.fixture.papers_file)
+        highlight_payload = {
+            "topic_id": "topic_001",
+            "representation": "r3",
+            "source": "author_highlights",
+            "schema_version": "1",
+            "papers": [{"paper_id": "paper_001", "highlight_units": [{"highlight_id": "paper_001_h1", "text": "x", "facet": "technical_key"}]}],
+        }
         payload = build_single_agent_input(
             topic_id="topic_001",
             topic_title="Test Topic",
             papers=papers,
-            condition="SA-H",
+            representation="r3",
+            highlight_payload=highlight_payload,
         )
 
-        self.assertEqual(payload["condition_id"], "SA-H")
-        self.assertIn("author_highlights", payload["papers"][0])
-        self.assertTrue(payload["papers"][0]["author_highlights"])
+        self.assertEqual(payload["representation"], "r3")
+        self.assertIn("highlight_payload", payload)
+        self.assertEqual(payload["highlight_payload"]["representation"], "r3")
+        self.assertNotIn("author_highlights", payload["papers"][0])
 
     def test_build_single_agent_input_sets_required_sections_and_target_range(self) -> None:
         from review_pipeline.single_agent_baseline import build_single_agent_input, load_papers_jsonl
@@ -74,7 +85,7 @@ class TestSingleAgentBaseline(unittest.TestCase):
             topic_id="topic_001",
             topic_title="Test Topic",
             papers=papers,
-            condition="SA-A",
+            representation="none",
         )
 
         self.assertEqual(payload["required_sections"], ["引言", "比较分析", "研究空白", "未来方向", "结论"])
@@ -112,7 +123,7 @@ class TestSingleAgentBaseline(unittest.TestCase):
 
         result = run_single_agent_baseline(
             config_path=self.fixture.config_path,
-            condition="SA-H",
+            representation="r1",
             use_mock=True,
             run_dir_override=self.run_dir,
         )
@@ -124,35 +135,36 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertTrue((self.run_dir / "output_parsed.json").exists())
         self.assertTrue((self.run_dir / "review_final.md").exists())
 
-    def test_run_single_agent_baseline_mock_supports_sa_a_and_sa_h(self) -> None:
+    def test_run_single_agent_baseline_mock_supports_none_and_r3(self) -> None:
         from review_pipeline.single_agent_baseline import run_single_agent_baseline
 
-        sa_a_dir = self.root / "runs" / "_mock" / "test_single_agent_baseline__sa_a"
-        sa_h_dir = self.root / "runs" / "_mock" / "test_single_agent_baseline__sa_h"
-        shutil.rmtree(sa_a_dir, ignore_errors=True)
-        shutil.rmtree(sa_h_dir, ignore_errors=True)
-        self.addCleanup(lambda: shutil.rmtree(sa_a_dir, ignore_errors=True))
-        self.addCleanup(lambda: shutil.rmtree(sa_h_dir, ignore_errors=True))
+        none_dir = self.root / "runs" / "_mock" / "test_single_agent_baseline__none"
+        r3_dir = self.root / "runs" / "_mock" / "test_single_agent_baseline__r3"
+        shutil.rmtree(none_dir, ignore_errors=True)
+        shutil.rmtree(r3_dir, ignore_errors=True)
+        self.addCleanup(lambda: shutil.rmtree(none_dir, ignore_errors=True))
+        self.addCleanup(lambda: shutil.rmtree(r3_dir, ignore_errors=True))
 
         run_single_agent_baseline(
             config_path=self.fixture.config_path,
-            condition="SA-A",
+            representation="none",
             use_mock=True,
-            run_dir_override=sa_a_dir,
+            run_dir_override=none_dir,
         )
         run_single_agent_baseline(
             config_path=self.fixture.config_path,
-            condition="SA-H",
+            representation="r3",
             use_mock=True,
-            run_dir_override=sa_h_dir,
+            run_dir_override=r3_dir,
         )
 
-        sa_a_input = (sa_a_dir / "input_payload.json").read_text(encoding="utf-8")
-        sa_h_input = (sa_h_dir / "input_payload.json").read_text(encoding="utf-8")
-        self.assertNotIn("author_highlights", sa_a_input)
-        self.assertIn("author_highlights", sa_h_input)
-        self.assertTrue((sa_a_dir / "review_final.md").exists())
-        self.assertTrue((sa_h_dir / "review_final.md").exists())
+        none_payload = json.loads((none_dir / "input_payload.json").read_text(encoding="utf-8"))
+        r3_payload = json.loads((r3_dir / "input_payload.json").read_text(encoding="utf-8"))
+        self.assertNotIn("highlight_payload", none_payload)
+        self.assertIn("highlight_payload", r3_payload)
+        self.assertNotIn("author_highlights", r3_payload["papers"][0])
+        self.assertTrue((none_dir / "review_final.md").exists())
+        self.assertTrue((r3_dir / "review_final.md").exists())
 
     def test_run_single_agent_baseline_passes_runtime_stream_flag_to_invoke_json(self) -> None:
         from review_pipeline.single_agent_baseline import run_single_agent_baseline
@@ -180,13 +192,13 @@ class TestSingleAgentBaseline(unittest.TestCase):
                 with patch("review_pipeline.single_agent_baseline.invoke_json", side_effect=fake_invoke_json):
                     run_single_agent_baseline(
                         config_path=self.fixture.config_path,
-                        condition="SA-A",
+                        representation="none",
                         use_mock=False,
                         run_dir_override=self.run_dir,
                     )
 
         self.assertEqual(captured["agent_name"], "single_agent_review")
-        self.assertEqual(captured["format_instructions"], "Condition: SA-A")
+        self.assertEqual(captured["format_instructions"], "Representation: none")
         self.assertTrue(bool(captured.get("stream")))
         self.assertEqual((captured["request_dump_path"]).name, "prompt.txt")
         self.assertEqual((captured["response_dump_path"]).name, "output_raw.txt")

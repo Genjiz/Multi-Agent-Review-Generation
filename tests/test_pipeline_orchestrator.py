@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
+from review_pipeline.agents.runtime import build_agent_run_request
 from review_pipeline.config import load_run_config
 from review_pipeline.orchestrator import (
     REQUIRED_SECTION_TITLES,
@@ -10,6 +12,7 @@ from review_pipeline.orchestrator import (
     _require_highlight_strategy,
     _resolve_run_identity,
 )
+from tests.highlight_runtime_test_helper import cleanup_highlight_runtime_fixture, create_highlight_runtime_fixture
 
 
 class TestPipelineOrchestratorHelpers(unittest.TestCase):
@@ -107,6 +110,40 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
             self.resolved_config["agents"]["review_editor"]["prompt"],
             "prompts/review_editor.md",
         )
+
+    def test_runtime_overrides_can_derive_no_highlight_strategy_without_run_yaml_experiment(self) -> None:
+        fixture = create_highlight_runtime_fixture(
+            self.root,
+            name="test_runtime_override_none",
+            representation="r1",
+            injection_mode="planner_and_section_writer",
+        )
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        config_text = fixture.config_path.read_text(encoding="utf-8")
+        experiment_block = (
+            "experiment:\n"
+            "  highlight_strategy:\n"
+            "    strategy_id: hs_r1_test_runtime_override_none\n"
+            "    representation: r1\n"
+            "    source: author_highlights\n"
+            "    injection_mode: planner_and_section_writer\n"
+            "    notes: test fixture for r1 + planner_and_section_writer.\n"
+        )
+        fixture.config_path.write_text(config_text.replace(experiment_block, ""), encoding="utf-8")
+
+        request = build_agent_run_request(
+            config_path=fixture.config_path,
+            use_mock=True,
+            highlight_representation_override="none",
+            highlight_injection_mode_override="none",
+        )
+
+        self.assertEqual(request.highlight_strategy["strategy_id"], "hs_none_none_v1")
+        self.assertEqual(request.highlight_strategy["representation"], "none")
+        self.assertEqual(request.highlight_strategy["injection_mode"], "none")
+        self.assertIsNone(request.highlight_payload)
+        self.assertTrue(request.artifact_paths["manifest"].exists())
 
 
 if __name__ == "__main__":

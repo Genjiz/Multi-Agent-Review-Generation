@@ -4,6 +4,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { TaskWorkbenchPage } from "./TaskWorkbenchPage";
 
 beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem(
+    "workbench.experimentSelection",
+    JSON.stringify({
+      architecture: "multi_agent",
+      representation: "r3",
+      injectionMode: "all_highlight_consumers"
+    })
+  );
+
   let currentTopicId = "topic_001";
 
   class FakeEventSource {
@@ -239,6 +249,30 @@ beforeEach(() => {
                 ]
               },
               {
+                id: "single_agent_baseline_run",
+                title: "运行单智能体基线",
+                group: "strong_entry",
+                description: "独立运行单智能体基线；研究亮点表征来自当前实验组合。",
+                parameters: [
+                  {
+                    name: "run_config",
+                    label: "run_config",
+                    required: true,
+                    default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "mock",
+                    label: "mock",
+                    required: false,
+                    default: false,
+                    description: "",
+                    options: []
+                  }
+                ]
+              },
+              {
                 id: "single_agent_replay",
                 title: "Single agent replay",
                 group: "advanced_tool",
@@ -388,6 +422,26 @@ test("renders topic selector, status badges, and constrained response parameters
   expect(screen.getByText("R3 响应已生成完成。")).toBeInTheDocument();
 });
 
+test("pipeline run preview includes experiment composition from local storage", async () => {
+  render(<TaskWorkbenchPage />);
+
+  await screen.findByDisplayValue("topic_001");
+  fireEvent.click(screen.getByRole("button", { name: /运行主流程/ }));
+
+  await waitFor(() => {
+    expect(screen.getByText("当前实验组合")).toBeInTheDocument();
+  });
+  expect(screen.getByText("multi_agent")).toBeInTheDocument();
+  expect(screen.getByText("r3")).toBeInTheDocument();
+  expect(screen.getByText("all_highlight_consumers")).toBeInTheDocument();
+
+  await waitFor(() => {
+    expect(screen.getByText(/"architecture":"multi_agent"/)).toBeInTheDocument();
+    expect(screen.getByText(/"representation":"r3"/)).toBeInTheDocument();
+    expect(screen.getByText(/"injection_mode":"all_highlight_consumers"/)).toBeInTheDocument();
+  });
+});
+
 test("switching topic activates it and refreshes task summary", async () => {
   render(<TaskWorkbenchPage />);
 
@@ -400,6 +454,27 @@ test("switching topic activates it and refreshes task summary", async () => {
   expect(screen.getByText("已托管 source_table.xlsx，尚未生成 papers.jsonl。")).toBeInTheDocument();
   expect(screen.getAllByText("data/topics/topic_002/source_table.xlsx").length).toBeGreaterThan(0);
 });
+
+test("single agent baseline stays distinct from replay and uses single-agent experiment view", async () => {
+  render(<TaskWorkbenchPage />);
+
+  await screen.findByDisplayValue("topic_001");
+  expect(screen.getByRole("button", { name: /运行单智能体基线/ })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /运行单智能体基线/ }));
+
+  await waitFor(() => {
+    expect(screen.getAllByText("独立运行单智能体基线；研究亮点表征来自当前实验组合。").length).toBeGreaterThan(0);
+  });
+  expect(screen.getByText("当前实验组合")).toBeInTheDocument();
+  expect(screen.getByText("n/a_for_single_agent")).toBeInTheDocument();
+
+  await waitFor(() => {
+    expect(screen.getByText(/"architecture":"single_agent"/)).toBeInTheDocument();
+    expect(screen.getByText(/"representation":"r3"/)).toBeInTheDocument();
+  });
+});
+
 test("single agent replay uses an agent select and shows launch feedback", async () => {
   render(<TaskWorkbenchPage />);
 

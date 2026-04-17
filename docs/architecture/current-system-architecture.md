@@ -39,7 +39,7 @@
 1. 输入按 topic 目录组织；对于通过 workbench 新上传的 topic，原始表格托管为 `data/topics/<topic_id>/source_table.xlsx`，主流程消费文件为同目录下的 `papers.jsonl`
 2. 当前通过仓库内转换脚本生成的单篇论文记录会包含 `paper_id / title / abstract / author_highlights / auto_highlights / metadata / reference_entry`
 3. 输出是最终综述、`claim_citation`、`reference_registry` 与审计结果
-4. 当前最稳定、最明确落地的实验变量是 `highlight_strategy`
+4. 当前最稳定、最明确落地的实验变量是 `architecture + representation + injection_mode` 组合；多智能体运行时会把它解析为 resolved `highlight_strategy`
 5. 系统重点是“固定论文集 + 结构化中间产物 + 可追踪引用”，不是联网检索或 system review 全流程自动化
 
 补充说明：
@@ -84,7 +84,7 @@
 4. LLM 输出 JSON-only 门控
 5. 运行时 schema 校验
 6. `run.yaml v2` 配置语义的最小落地
-7. `highlight_strategy` 全链路透传与一致性检查
+7. runtime experiment override 与 resolved `highlight_strategy` 一致性检查
 8. claim-citation 与引用一致性离线校验
 9. 包内 CLI 入口与 mock 模式下的离线冒烟运行
 10. 6 个 agent 主调用链已接入 `review_pipeline/agent_contracts/*.py` 合同模型与运行时格式说明
@@ -94,7 +94,7 @@
 14. shared runtime 已实现 `agent_papers` 裁剪与 `highlight_payload` 的 agent 级硬门控
 15. `section_writer` / `intro_conclusion_writer` 已接入按论文子集裁剪的 `highlight_payload` 与 `reference_registry`
 16. `comparator` 的持久化输出已收口为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`，`section_writer` 单次调用只消费当前章节的 `section_task + section_matrix + section_claim_seed`
-17. 独立单智能体基线 runner 已可在 `SA-A / SA-H` 两个条件下生成最小可评测综述工件
+17. 独立单智能体基线 runner 已可在 `representation = none / r1 / r3 / r5` 条件下生成最小可评测综述工件
 
 当前系统更准确的定义是：
 
@@ -105,8 +105,9 @@
 补充说明：
 
 1. 单智能体基线当前作为独立实验路径存在，不进入 6-agent `orchestrator` 主链。
-2. 它只服务论文中的 `SA-A / SA-H` 对照，不复用多智能体阶段产物协议。
-3. 它当前已能输出最小可评测工件，但 judge 自动化、批量调度与论文表格导出仍未接入。
+2. 它现在会复用统一 `highlight_payload` 加载链路，但仍保持单次调用、单目录落盘的独立协议。
+3. `SA-A / SA-H` 更适合作为论文报表里的派生标签，而不是单智能体运行时真值开关。
+4. 它当前已能输出最小可评测工件，但 judge 自动化、批量调度与论文表格导出仍未接入。
 
 ---
 
@@ -116,7 +117,7 @@
 |---|---|---|
 | 研究与目标规范 | `docs/plans/` | 研究问题、正式实验设计、目标态实现规范 |
 | 当前实现文档 | `docs/architecture/` | 当前真实架构、数据流、模块职责、限制 |
-| 运行配置 | `configs/run.yaml` | 当前已切换为 `v2` 风格运行配置，但图语义只做了最小消费 |
+| 运行配置 | `configs/run.yaml` | 当前承载稳定运行配置；高频实验轴更多通过 workbench 本地状态或 CLI override 注入 |
 | 输入数据 | `data/topics/<topic_id>/` | `source_table.xlsx`、`papers.jsonl`、预计算 `highlight_representations/` 与 topic 数据 |
 | Prompt 层 | `prompts/*.md` | 6 个 agent 与单智能体基线的行为约束与输出要求 |
 | Schema 层 | `schemas/*.schema.json` | 由合同模型导出的兼容 schema 快照，供运行时校验链读取 |
@@ -238,37 +239,39 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 1. `review_pipeline.__main__` 或 `scripts/run_pipeline.py` 启动
 2. 调用 `review_pipeline.orchestrator.run_pipeline(...)`
 3. 编排器通过 `review_pipeline.config.load_run_config(...)` 读取并规范化 `configs/run.yaml`
-4. 规范化过程内部当前仍依赖 `review_pipeline.config_parser.parse_simple_yaml`
-5. 读取项目根目录 `.env`
-6. 读取 `papers.jsonl`
-7. 根据 `highlight_strategy.representation` 加载 `highlight_representations/manifest.json` 与对应工件
-8. shared runtime 将原始论文记录裁剪为不含 raw highlights 的 `agent_papers`
-9. shared runtime 根据 `highlight_strategy.injection_mode` 预先编译五个研究亮点消费者 agent 的 `highlight_payload` 可见性矩阵；`review_editor` 当前不默认消费 `highlight_payload`
-10. 调用 `review_pipeline.data.reference_registry.build_registry(...)` 生成 `reference_registry`
-11. 基于 `agents.*` 绑定加载 prompts 与输出 schema，并在模型初始化前自动写 `runs/<run_id>/manifest.json`
-12. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
-13. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`
-14. `comparator` 阶段当前仍接收全量 `planner_outline + papers` 上下文，但运行时对模型可见 request view 已去掉顶层 `highlight_strategy`、`claim_bank_seed` 与 `planner_outline` 内嵌的高亮策略元数据
-15. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用；单次模型输出为 `section_draft + section_claim_trace`，最终由 runtime 聚合回 `section_drafts + claim_citation`
-16. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
-17. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
-18. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`，并把 comparator 结果进一步收口为“当前章节唯一 `section_matrix` + 对应 `section_claim_seed` + 相关 `evidence_bank`”
-19. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
-20. `review_editor` 当前优先消费 `04_intro_conclusion/review_structured_draft_v1.md`，模型可见输入已收口为 `review_markdown + review_structure + claim_guardrails + allowed_citation_ids`；runtime 还会阻止其引入新的 `paper_id`、改坏 heading 结构或移除正文 claim 的章节内引用
-21. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
-22. 每一步都做必要的：
+4. 如 CLI 传入 `--highlight-representation / --highlight-injection-mode`，会先在 runtime 层覆盖本次实验组合，并生成 resolved `highlight_strategy`
+5. 规范化过程内部当前仍依赖 `review_pipeline.config_parser.parse_simple_yaml`
+6. 读取项目根目录 `.env`
+7. 读取 `papers.jsonl`
+8. 当本次 resolved `representation != none` 时，根据 `highlight_strategy.representation` 加载 `highlight_representations/manifest.json` 与对应工件
+9. shared runtime 将原始论文记录裁剪为不含 raw highlights 的 `agent_papers`
+10. shared runtime 根据 `highlight_strategy.injection_mode` 预先编译五个研究亮点消费者 agent 的 `highlight_payload` 可见性矩阵；`review_editor` 当前不默认消费 `highlight_payload`
+11. 调用 `review_pipeline.data.reference_registry.build_registry(...)` 生成 `reference_registry`
+12. 基于 `agents.*` 绑定加载 prompts 与输出 schema，并在模型初始化前自动写 `runs/<run_id>/manifest.json`
+13. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
+14. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`
+15. `comparator` 阶段当前仍接收全量 `planner_outline + papers` 上下文，但运行时对模型可见 request view 已去掉顶层 `highlight_strategy`、`claim_bank_seed` 与 `planner_outline` 内嵌的高亮策略元数据
+16. 其中 `section_writer` 阶段不再是单次写完整篇章节草稿，而是按 `planner_outline.sections` 逐章多次调用；单次模型输出为 `section_draft + section_claim_trace`，最终由 runtime 聚合回 `section_drafts + claim_citation`
+17. 对 `future` / `conclusion` 章节，`section_writer` 当前会在首次输出 grounding 不合格时自动触发一次局部修复回合
+18. 6 个 agent 当前都已提供 `review_pipeline/agents/*.py` 下的独立运行模块，可通过共享 `run_dir` 复用上游产物做阶段性调试
+19. `section_writer` 在逐章调用前，会按当前 `section_paper_ids` 同步裁剪 `papers`、`highlight_payload` 与 `reference_registry`，并把 comparator 结果进一步收口为“当前章节唯一 `section_matrix` + 对应 `section_claim_seed` + 相关 `evidence_bank`”
+20. `intro_conclusion_writer` 在组装输入前，会按 `section_drafts.used_paper_ids ∪ claim_citation.claims[].cited_paper_ids` 裁剪 `reference_registry`，并在 highlight 可见模式下同步裁剪 `highlight_payload`
+21. `review_editor` 当前优先消费 `04_intro_conclusion/review_structured_draft_v1.md`，模型可见输入已收口为 `review_markdown + review_structure + claim_guardrails + allowed_citation_ids`；runtime 还会阻止其引入新的 `paper_id`、改坏 heading 结构或移除正文 claim 的章节内引用
+22. 每个 agent 在调用前先通过 `review_pipeline/agent_contracts/*.py` 组装输入，并按可见性矩阵选择性附带 `highlight_payload`
+23. 每一步都做必要的：
    - payload 规范化
    - `highlight_strategy` 一致性检查
    - schema 校验
    - 中间产物落盘
-23. 汇总生成最终产物
+24. 汇总生成最终产物
 
 ### 7.3 当前数据流概括
 
 ```text
-run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
+run.yaml + runtime experiment override + .env + prompts + schemas + papers.jsonl + highlight_representations
   -> review_pipeline.__main__ / scripts.run_pipeline
   -> review_pipeline/orchestrator.py
+  -> resolved highlight_strategy
   -> shared runtime: agent_papers + highlight_payload visibility
   -> planner
   -> planner_outline.json
@@ -293,7 +296,7 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 当前单智能体基线使用独立入口：
 
 ```powershell
-conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --condition SA-A
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation none
 ```
 
 实际执行路径如下：
@@ -302,10 +305,11 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 2. 调用 `review_pipeline.single_agent_baseline.run_single_agent_baseline(...)`
 3. 读取并规范化 `configs/run.yaml`
 4. 读取当前 `topic_id` 对应的 `papers.jsonl`
-5. 根据 `SA-A / SA-H` 构造单智能体 `input_payload`
-6. 读取 `prompts/single_agent_review.md`
-7. 在 mock 或 live 模式下完成单次模型调用
-8. 校验最小输出合同，并落盘 `input_payload.json / prompt.txt / output_raw.txt / output_parsed.json / review_final.md`
+5. 根据 `representation` 决定是否加载统一 `highlight_payload`
+6. 构造单智能体 `input_payload`；其 `papers` 与多智能体一样都是不含 raw highlights 的基础论文视图
+7. 读取 `prompts/single_agent_review.md`
+8. 在 mock 或 live 模式下完成单次模型调用
+9. 校验最小输出合同，并落盘 `input_payload.json / prompt.txt / output_raw.txt / output_parsed.json / review_final.md`
 
 ---
 
@@ -550,11 +554,11 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 
 | 路径 | 当前生成者 | 用途 |
 |---|---|---|
-| `runs/single_agent/<base_run_id>__<condition>[__mock]/input_payload.json` | `review_pipeline/single_agent_baseline.py` | 固化单智能体输入包，供后续 judge 与论文复盘使用 |
-| `runs/single_agent/<base_run_id>__<condition>[__mock]/prompt.txt` | `review_pipeline/single_agent_baseline.py` | 保存单次调用的最终 prompt |
-| `runs/single_agent/<base_run_id>__<condition>[__mock]/output_raw.txt` | `review_pipeline/single_agent_baseline.py` | 保存模型原始响应 |
-| `runs/single_agent/<base_run_id>__<condition>[__mock]/output_parsed.json` | `review_pipeline/single_agent_baseline.py` | 保存经过最小合同校验的结构化输出 |
-| `runs/single_agent/<base_run_id>__<condition>[__mock]/review_final.md` | `review_pipeline/single_agent_baseline.py` | 保存可直接给 judge 或人工阅读的综述正文 |
+| `runs/single_agent/<base_run_id>__<representation>[__mock]/input_payload.json` | `review_pipeline/single_agent_baseline.py` | 固化单智能体输入包，供后续 judge 与论文复盘使用 |
+| `runs/single_agent/<base_run_id>__<representation>[__mock]/prompt.txt` | `review_pipeline/single_agent_baseline.py` | 保存单次调用的最终 prompt |
+| `runs/single_agent/<base_run_id>__<representation>[__mock]/output_raw.txt` | `review_pipeline/single_agent_baseline.py` | 保存模型原始响应 |
+| `runs/single_agent/<base_run_id>__<representation>[__mock]/output_parsed.json` | `review_pipeline/single_agent_baseline.py` | 保存经过最小合同校验的结构化输出 |
+| `runs/single_agent/<base_run_id>__<representation>[__mock]/review_final.md` | `review_pipeline/single_agent_baseline.py` | 保存可直接给 judge 或人工阅读的综述正文 |
 
 当前还存在但未自动并入主流程的产物：
 
@@ -738,27 +742,30 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 6. 仓库根目录提供 `start_workbench.bat` 作为 Windows 本地便捷启动入口，会分别拉起后端和前端开发服务器，并自动打开工作台页面
 7. 为了规避 Windows 批处理对复杂嵌套命令的解析问题，`start_workbench.bat` 内部会转调 `scripts/start_workbench_api.bat` 与 `scripts/start_workbench_ui.bat`
 8. 工作台默认首先进入配置页，而不是任务操作台
-9. 配置页默认只暴露当前真实生效且高频的字段：`project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.*`、`experiment.highlight_strategy.representation/injection_mode`、`validation.thresholds.*`
-10. `experiment.highlight_strategy.strategy_id` 会根据当前 `representation + injection_mode` 自动派生，不再作为手填字段暴露
-11. 配置页新增“表格 Topic”面板，支持上传 `.xlsx`、为每次上传创建新的 `topic_id`、托管 `source_table.xlsx`、生成 `papers.jsonl`，并在 topic 列表中执行“设为当前输入”
-12. 后端新增 `/api/topics`、`/api/topics/upload` 与 `/api/topics/{topic_id}/activate`，用于 topic 托管、状态读取与当前输入切换
-13. `runtime.llm.provider`、`runtime.llm.adapter`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents`、`graph.revision_loops`、`runtime.orchestrator.*` 与 `outputs` 当前只出现在“未启用配置”只读诊断区
-14. 其中 `graph.enabled_agents` 当前并不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
+9. 配置页默认只暴露当前真实生效且高频的稳定字段：`project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.*`、`validation.thresholds.*`
+10. 配置页新增“当前配置摘要”和“当前实验组合”两个只读区域；前者用于确认保存后的稳定配置，后者用于确认当前任务会采用的实验搭配
+11. 实验组合编辑器当前暴露 `experiment.architecture / representation / injection_mode`；其中 `injection_mode` 只在 `multi_agent` 下显示
+12. 这组实验轴当前不会回写到 `configs/run.yaml`，而是保存在 workbench 本地状态，并在任务启动时转成 CLI override
+13. 配置页新增“表格 Topic”面板，支持上传 `.xlsx`、为每次上传创建新的 `topic_id`、托管 `source_table.xlsx`、生成 `papers.jsonl`，并在 topic 列表中执行“设为当前输入”
+14. 后端新增 `/api/topics`、`/api/topics/upload` 与 `/api/topics/{topic_id}/activate`，用于 topic 托管、状态读取与当前输入切换
+15. `runtime.llm.provider`、`runtime.llm.adapter`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents`、`graph.revision_loops`、`runtime.orchestrator.*` 与 `outputs` 当前只出现在“未启用配置”只读诊断区
+16. 其中 `graph.enabled_agents` 当前并不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
 
 ### 2026-04-13 收口修正
 
 以下内容修正本节里更早阶段的工作台描述：
 
 1. 工作台默认首页是配置页，不是任务操作台。
-2. 配置页默认只暴露当前真实生效且高频的字段：`project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.*`、`experiment.highlight_strategy.representation/injection_mode`、`validation.thresholds.*`
-3. `experiment.highlight_strategy.strategy_id` 当前不再作为手填字段，而是由 `representation + injection_mode` 自动派生；例如默认组合会派生为 `hs_r1_psw_v1`
-4. `experiment.highlight_strategy.strategy_id/source/notes`、`runtime.llm.provider/adapter/extra_body/stream/stream_print`、`runtime.orchestrator.*`、`graph.enabled_agents/revision_loops` 与 `outputs` 仅在“未启用配置”只读诊断区出现
-5. `graph.enabled_agents` 仍不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
-6. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”暴露已有 CLI 入口
-7. 主入口任务为：`xlsx -> papers.jsonl`、研究亮点工件构建、`R3/R5` 研究亮点响应生成、主流程运行
-8. 高级工具为：单 agent 回放、两个 validator、schema / agent 合同文档导出
-9. 界面文案统一使用“研究亮点”表示实验里的 highlight，不再使用“高亮”作为中文翻译
-10. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 独立高级工具暴露
+2. 配置页默认只暴露当前真实生效且高频的稳定字段：`project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.*`、`validation.thresholds.*`
+3. 配置页新增“当前配置摘要”和“当前实验组合”两个只读区域；前者用于确认保存后的稳定配置，后者用于确认当前任务会采用的实验搭配
+4. `experiment.architecture / representation / injection_mode` 当前不再作为 `run.yaml` 的 workbench 可编辑字段，而是通过本地状态与任务级 CLI override 生效
+5. `experiment.highlight_strategy.strategy_id/source/notes`、`runtime.llm.provider/adapter/extra_body/stream/stream_print`、`runtime.orchestrator.*`、`graph.enabled_agents/revision_loops` 与 `outputs` 仅在“未启用配置”只读诊断区出现
+6. `graph.enabled_agents` 仍不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
+7. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”暴露已有 CLI 入口
+8. 主入口任务为：`xlsx -> papers.jsonl`、研究亮点工件构建、`R3/R5` 研究亮点响应生成、主流程运行、单智能体基线运行
+9. `运行主流程` 会强制使用 `multi_agent` 架构；`运行单智能体基线` 会强制使用 `single_agent` 架构；`单 agent 回放` 继续保留为高级调试工具
+10. 界面文案统一使用“研究亮点”表示实验里的 highlight，不再使用“高亮”作为中文翻译
+11. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 独立高级工具暴露
 
 ### 当前运行目录结构
 
@@ -791,7 +798,7 @@ runs/<run_id>/
 独立单智能体基线不写入 `runs/<run_id>/`，而是写到：
 
 ```text
-runs/single_agent/<base_run_id>__<condition>[__mock]/
+runs/single_agent/<base_run_id>__<representation>[__mock]/
   input_payload.json
   prompt.txt
   output_raw.txt
@@ -802,7 +809,7 @@ runs/single_agent/<base_run_id>__<condition>[__mock]/
 其中：
 
 1. `<base_run_id>` 默认取自 `runtime.run_id`
-2. `<condition>` 当前只允许 `sa-a` 或 `sa-h`
+2. `<representation>` 当前直接反映单智能体基线的 `none / r1 / r3 / r5` 选择
 3. `__mock` 后缀表示本次运行未调用真实模型
 
 ### 新增文档
@@ -826,6 +833,8 @@ runs/single_agent/<base_run_id>__<condition>[__mock]/
 4. `TaskWorkbenchPage` 顶部 topic 切换会复用 `/api/topics/{topic_id}/activate`，因此任务页选择的 topic 会同步成为当前输入。
 5. `TaskCatalogNav` 左侧主入口任务会显示状态徽标，`TaskWorkbenchPage` 中部摘要会展示当前任务对应的 topic 状态详情。
 6. `highlight_response_generate` 的 UI 当前只保留 `run_config` 与 `representation`，并按 `representation` 展示 `r3/r5` 子状态。
+7. `pipeline_run` 与 `single_agent_baseline_run` 会读取当前实验组合摘要；前者强制 `multi_agent`，后者强制 `single_agent`。
+8. `single_agent_replay` 继续保留为高级调试工具，不与单智能体基线合并。
 
 当前状态判定链路为：
 

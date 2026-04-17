@@ -23,8 +23,8 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
             [
                 "--run-config",
                 "configs/run.yaml",
-                "--condition",
-                "SA-A",
+                "--representation",
+                "r3",
                 "--mock",
                 "--run-dir",
                 "runs/_mock/test_cli",
@@ -32,7 +32,7 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
         )
 
         self.assertEqual(args.run_config, Path("configs/run.yaml"))
-        self.assertEqual(args.condition, "SA-A")
+        self.assertEqual(args.representation, "r3")
         self.assertTrue(args.mock)
         self.assertEqual(args.run_dir, Path("runs/_mock/test_cli"))
 
@@ -52,8 +52,8 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
                     [
                         "--run-config",
                         "configs/run.yaml",
-                        "--condition",
-                        "SA-H",
+                        "--representation",
+                        "r1",
                         "--mock",
                     ]
                 )

@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
 
+import {
+  architectureOptions,
+  injectionModeOptions,
+  representationOptions,
+  type ExperimentSelection
+} from "../../lib/experimentSelection";
+
 type EffectiveConfig = {
   project?: {
     run_id?: string;
@@ -17,12 +24,6 @@ type EffectiveConfig = {
     use_highlights?: boolean;
     highlight_field?: string;
   };
-  experiment?: {
-    highlight_strategy?: {
-      representation?: string;
-      injection_mode?: string;
-    };
-  };
   validation?: {
     thresholds?: {
       min_claim_level_citation_coverage?: number;
@@ -33,7 +34,9 @@ type EffectiveConfig = {
 
 type EffectiveConfigFormProps = {
   effective: EffectiveConfig | null;
+  experimentSelection: ExperimentSelection;
   isSaving: boolean;
+  onExperimentSelectionChange: (nextSelection: ExperimentSelection) => void;
   onSave: (nextEffective: EffectiveConfig) => Promise<void>;
 };
 
@@ -46,24 +49,9 @@ type FormState = {
   papersFile: string;
   useHighlights: boolean;
   highlightField: string;
-  representation: string;
-  injectionMode: string;
   minClaimLevelCitationCoverage: string;
   maxUnsupportedClaimRate: string;
 };
-
-const representationOptions = [
-  { value: "r1", label: "r1" },
-  { value: "r3", label: "r3" },
-  { value: "r5", label: "r5" }
-] as const;
-
-const injectionModeOptions = [
-  { value: "planner_only", label: "planner_only" },
-  { value: "section_writer_only", label: "section_writer_only" },
-  { value: "planner_and_section_writer", label: "planner_and_section_writer" },
-  { value: "all_highlight_consumers", label: "all_highlight_consumers" }
-] as const;
 
 function buildFormState(effective: EffectiveConfig | null): FormState {
   return {
@@ -75,8 +63,6 @@ function buildFormState(effective: EffectiveConfig | null): FormState {
     papersFile: effective?.input?.papers_file ?? "",
     useHighlights: effective?.input?.use_highlights ?? true,
     highlightField: effective?.input?.highlight_field ?? "author_highlights",
-    representation: effective?.experiment?.highlight_strategy?.representation ?? "r1",
-    injectionMode: effective?.experiment?.highlight_strategy?.injection_mode ?? "planner_and_section_writer",
     minClaimLevelCitationCoverage: String(
       effective?.validation?.thresholds?.min_claim_level_citation_coverage ?? 0.9
     ),
@@ -92,7 +78,13 @@ function parseNumberField(label: string, value: string): number {
   return parsed;
 }
 
-export function EffectiveConfigForm({ effective, isSaving, onSave }: EffectiveConfigFormProps) {
+export function EffectiveConfigForm({
+  effective,
+  experimentSelection,
+  isSaving,
+  onExperimentSelectionChange,
+  onSave
+}: EffectiveConfigFormProps) {
   const [formState, setFormState] = useState<FormState>(() => buildFormState(effective));
   const [error, setError] = useState<string | null>(null);
 
@@ -127,12 +119,6 @@ export function EffectiveConfigForm({ effective, isSaving, onSave }: EffectiveCo
           use_highlights: formState.useHighlights,
           highlight_field: formState.highlightField
         },
-        experiment: {
-          highlight_strategy: {
-            representation: formState.representation,
-            injection_mode: formState.injectionMode
-          }
-        },
         validation: {
           thresholds: {
             min_claim_level_citation_coverage: parseNumberField(
@@ -158,6 +144,64 @@ export function EffectiveConfigForm({ effective, isSaving, onSave }: EffectiveCo
         <h3>生效配置</h3>
         <p>只编辑当前代码真实消费、且当前主流程真正生效的字段，保存后会回写到 `configs/run.yaml`。</p>
       </div>
+
+      <section className="config-section">
+        <h4 className="config-section__title">当前配置摘要</h4>
+        <div className="task-summary-card">
+          <div className="task-summary-list">
+            <p>
+              project.run_id：<code>{formState.runId || "未设置"}</code>
+            </p>
+            <p>
+              runtime.llm.model：<code>{formState.model || "未设置"}</code>
+            </p>
+            <p>
+              runtime.llm.base_url：<code>{formState.baseUrl || "未设置"}</code>
+            </p>
+            <p>
+              runtime.llm.api_key_env：<code>{formState.apiKeyEnv || "未设置"}</code>
+            </p>
+            <p>
+              input.topic_id：<code>{formState.topicId || "未设置"}</code>
+            </p>
+            <p>
+              input.papers_file：<code>{formState.papersFile || "未设置"}</code>
+            </p>
+            <p>
+              input.use_highlights：<code>{String(formState.useHighlights)}</code>
+            </p>
+            <p>
+              input.highlight_field：<code>{formState.highlightField || "未设置"}</code>
+            </p>
+            <p>
+              validation.thresholds.min_claim_level_citation_coverage：
+              <code>{formState.minClaimLevelCitationCoverage}</code>
+            </p>
+            <p>
+              validation.thresholds.max_unsupported_claim_rate：
+              <code>{formState.maxUnsupportedClaimRate}</code>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="config-section">
+        <h4 className="config-section__title">当前实验组合</h4>
+        <div className="task-summary-card">
+          <div className="task-summary-list">
+            <p>
+              experiment.architecture：<code>{experimentSelection.architecture}</code>
+            </p>
+            <p>
+              experiment.representation：<code>{experimentSelection.representation}</code>
+            </p>
+            <p>
+              experiment.injection_mode：
+              <code>{experimentSelection.injectionMode ?? "n/a_for_single_agent"}</code>
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div className="config-section-grid">
         <section className="config-section">
@@ -218,14 +262,41 @@ export function EffectiveConfigForm({ effective, isSaving, onSave }: EffectiveCo
         </section>
 
         <section className="config-section">
-          <h4 className="config-section__title">研究亮点策略</h4>
-          <p className="config-helper-text">`strategy_id` 会根据 representation 和 injection_mode 自动派生，可在下方诊断区查看。</p>
+          <h4 className="config-section__title">实验组合</h4>
+          <p className="config-helper-text">
+            这里控制任务操作台生成的实验命令，不会回写到 `configs/run.yaml`。下方诊断区展示的是配置快照里的历史
+            `highlight_strategy` 信息，不代表当前界面里选择的实验组合真值。
+          </p>
           <div className="task-form-grid">
             <label className="task-form-field">
-              <span>experiment.highlight_strategy.representation</span>
+              <span>experiment.architecture</span>
               <select
-                onChange={(event) => updateField("representation", event.target.value)}
-                value={formState.representation}
+                onChange={(event) =>
+                  onExperimentSelectionChange({
+                    architecture: event.target.value as ExperimentSelection["architecture"],
+                    representation: experimentSelection.representation,
+                    injectionMode: event.target.value === "single_agent" ? null : experimentSelection.injectionMode
+                  })
+                }
+                value={experimentSelection.architecture}
+              >
+                {architectureOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="task-form-field">
+              <span>experiment.representation</span>
+              <select
+                onChange={(event) =>
+                  onExperimentSelectionChange({
+                    ...experimentSelection,
+                    representation: event.target.value as ExperimentSelection["representation"]
+                  })
+                }
+                value={experimentSelection.representation}
               >
                 {representationOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -234,19 +305,26 @@ export function EffectiveConfigForm({ effective, isSaving, onSave }: EffectiveCo
                 ))}
               </select>
             </label>
-            <label className="task-form-field">
-              <span>experiment.highlight_strategy.injection_mode</span>
-              <select
-                onChange={(event) => updateField("injectionMode", event.target.value)}
-                value={formState.injectionMode}
-              >
-                {injectionModeOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {experimentSelection.architecture === "multi_agent" ? (
+              <label className="task-form-field">
+                <span>experiment.injection_mode</span>
+                <select
+                  onChange={(event) =>
+                    onExperimentSelectionChange({
+                      ...experimentSelection,
+                      injectionMode: event.target.value as NonNullable<ExperimentSelection["injectionMode"]>
+                    })
+                  }
+                  value={experimentSelection.injectionMode ?? "planner_and_section_writer"}
+                >
+                  {injectionModeOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </div>
         </section>
 

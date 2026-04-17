@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from review_pipeline.workbench_api.highlight_strategy import derive_strategy_id
+from review_pipeline.workbench_api.highlight_strategy import INJECTION_MODE_TOKENS, derive_strategy_id
 
 
 @dataclass(frozen=True)
@@ -126,6 +126,10 @@ REPLAYABLE_AGENTS = (
     "intro_conclusion_writer",
     "review_editor",
 )
+SUPPORTED_HIGHLIGHT_REPRESENTATIONS = ("none", "r1", "r3", "r5")
+SUPPORTED_INJECTION_MODES = tuple(INJECTION_MODE_TOKENS.keys())
+MULTI_AGENT_ARCHITECTURE = "multi_agent"
+SINGLE_AGENT_ARCHITECTURE = "single_agent"
 
 
 def _topic_id_param(params: dict[str, Any]) -> str:
@@ -134,6 +138,27 @@ def _topic_id_param(params: dict[str, Any]) -> str:
 
 def _topic_path(topic_id: str, *parts: str) -> str:
     return str(Path("data") / "topics" / topic_id / Path(*parts)).replace("\\", "/")
+
+
+def _representation_param(params: dict[str, Any], default: str = "r1") -> str:
+    representation = _string_param(params, "representation", default).lower()
+    if representation not in SUPPORTED_HIGHLIGHT_REPRESENTATIONS:
+        raise ValueError(f"Unsupported representation: {representation}")
+    return representation
+
+
+def _injection_mode_param(params: dict[str, Any], *, representation: str) -> str:
+    default = "none" if representation == "none" else "planner_and_section_writer"
+    injection_mode = _string_param(params, "injection_mode", default)
+    if injection_mode not in SUPPORTED_INJECTION_MODES:
+        raise ValueError(f"Unsupported injection_mode: {injection_mode}")
+    return injection_mode
+
+
+def _require_architecture(params: dict[str, Any], expected: str) -> None:
+    architecture = _optional_string_param(params, "architecture")
+    if architecture is not None and architecture != expected:
+        raise ValueError(f"Task requires architecture={expected}, got {architecture}")
 
 
 def _build_xlsx_to_papers_command(params: dict[str, Any]) -> list[str]:
@@ -192,6 +217,9 @@ def _build_highlight_response_command(params: dict[str, Any]) -> list[str]:
 
 
 def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
+    _require_architecture(params, MULTI_AGENT_ARCHITECTURE)
+    representation = _representation_param(params)
+    injection_mode = _injection_mode_param(params, representation=representation)
     command = _base_python_command(no_capture_output=True)
     command.extend(
         [
@@ -199,6 +227,28 @@ def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
             "review_pipeline",
             "--run-config",
             _string_param(params, "run_config", "configs/run.yaml"),
+            "--highlight-representation",
+            representation,
+            "--highlight-injection-mode",
+            injection_mode,
+        ]
+    )
+    if _bool_param(params, "mock"):
+        command.append("--mock")
+    return command
+
+
+def _build_single_agent_baseline_command(params: dict[str, Any]) -> list[str]:
+    _require_architecture(params, SINGLE_AGENT_ARCHITECTURE)
+    representation = _representation_param(params)
+    command = _base_python_command(no_capture_output=True)
+    command.extend(
+        [
+            "scripts/run_single_agent_baseline.py",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+            "--representation",
+            representation,
         ]
     )
     if _bool_param(params, "mock"):
@@ -369,6 +419,18 @@ def build_task_catalog() -> TaskCatalog:
                 TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
             command_builder=_build_pipeline_run_command,
+        ),
+        "single_agent_baseline_run": TaskSpec(
+            id="single_agent_baseline_run",
+            title="运行单智能体基线",
+            group="strong_entry",
+            description="独立运行单智能体基线；研究亮点表征来自当前实验组合。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec("mock", "mock", required=False, default=False),
+            ),
+            command_builder=_build_single_agent_baseline_command,
         ),
         "single_agent_replay": TaskSpec(
             id="single_agent_replay",

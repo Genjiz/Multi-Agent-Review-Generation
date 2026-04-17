@@ -612,13 +612,23 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
     }
 
 
-def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
+def run_pipeline(
+    config_path: Path,
+    use_mock: bool = False,
+    highlight_representation_override: str | None = None,
+    highlight_injection_mode_override: str | None = None,
+) -> dict[str, Any]:
     """执行当前主流程。
 
     当前 6 个 agent 都已经拆为独立运行模块。
     这里复用共享 request，并串行调用各阶段 runtime。
     """
-    request = build_agent_run_request(config_path=config_path, use_mock=use_mock)
+    request = build_agent_run_request(
+        config_path=config_path,
+        use_mock=use_mock,
+        highlight_representation_override=highlight_representation_override,
+        highlight_injection_mode_override=highlight_injection_mode_override,
+    )
 
     run_planner_agent(request)
     run_comparator_agent(request)
@@ -662,6 +672,24 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run highlight-aware multi-agent pipeline")
     parser.add_argument("--run-config", default="configs/run.yaml", help="Path to run.yaml")
     parser.add_argument(
+        "--highlight-representation",
+        default=None,
+        choices=["none", "r1", "r3", "r5"],
+        help="Optional runtime override for highlight representation.",
+    )
+    parser.add_argument(
+        "--highlight-injection-mode",
+        default=None,
+        choices=[
+            "none",
+            "planner_only",
+            "section_writer_only",
+            "planner_and_section_writer",
+            "all_highlight_consumers",
+        ],
+        help="Optional runtime override for highlight injection mode.",
+    )
+    parser.add_argument(
         "--mock",
         action="store_true",
         help="Run with deterministic mock responder (no model/network calls).",
@@ -673,7 +701,12 @@ def main() -> None:
     """CLI 入口：解析参数、执行主流程，并打印紧凑运行摘要。"""
     args = parse_args()
     config_path = Path(args.run_config).resolve()
-    result = run_pipeline(config_path=config_path, use_mock=args.mock)
+    result = run_pipeline(
+        config_path=config_path,
+        use_mock=args.mock,
+        highlight_representation_override=args.highlight_representation,
+        highlight_injection_mode_override=args.highlight_injection_mode,
+    )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

@@ -31,25 +31,18 @@ class TestWorkbenchConfigProjection(unittest.TestCase):
         self.assertIn("graph.enabled_agents", projection.diagnostics["items"])
         self.assertIn("graph.revision_loops", projection.diagnostics["diagnostic_keys"])
         self.assertNotIn("execution.seeds", projection.diagnostics["diagnostic_keys"])
+        self.assertNotIn("experiment", projection.effective)
 
-    def test_projection_hides_non_editable_highlight_and_output_fields(self) -> None:
+    def test_projection_keeps_highlight_strategy_only_in_diagnostics(self) -> None:
         projection = project_config(self.resolved_config)
 
-        highlight_strategy = projection.effective["experiment"]["highlight_strategy"]
-        self.assertEqual(
-            highlight_strategy,
-            {
-                "representation": "r1",
-                "injection_mode": "planner_and_section_writer",
-            },
-        )
+        self.assertNotIn("experiment.highlight_strategy.representation", projection.diagnostics["effective_keys"])
+        self.assertNotIn("experiment.highlight_strategy.injection_mode", projection.diagnostics["effective_keys"])
         self.assertIn("experiment.highlight_strategy.strategy_id", projection.diagnostics["items"])
         self.assertEqual(
             projection.diagnostics["items"]["experiment.highlight_strategy.strategy_id"]["value"],
             "hs_r1_psw_v1",
         )
-        self.assertNotIn("notes", highlight_strategy)
-        self.assertNotIn("source", highlight_strategy)
         self.assertIn("experiment.highlight_strategy.source", projection.diagnostics["items"])
         self.assertIn("outputs", projection.diagnostics["items"])
 

@@ -16,6 +16,87 @@ CANONICAL_AGENT_ORDER = [
     "review_editor",
     "auditor",
 ]
+HIGHLIGHT_INJECTION_MODE_TOKENS = {
+    "none": "none",
+    "planner_only": "po",
+    "section_writer_only": "swo",
+    "planner_and_section_writer": "psw",
+    "all_highlight_consumers": "ahc",
+}
+DEFAULT_HIGHLIGHT_SOURCE = "author_highlights"
+DEFAULT_HIGHLIGHT_INJECTION_MODE = "planner_and_section_writer"
+DEFAULT_HIGHLIGHT_VERSION = "v1"
+
+
+def derive_highlight_strategy_id(
+    representation: str | None,
+    injection_mode: str | None,
+    *,
+    version: str = DEFAULT_HIGHLIGHT_VERSION,
+) -> str | None:
+    """根据表征方式与注入模式派生稳定 strategy_id。"""
+    if not representation or not injection_mode:
+        return None
+
+    if representation == "none" or injection_mode == "none":
+        if representation == "none" and injection_mode == "none":
+            return f"hs_none_none_{version}"
+        return None
+
+    mode_token = HIGHLIGHT_INJECTION_MODE_TOKENS.get(injection_mode)
+    if mode_token is None:
+        return None
+    return f"hs_{representation}_{mode_token}_{version}"
+
+
+def resolve_runtime_experiment_config(
+    experiment: dict[str, Any] | None,
+    *,
+    highlight_representation_override: str | None = None,
+    highlight_injection_mode_override: str | None = None,
+) -> dict[str, Any]:
+    """解析运行时实验配置，并在需要时根据 CLI 覆盖派生 highlight_strategy。"""
+    experiment_cfg = dict(experiment or {})
+    base_strategy = dict(experiment_cfg.get("highlight_strategy") or {})
+
+    representation = highlight_representation_override or base_strategy.get("representation")
+    injection_mode = highlight_injection_mode_override or base_strategy.get("injection_mode")
+    source = str(base_strategy.get("source") or DEFAULT_HIGHLIGHT_SOURCE)
+
+    if representation is None and injection_mode is None:
+        if not base_strategy:
+            raise ValueError(
+                "Missing experiment.highlight_strategy in run.yaml; "
+                "provide runtime highlight overrides instead."
+            )
+        return {"highlight_strategy": base_strategy}
+
+    if representation is None or injection_mode is None:
+        raise ValueError(
+            "highlight_representation 与 highlight_injection_mode 必须同时可确定；"
+            "请同时提供 CLI 覆盖或在 run.yaml 中补全 highlight_strategy。"
+        )
+
+    strategy_id = derive_highlight_strategy_id(str(representation), str(injection_mode))
+    if strategy_id is None:
+        raise ValueError(
+            "Invalid highlight runtime combination: "
+            f"representation={representation}, injection_mode={injection_mode}"
+        )
+
+    notes = base_strategy.get("notes")
+    if highlight_representation_override is not None or highlight_injection_mode_override is not None or not base_strategy:
+        notes = f"Derived from runtime overrides: {representation} + {injection_mode}."
+
+    return {
+        "highlight_strategy": {
+            "strategy_id": strategy_id,
+            "representation": str(representation),
+            "source": source,
+            "injection_mode": str(injection_mode),
+            "notes": notes,
+        }
+    }
 
 
 def load_run_config(config_path: Path) -> dict[str, Any]:
@@ -75,3 +156,19 @@ def load_run_config(config_path: Path) -> dict[str, Any]:
         "validation": config.get("validation", {}) or {},
         "agent_order": resolved_agent_order,
     }
+
+
+def apply_runtime_experiment_overrides(
+    resolved_config: dict[str, Any],
+    *,
+    highlight_representation_override: str | None = None,
+    highlight_injection_mode_override: str | None = None,
+) -> dict[str, Any]:
+    """基于已解析配置叠加运行时实验覆盖，返回新的 resolved_config。"""
+    next_config = dict(resolved_config)
+    next_config["experiment"] = resolve_runtime_experiment_config(
+        resolved_config.get("experiment"),
+        highlight_representation_override=highlight_representation_override,
+        highlight_injection_mode_override=highlight_injection_mode_override,
+    )
+    return next_config

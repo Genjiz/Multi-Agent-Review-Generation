@@ -1,3 +1,5 @@
+import type { ExperimentSelection } from "../../lib/experimentSelection";
+
 type TaskParameterValue = string | boolean;
 
 type TaskParameter = {
@@ -19,6 +21,7 @@ type TaskDetails = {
 type TaskFormPanelProps = {
   task: TaskDetails | null;
   values: Record<string, TaskParameterValue>;
+  experimentSelection?: ExperimentSelection | null;
   onChange: (name: string, value: TaskParameterValue) => void;
 };
 
@@ -29,7 +32,7 @@ function isBooleanParameter(parameter: TaskParameter, value: TaskParameterValue 
   return typeof value === "boolean";
 }
 
-export function TaskFormPanel({ task, values, onChange }: TaskFormPanelProps) {
+export function TaskFormPanel({ task, values, experimentSelection = null, onChange }: TaskFormPanelProps) {
   if (!task) {
     return (
       <section className="task-panel">
@@ -49,6 +52,25 @@ export function TaskFormPanel({ task, values, onChange }: TaskFormPanelProps) {
         <h3>{task.title}</h3>
         <p>{task.description}</p>
       </div>
+      {experimentSelection ? (
+        <div className="task-summary-card">
+          <div className="task-summary-card__header">
+            <strong>当前实验组合</strong>
+          </div>
+          <div className="task-summary-list">
+            <p>
+              experiment.architecture：<code>{experimentSelection.architecture}</code>
+            </p>
+            <p>
+              experiment.representation：<code>{experimentSelection.representation}</code>
+            </p>
+            <p>
+              experiment.injection_mode：
+              <code>{experimentSelection.injectionMode ?? "n/a_for_single_agent"}</code>
+            </p>
+          </div>
+        </div>
+      ) : null}
       <div className="task-form-grid">
         {task.parameters.map((parameter) => {
           const currentValue = values[parameter.name];

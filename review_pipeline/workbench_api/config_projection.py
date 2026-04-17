@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from review_pipeline.config import derive_highlight_strategy_id
 from review_pipeline.config import load_run_config
 from review_pipeline.config_parser import parse_simple_yaml
-from review_pipeline.workbench_api.highlight_strategy import derive_strategy_id
 
 
 EFFECTIVE_DOT_KEYS = [
@@ -18,8 +18,6 @@ EFFECTIVE_DOT_KEYS = [
     "input.papers_file",
     "input.use_highlights",
     "input.highlight_field",
-    "experiment.highlight_strategy.representation",
-    "experiment.highlight_strategy.injection_mode",
     "validation.thresholds.min_claim_level_citation_coverage",
     "validation.thresholds.max_unsupported_claim_rate",
 ]
@@ -56,7 +54,7 @@ def project_config(config_or_resolved: dict[str, Any]) -> ConfigProjection:
     highlight_strategy = dict(((raw_config.get("experiment") or {}).get("highlight_strategy")) or {})
     input_cfg = dict(raw_config.get("input") or {})
     thresholds = dict(((raw_config.get("validation") or {}).get("thresholds")) or {})
-    derived_strategy_id = derive_strategy_id(
+    derived_strategy_id = derive_highlight_strategy_id(
         _string_or_none(highlight_strategy.get("representation")),
         _string_or_none(highlight_strategy.get("injection_mode")),
     )
@@ -77,12 +75,6 @@ def project_config(config_or_resolved: dict[str, Any]) -> ConfigProjection:
             "papers_file": input_cfg.get("papers_file"),
             "use_highlights": input_cfg.get("use_highlights"),
             "highlight_field": input_cfg.get("highlight_field"),
-        },
-        "experiment": {
-            "highlight_strategy": {
-                "representation": highlight_strategy.get("representation"),
-                "injection_mode": highlight_strategy.get("injection_mode"),
-            },
         },
         "validation": {
             "thresholds": {
@@ -138,17 +130,17 @@ def project_config(config_or_resolved: dict[str, Any]) -> ConfigProjection:
             ),
             "experiment.highlight_strategy.strategy_id": _build_diagnostic_item(
                 title="experiment.highlight_strategy.strategy_id",
-                reason="strategy_id 会根据 representation 和 injection_mode 自动派生，不再作为手填字段暴露。",
+                reason="实验组合现在走 workbench 本地状态与任务级 CLI 覆盖；strategy_id 仅作为只读诊断结果保留。",
                 value=derived_strategy_id,
             ),
             "experiment.highlight_strategy.source": _build_diagnostic_item(
                 title="experiment.highlight_strategy.source",
-                reason="当前研究亮点 source 只支持 author_highlights，因此不在表单中单独暴露。",
+                reason="当前研究亮点 source 只支持 author_highlights，且不再作为 run.yaml 可编辑字段暴露。",
                 value=highlight_strategy.get("source"),
             ),
             "experiment.highlight_strategy.notes": _build_diagnostic_item(
                 title="experiment.highlight_strategy.notes",
-                reason="notes 仅用于策略备注，不参与当前主流程的核心运行逻辑。",
+                reason="notes 仅用于说明当前或历史策略来源，不参与当前 workbench 稳定配置保存。",
                 value=highlight_strategy.get("notes"),
             ),
             "graph.enabled_agents": _build_diagnostic_item(
@@ -250,16 +242,6 @@ def _merge_effective_config(raw_config: dict[str, Any], effective: dict[str, Any
             {"topic_id", "papers_file", "use_highlights", "highlight_field"},
         )
 
-    experiment_updates = effective.get("experiment")
-    if isinstance(experiment_updates, dict) and isinstance(experiment_updates.get("highlight_strategy"), dict):
-        merged.setdefault("experiment", {})
-        merged["experiment"].setdefault("highlight_strategy", {})
-        _update_allowed_keys(
-            merged["experiment"]["highlight_strategy"],
-            experiment_updates["highlight_strategy"],
-            {"representation", "injection_mode"},
-        )
-
     validation_updates = effective.get("validation")
     if isinstance(validation_updates, dict) and isinstance(validation_updates.get("thresholds"), dict):
         merged.setdefault("validation", {})
@@ -270,25 +252,7 @@ def _merge_effective_config(raw_config: dict[str, Any], effective: dict[str, Any
             {"min_claim_level_citation_coverage", "max_unsupported_claim_rate"},
         )
 
-    _synchronize_derived_strategy_id(merged)
     return merged
-
-
-def _synchronize_derived_strategy_id(config: dict[str, Any]) -> None:
-    experiment = config.setdefault("experiment", {})
-    if not isinstance(experiment, dict):
-        return
-    highlight_strategy = experiment.setdefault("highlight_strategy", {})
-    if not isinstance(highlight_strategy, dict):
-        return
-
-    strategy_id = derive_strategy_id(
-        _string_or_none(highlight_strategy.get("representation")),
-        _string_or_none(highlight_strategy.get("injection_mode")),
-    )
-    if strategy_id is not None:
-        # strategy_id 是派生字段，保存前统一回写，避免 representation 与注入方式改动后出现陈旧值。
-        highlight_strategy["strategy_id"] = strategy_id
 
 
 def _update_allowed_keys(target: dict[str, Any], updates: dict[str, Any], allowed_keys: set[str]) -> None:

@@ -21,7 +21,7 @@ from review_pipeline.agent_contracts.planner import (
 )
 from review_pipeline.agent_contracts.review_editor import ReviewEditorOutput
 from review_pipeline.agent_contracts.section_writer import SectionWriterOutput
-from review_pipeline.config import load_run_config
+from review_pipeline.config import apply_runtime_experiment_overrides, load_run_config
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import (
     LLMRuntimeConfig,
@@ -614,10 +614,16 @@ def build_agent_run_request(
     config_path: Path,
     use_mock: bool = False,
     run_dir_override: Path | None = None,
+    highlight_representation_override: str | None = None,
+    highlight_injection_mode_override: str | None = None,
 ) -> AgentRunRequest:
     """构建单个 agent 或 orchestrator 复用的共享运行请求。"""
     project_root = config_path.parent.parent
-    resolved_config = load_run_config(config_path)
+    resolved_config = apply_runtime_experiment_overrides(
+        load_run_config(config_path),
+        highlight_representation_override=highlight_representation_override,
+        highlight_injection_mode_override=highlight_injection_mode_override,
+    )
     config = resolved_config["raw"]
     load_dotenv_if_exists(project_root / ".env")
 

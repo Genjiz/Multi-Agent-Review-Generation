@@ -100,6 +100,34 @@ class TestRunManifest(unittest.TestCase):
         wrapper_manifest["generated_at_utc"] = "__IGNORED__"
         self.assertEqual(wrapper_manifest, package_manifest)
 
+    def test_build_manifest_prefers_resolved_experiment_strategy(self) -> None:
+        from review_pipeline.run_manifest import build_run_manifest
+
+        root = Path(__file__).resolve().parents[1]
+        fixture = create_highlight_runtime_fixture(root, name="test_run_manifest_override")
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        resolved_config = load_run_config(fixture.config_path)
+        resolved_config["experiment"] = {
+            "highlight_strategy": {
+                "strategy_id": "hs_none_none_v1",
+                "representation": "none",
+                "source": "author_highlights",
+                "injection_mode": "none",
+                "notes": "derived for test",
+            }
+        }
+        manifest = build_run_manifest(
+            raw_config=resolved_config["raw"],
+            resolved_config=resolved_config,
+            config_path=fixture.config_path,
+            output_path=fixture.run_dir / "manifest.json",
+        )
+
+        self.assertEqual(manifest["experiment"]["highlight_strategy"]["strategy_id"], "hs_none_none_v1")
+        self.assertEqual(manifest["experiment"]["highlight_strategy"]["representation"], "none")
+        self.assertEqual(manifest["experiment"]["highlight_strategy"]["injection_mode"], "none")
+
 
 if __name__ == "__main__":
     unittest.main()

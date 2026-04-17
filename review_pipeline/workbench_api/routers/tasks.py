@@ -28,11 +28,14 @@ def get_task_catalog(request: Request) -> dict[str, Any]:
 def preview_task_command(payload: TaskActionRequest, request: Request) -> dict[str, Any]:
     try:
         task = request.app.state.task_catalog.get(payload.task_id)
+        command = task.build_command(payload.params)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {
         "task_id": task.id,
-        "command": task.build_command(payload.params),
+        "command": command,
         "command_preview": task.preview_command(payload.params),
     }
 
@@ -44,6 +47,8 @@ def start_task(payload: TaskActionRequest, request: Request) -> dict[str, Any]:
         record = request.app.state.task_runner.start(task, payload.params)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return record.to_dict()

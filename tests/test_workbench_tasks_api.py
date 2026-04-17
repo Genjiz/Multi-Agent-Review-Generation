@@ -115,6 +115,53 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         self.assertEqual(payload["tasks"]["highlight_build"]["status"], "failed")
         self.assertIn("最近一次执行失败", payload["tasks"]["highlight_build"]["summary"])
 
+    def test_preview_endpoint_accepts_multi_agent_experiment_overrides(self) -> None:
+        client = self._make_client()
+
+        response = client.post(
+            "/api/tasks/preview",
+            json={
+                "task_id": "pipeline_run",
+                "params": {
+                    "topic_id": "topic_001",
+                    "run_config": "configs/run.yaml",
+                    "mock": True,
+                    "architecture": "multi_agent",
+                    "representation": "none",
+                    "injection_mode": "none",
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("--highlight-representation", payload["command_preview"])
+        self.assertIn("none", payload["command_preview"])
+        self.assertIn("--highlight-injection-mode", payload["command_preview"])
+
+    def test_preview_endpoint_accepts_single_agent_baseline_representation(self) -> None:
+        client = self._make_client()
+
+        response = client.post(
+            "/api/tasks/preview",
+            json={
+                "task_id": "single_agent_baseline_run",
+                "params": {
+                    "topic_id": "topic_001",
+                    "run_config": "configs/run.yaml",
+                    "mock": True,
+                    "architecture": "single_agent",
+                    "representation": "r3",
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("scripts/run_single_agent_baseline.py", payload["command_preview"])
+        self.assertIn("--representation r3", payload["command_preview"])
+        self.assertNotIn("--condition", payload["command_preview"])
+
 
 if __name__ == "__main__":
     unittest.main()

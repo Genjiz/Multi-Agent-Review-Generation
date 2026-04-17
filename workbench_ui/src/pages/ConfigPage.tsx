@@ -3,6 +3,11 @@ import { useEffect, useState } from "react";
 import { DiagnosticsPanel } from "../components/config/DiagnosticsPanel";
 import { EffectiveConfigForm } from "../components/config/EffectiveConfigForm";
 import { TopicLibraryPanel } from "../components/config/TopicLibraryPanel";
+import {
+  loadExperimentSelection,
+  saveExperimentSelection,
+  type ExperimentSelection
+} from "../lib/experimentSelection";
 import { apiGet, apiPost, apiPostForm, apiPut } from "../lib/api";
 
 type EffectiveConfig = {
@@ -21,12 +26,6 @@ type EffectiveConfig = {
     papers_file?: string;
     use_highlights?: boolean;
     highlight_field?: string;
-  };
-  experiment?: {
-    highlight_strategy?: {
-      representation?: string;
-      injection_mode?: string;
-    };
   };
   validation?: {
     thresholds?: {
@@ -66,6 +65,7 @@ type TopicsResponse = {
 
 export function ConfigPage() {
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
+  const [experimentSelection, setExperimentSelection] = useState<ExperimentSelection>(() => loadExperimentSelection());
   const [diagnostics, setDiagnostics] = useState<DiagnosticsPayload | null>(null);
   const [topics, setTopics] = useState<TopicSummary[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -87,6 +87,10 @@ export function ConfigPage() {
   useEffect(() => {
     void loadPageData();
   }, []);
+
+  function handleExperimentSelectionChange(nextSelection: ExperimentSelection) {
+    setExperimentSelection(saveExperimentSelection(nextSelection));
+  }
 
   async function handleSave(nextEffective: EffectiveConfig) {
     setIsSaving(true);
@@ -131,7 +135,13 @@ export function ConfigPage() {
         onUpload={handleUpload}
         topics={topics}
       />
-      <EffectiveConfigForm effective={effective} isSaving={isSaving} onSave={handleSave} />
+      <EffectiveConfigForm
+        effective={effective}
+        experimentSelection={experimentSelection}
+        isSaving={isSaving}
+        onExperimentSelectionChange={handleExperimentSelectionChange}
+        onSave={handleSave}
+      />
       <DiagnosticsPanel diagnostics={diagnostics} />
     </div>
   );

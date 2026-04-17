@@ -8,14 +8,16 @@ import os
 from pathlib import Path
 from typing import Any
 
+from review_pipeline.agent_contracts.common import AgentPaperContext
 from review_pipeline.artifacts import save_json, save_markdown
 from review_pipeline.config import load_run_config
+from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.llm.adapter import LLMRuntimeConfig, build_json_request, create_model, invoke_json
 from review_pipeline.runtime_env import load_dotenv_if_exists
 
 
 REQUIRED_SECTIONS = ["引言", "比较分析", "研究空白", "未来方向", "结论"]
-SUPPORTED_CONDITIONS = {"SA-A", "SA-H"}
+SUPPORTED_REPRESENTATIONS = {"none", "r1", "r3", "r5"}
 
 
 def load_papers_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -33,42 +35,82 @@ def load_papers_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _resolve_path(project_root: Path, path_value: str) -> Path:
+    path = Path(path_value)
+    if path.is_absolute():
+        return path.resolve()
+    return (project_root / path).resolve()
+
+
+def _normalize_representation(representation: str) -> str:
+    token = str(representation).strip().lower()
+    if token not in SUPPORTED_REPRESENTATIONS:
+        raise ValueError(f"Unsupported single-agent representation: {representation}")
+    return token
+
+
+def _build_agent_papers(papers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """单智能体与多智能体统一使用不含原始 highlights 的基础论文视图。"""
+    return [
+        AgentPaperContext.model_validate(paper).model_dump(mode="json", exclude_none=True)
+        for paper in papers
+    ]
+
+
+def load_single_agent_highlight_context(
+    *,
+    project_root: Path,
+    papers_file: Path,
+    topic_id: str,
+    representation: str,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """按 representation 加载单智能体可选消费的统一 highlight payload。"""
+    normalized_representation = _normalize_representation(representation)
+    if normalized_representation == "none":
+        return None, None
+
+    output_dir = papers_file.parent / "highlight_representations"
+    highlight_payload, highlight_payload_meta = load_highlight_payload_bundle(
+        output_dir=output_dir,
+        representation=normalized_representation,
+        source="author_highlights",
+        project_root=project_root,
+    )
+    if str(highlight_payload.get("topic_id")) != topic_id:
+        raise ValueError(
+            "Loaded single-agent highlight payload topic_id does not match input topic_id: "
+            f"payload={highlight_payload.get('topic_id')}, expected={topic_id}"
+        )
+    return highlight_payload, highlight_payload_meta
+
+
 def build_single_agent_input(
     *,
     topic_id: str,
     topic_title: str,
     papers: list[dict[str, Any]],
-    condition: str,
+    representation: str,
+    highlight_payload: dict[str, Any] | None = None,
+    highlight_payload_meta: dict[str, Any] | None = None,
     target_words_min: int = 3000,
     target_words_max: int = 5000,
 ) -> dict[str, Any]:
     """构造单智能体基线统一输入包。"""
-    if condition not in SUPPORTED_CONDITIONS:
-        raise ValueError(f"Unsupported single-agent condition: {condition}")
-
-    include_highlights = condition == "SA-H"
-    normalized_papers: list[dict[str, Any]] = []
-    for paper in papers:
-        item = {
-            "paper_id": paper["paper_id"],
-            "title": paper.get("title", ""),
-            "abstract": paper.get("abstract", ""),
-            "metadata": paper.get("metadata", {}),
-            "reference_entry": paper.get("reference_entry", ""),
-        }
-        if include_highlights and paper.get("author_highlights") is not None:
-            item["author_highlights"] = paper.get("author_highlights", [])
-        normalized_papers.append(item)
-
-    return {
+    normalized_representation = _normalize_representation(representation)
+    payload: dict[str, Any] = {
         "topic_id": topic_id,
         "topic_title": topic_title,
-        "condition_id": condition,
+        "representation": normalized_representation,
         "language": "zh-CN",
         "target_word_count": {"min": target_words_min, "max": target_words_max},
         "required_sections": list(REQUIRED_SECTIONS),
-        "papers": normalized_papers,
+        "papers": _build_agent_papers(papers),
     }
+    if highlight_payload is not None:
+        payload["highlight_payload"] = highlight_payload
+    if highlight_payload_meta is not None:
+        payload["highlight_payload_meta"] = highlight_payload_meta
+    return payload
 
 
 def parse_single_agent_output(payload: dict[str, Any]) -> dict[str, Any]:
@@ -123,12 +165,12 @@ def _resolve_single_agent_run_dir(
     *,
     project_root: Path,
     resolved_config: dict[str, Any],
-    condition: str,
+    representation: str,
     use_mock: bool,
 ) -> Path:
     project_cfg = resolved_config["raw"].get("project", {}) or {}
     base_run_id = str(project_cfg.get("run_id", "run"))
-    run_id = f"{base_run_id}__{condition.lower()}"
+    run_id = f"{base_run_id}__{representation.lower()}"
     if use_mock:
         run_id = f"{run_id}__mock"
     return (project_root / "runs" / "single_agent" / run_id).resolve()
@@ -152,14 +194,14 @@ def _mock_single_agent_response(input_payload: dict[str, Any]) -> dict[str, Any]
         "review_markdown": review_markdown,
         "section_order": list(REQUIRED_SECTIONS),
         "global_used_paper_ids": paper_ids,
-        "generation_notes": [f"mock response for {input_payload.get('condition_id', 'SA')}"],
+        "generation_notes": [f"mock response for representation={input_payload.get('representation', 'none')}"],
     }
 
 
 def run_single_agent_baseline(
     *,
     config_path: Path,
-    condition: str,
+    representation: str,
     use_mock: bool = False,
     run_dir_override: Path | None = None,
     topic_title: str | None = None,
@@ -169,22 +211,31 @@ def run_single_agent_baseline(
     resolved_config = load_run_config(config_path)
     load_dotenv_if_exists(project_root / ".env")
 
+    normalized_representation = _normalize_representation(representation)
     input_cfg = resolved_config["input"]
     llm_cfg = resolved_config["runtime"].get("llm", {})
-    papers_file = (project_root / str(input_cfg.get("papers_file"))).resolve()
+    papers_file = _resolve_path(project_root, str(input_cfg.get("papers_file")))
     papers = load_papers_jsonl(papers_file)
     topic_id = str(input_cfg.get("topic_id", "topic_001"))
+    highlight_payload, highlight_payload_meta = load_single_agent_highlight_context(
+        project_root=project_root,
+        papers_file=papers_file,
+        topic_id=topic_id,
+        representation=normalized_representation,
+    )
     payload = build_single_agent_input(
         topic_id=topic_id,
         topic_title=topic_title or topic_id,
         papers=papers,
-        condition=condition,
+        representation=normalized_representation,
+        highlight_payload=highlight_payload,
+        highlight_payload_meta=highlight_payload_meta,
     )
 
     run_dir = Path(run_dir_override).resolve() if run_dir_override is not None else _resolve_single_agent_run_dir(
         project_root=project_root,
         resolved_config=resolved_config,
-        condition=condition,
+        representation=normalized_representation,
         use_mock=use_mock,
     )
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -203,7 +254,7 @@ def run_single_agent_baseline(
             agent_name="single_agent_review",
             prompt_text=prompt_text,
             payload=payload,
-            format_instructions=f"Condition: {condition}",
+            format_instructions=f"Representation: {normalized_representation}",
         )
         prompt_path.write_text(request_text, encoding="utf-8")
         parsed = _mock_single_agent_response(payload)
@@ -222,7 +273,7 @@ def run_single_agent_baseline(
             agent_name="single_agent_review",
             prompt_text=prompt_text,
             payload=payload,
-            format_instructions=f"Condition: {condition}",
+            format_instructions=f"Representation: {normalized_representation}",
             stream=stream_enabled,
             stream_handler=stream_handler,
             request_dump_path=prompt_path,
@@ -247,7 +298,7 @@ def run_single_agent_baseline(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run single-agent baseline review generation")
     parser.add_argument("--run-config", required=True, type=Path)
-    parser.add_argument("--condition", required=True, choices=sorted(SUPPORTED_CONDITIONS))
+    parser.add_argument("--representation", required=True, choices=sorted(SUPPORTED_REPRESENTATIONS))
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--run-dir", type=Path, default=None)
     parser.add_argument("--topic-title", default=None)
@@ -258,7 +309,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     args = parse_args(argv)
     return run_single_agent_baseline(
         config_path=args.run_config,
-        condition=args.condition,
+        representation=args.representation,
         use_mock=args.mock,
         run_dir_override=args.run_dir,
         topic_title=args.topic_title,
