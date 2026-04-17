@@ -147,6 +147,59 @@ class TestComparatorRuntime(unittest.TestCase):
             ["0", "1"],
         )
 
+    def test_run_comparator_agent_normalizes_dimension_value_lists_by_dimension_order(self) -> None:
+        from review_pipeline.agents.comparator import run_comparator_agent
+        from review_pipeline.agents.planner import run_planner_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        run_planner_agent(request)
+        first_paper_id = str(request.papers[0]["paper_id"])
+
+        def _invoke(stage_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(stage_name, "comparator")
+            return {
+                "version": "1.0",
+                "topic_id": request.topic_id,
+                "generated_at_utc": "2026-01-01T00:00:00Z",
+                "section_matrices": [
+                    {
+                        "section_id": "sec_1",
+                        "dimensions": ["method_core", "evaluation_focus"],
+                        "items": [
+                            {
+                                "item_id": "cmp_1",
+                                "normalized_statement": "A differs from B.",
+                                "dimension_values": ["different", "accuracy"],
+                                "supporting_paper_ids": [first_paper_id],
+                            }
+                        ],
+                        "claim_bank": [
+                            {
+                                "claim_id": "cb_1",
+                                "claim_text": "A differs from B.",
+                                "source_paper_ids": [first_paper_id],
+                            }
+                        ],
+                    }
+                ],
+            }
+
+        request.invoke_stage = _invoke
+        result = run_comparator_agent(request)
+
+        self.assertEqual(
+            result.output["section_matrices"][0]["items"][0]["dimension_values"],
+            {
+                "method_core": "different",
+                "evaluation_focus": "accuracy",
+            },
+        )
+
     def test_run_comparator_agent_hides_highlight_payload_and_uses_agent_papers(self) -> None:
         from review_pipeline.agents.comparator import run_comparator_agent
         from review_pipeline.agents.runtime import build_agent_run_request

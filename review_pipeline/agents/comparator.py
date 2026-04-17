@@ -73,6 +73,12 @@ def _normalize_section_matrix_raw_output(section_matrix: dict[str, Any]) -> dict
                     normalized_key = dimension_key_map.get(str(key), str(key))
                     normalized_values[normalized_key] = value
                 item["dimension_values"] = normalized_values
+            elif isinstance(dimension_values, list) and normalized_dimensions:
+                item["dimension_values"] = {
+                    dimension_name: str(value)
+                    for dimension_name, value in zip(normalized_dimensions, dimension_values)
+                    if value is not None
+                }
 
             evidence_spans = item.get("evidence_spans")
             if isinstance(evidence_spans, list):
