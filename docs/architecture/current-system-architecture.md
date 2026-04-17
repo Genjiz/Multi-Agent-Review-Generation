@@ -76,7 +76,7 @@
 
 ## 3. 当前系统概览
 
-截至 2026-03-15，仓库已经是一个可运行的端到端原型，核心能力包括：
+截至 2026-04-17，仓库已经是一个可运行的端到端原型，核心能力包括：
 
 1. `xlsx -> papers.jsonl` 数据准备
 2. `papers.jsonl -> reference_registry.json` 引用注册表构建
@@ -94,12 +94,19 @@
 14. shared runtime 已实现 `agent_papers` 裁剪与 `highlight_payload` 的 agent 级硬门控
 15. `section_writer` / `intro_conclusion_writer` 已接入按论文子集裁剪的 `highlight_payload` 与 `reference_registry`
 16. `comparator` 的持久化输出已收口为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`，`section_writer` 单次调用只消费当前章节的 `section_task + section_matrix + section_claim_seed`
+17. 独立单智能体基线 runner 已可在 `SA-A / SA-H` 两个条件下生成最小可评测综述工件
 
 当前系统更准确的定义是：
 
 `单 topic / 单次运行 / 串行编排 / run.yaml v2 已落地 / 包内 CLI 可用 / agent 合同模型已接入主调用链 / 中间产物可落盘 / 支持 mock 冒烟的原型`
 
 它还不是完整的实验执行平台，也还不是 `07-target-...` 中的图式执行系统。
+
+补充说明：
+
+1. 单智能体基线当前作为独立实验路径存在，不进入 6-agent `orchestrator` 主链。
+2. 它只服务论文中的 `SA-A / SA-H` 对照，不复用多智能体阶段产物协议。
+3. 它当前已能输出最小可评测工件，但 judge 自动化、批量调度与论文表格导出仍未接入。
 
 ---
 
@@ -111,11 +118,11 @@
 | 当前实现文档 | `docs/architecture/` | 当前真实架构、数据流、模块职责、限制 |
 | 运行配置 | `configs/run.yaml` | 当前已切换为 `v2` 风格运行配置，但图语义只做了最小消费 |
 | 输入数据 | `data/topics/<topic_id>/` | `source_table.xlsx`、`papers.jsonl`、预计算 `highlight_representations/` 与 topic 数据 |
-| Prompt 层 | `prompts/*.md` | 6 个 agent 的行为约束与输出要求 |
+| Prompt 层 | `prompts/*.md` | 6 个 agent 与单智能体基线的行为约束与输出要求 |
 | Schema 层 | `schemas/*.schema.json` | 由合同模型导出的兼容 schema 快照，供运行时校验链读取 |
 | 运行包层 | `review_pipeline/` | 当前主流程与可复用运行时逻辑 |
 | CLI / 兼容层 | `scripts/*.py` | 薄命令入口、兼容性 wrapper、少量未迁移脚本 |
-| 运行产物 | `runs/<run_id>/` | 中间 JSON、最终综述、审计结果 |
+| 运行产物 | `runs/<run_id>/`、`runs/single_agent/` | 多智能体与单智能体基线的中间 JSON、最终综述及相关工件 |
 | 测试 | `tests/` | 单元测试与 mock 集成测试 |
 
 需要特别注意：
@@ -142,6 +149,7 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `review_pipeline/artifacts.py` | 运行目录下的输出路径解析与文件写入 |
 | `review_pipeline/runtime_env.py` | `.env` 解析与环境变量回填 |
 | `review_pipeline/llm/adapter.py` | 适配模型、调用模型、提取 JSON、处理流式输出 |
+| `review_pipeline/single_agent_baseline.py` | 单智能体基线输入包构造、prompt 调用、最小输出校验与工件落盘 |
 | `review_pipeline/validation/schema_runtime.py` | schema 加载与运行时验证，优先 `jsonschema`，否则 fallback |
 | `review_pipeline/validation/claim_citation.py` | `claim_citation` 质量与结构校验逻辑 |
 | `review_pipeline/validation/reference_consistency.py` | 综述文本引用与 `reference_registry` 一致性校验逻辑 |
@@ -164,6 +172,7 @@ phase-2 完成后，当前包层已经形成以下结构：
 | 脚本 | 当前职责 | 实际实现位置 |
 |---|---|---|
 | `scripts/run_pipeline.py` | 保留兼容 CLI 入口与旧导入路径 | `review_pipeline/orchestrator.py` |
+| `scripts/run_single_agent_baseline.py` | 单智能体基线 CLI 入口 | `review_pipeline/single_agent_baseline.py` |
 | `scripts/llm_adapter.py` | 保留旧导入路径 | `review_pipeline/llm/adapter.py` |
 | `scripts/schema_runtime_validator.py` | 保留旧导入路径 | `review_pipeline/validation/schema_runtime.py` |
 | `scripts/build_reference_registry.py` | 保留 CLI 与旧导入路径 | `review_pipeline/data/reference_registry.py` |
@@ -278,6 +287,25 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 此外，共享运行时会为每次 agent 调用额外落盘一组调试日志：
 `runs/<run_id>/logs/<seq>_<agent>_request.txt` 与
 `runs/<run_id>/logs/<seq>_<agent>_response_raw.txt`。
+
+### 7.4 单智能体基线独立执行流
+
+当前单智能体基线使用独立入口：
+
+```powershell
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --condition SA-A
+```
+
+实际执行路径如下：
+
+1. `scripts/run_single_agent_baseline.py` 启动
+2. 调用 `review_pipeline.single_agent_baseline.run_single_agent_baseline(...)`
+3. 读取并规范化 `configs/run.yaml`
+4. 读取当前 `topic_id` 对应的 `papers.jsonl`
+5. 根据 `SA-A / SA-H` 构造单智能体 `input_payload`
+6. 读取 `prompts/single_agent_review.md`
+7. 在 mock 或 live 模式下完成单次模型调用
+8. 校验最小输出合同，并落盘 `input_payload.json / prompt.txt / output_raw.txt / output_parsed.json / review_final.md`
 
 ---
 
@@ -518,6 +546,16 @@ run.yaml + .env + prompts + schemas + papers.jsonl + highlight_representations
 | `runs/<run_id>/final/reference_registry_final.json` | shared runtime | 最终引用注册表 |
 | `runs/<run_id>/final/audit_summary.json` | `review_pipeline/agents/auditor.py` | 最终审计摘要，字段形状与 `auditor_report.json` 保持一致 |
 
+单智能体基线当前另有一组独立产物：
+
+| 路径 | 当前生成者 | 用途 |
+|---|---|---|
+| `runs/single_agent/<base_run_id>__<condition>[__mock]/input_payload.json` | `review_pipeline/single_agent_baseline.py` | 固化单智能体输入包，供后续 judge 与论文复盘使用 |
+| `runs/single_agent/<base_run_id>__<condition>[__mock]/prompt.txt` | `review_pipeline/single_agent_baseline.py` | 保存单次调用的最终 prompt |
+| `runs/single_agent/<base_run_id>__<condition>[__mock]/output_raw.txt` | `review_pipeline/single_agent_baseline.py` | 保存模型原始响应 |
+| `runs/single_agent/<base_run_id>__<condition>[__mock]/output_parsed.json` | `review_pipeline/single_agent_baseline.py` | 保存经过最小合同校验的结构化输出 |
+| `runs/single_agent/<base_run_id>__<condition>[__mock]/review_final.md` | `review_pipeline/single_agent_baseline.py` | 保存可直接给 judge 或人工阅读的综述正文 |
+
 当前还存在但未自动并入主流程的产物：
 
 1. `claim_citation_validation.json`
@@ -747,6 +785,25 @@ runs/<run_id>/
 2. `task_history.json` 为任务历史和运行时间线提供统一入口
 3. 各阶段中间产物采用 `_v1` 命名
 4. `final/` 继续保留稳定最终交付路径
+
+### 当前单智能体基线目录结构
+
+独立单智能体基线不写入 `runs/<run_id>/`，而是写到：
+
+```text
+runs/single_agent/<base_run_id>__<condition>[__mock]/
+  input_payload.json
+  prompt.txt
+  output_raw.txt
+  output_parsed.json
+  review_final.md
+```
+
+其中：
+
+1. `<base_run_id>` 默认取自 `runtime.run_id`
+2. `<condition>` 当前只允许 `sa-a` 或 `sa-h`
+3. `__mock` 后缀表示本次运行未调用真实模型
 
 ### 新增文档
 

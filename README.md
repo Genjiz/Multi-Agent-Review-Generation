@@ -17,6 +17,7 @@
 5. `intro_conclusion_writer` 负责 `review_title + global_storyline + 引言 + 结论 + claim links`，runtime 负责装配 `review_structured_draft`，`review_editor` 只做全文表达层修订。
 6. `claim_citation`、引用一致性与 schema 校验。
 7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`；`section_writer` 单次调用只消费当前章节的 `section_task / section_matrix / section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
+8. 独立单智能体基线 runner 已可输出 `SA-A / SA-H` 两个条件下的最小可评测综述工件，用于论文对照实验。
 
 当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
 `configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
@@ -55,6 +56,20 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 兼容性入口 `scripts/run_pipeline.py` 仍可用，但不再作为首选入口。
 
 每次主流程运行在进入第一个 agent 之前都会自动写 `runs/<run_id>/manifest.json`。`scripts/freeze_config.py` 现在只作为兼容 / 调试入口，不再是推荐的手动前置步骤。
+
+### 单智能体基线运行
+
+独立单智能体基线当前使用单独 CLI，不进入多智能体 `orchestrator` 主链：
+
+```powershell
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --condition SA-A --mock
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --condition SA-H --mock
+```
+
+正式 live run 只需去掉 `--mock`。当前支持两个条件：
+
+1. `SA-A`：仅输入摘要
+2. `SA-H`：输入摘要 + `R1` 研究亮点
 
 ### 运行前置
 
@@ -249,11 +264,30 @@ runs/<run_id>/
 3. `04_intro_conclusion/review_structured_draft_v1.md` 是 runtime 基于标题、引言、正文和结论装配出的结构化成稿，供 `review_editor` 优先消费
 4. `final/review_final.md` 是 `review_editor` 编辑后的最终交付稿；`final/` 继续保留稳定交付路径，避免现有脚本和人工检查入口失效
 
+独立单智能体基线当前写入 `runs/single_agent/`，典型形态如下：
+
+```text
+runs/single_agent/<base_run_id>__<condition>[__mock]/
+  input_payload.json
+  prompt.txt
+  output_raw.txt
+  output_parsed.json
+  review_final.md
+```
+
+其中：
+
+1. `input_payload.json` 固化单智能体输入包，便于后续 judge 与论文复盘
+2. `output_parsed.json` 与 `review_final.md` 分别用于结构化读取与人工直接查看
+
 ## 仓库补充结构
 
 在原有主流程目录之外，当前仓库还新增：
 
 ```text
+review_pipeline/single_agent_baseline.py
+scripts/run_single_agent_baseline.py
+prompts/single_agent_review.md
 review_pipeline/workbench_api/
 workbench_ui/
 docs/architecture/workbench-api-overview.md
@@ -265,6 +299,7 @@ docs/architecture/workbench-api-overview.md
 - [agent-io-contracts.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/architecture/agent-io-contracts.md)：从合同模型自动导出的 agent 输入输出字段说明。
 - [03-final-research-direction-decision.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/03-final-research-direction-decision.md)：研究方向与边界。
 - [04-formal-research-design.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/04-formal-research-design.md)：正式研究设计。
+- [docs/paper_jqxb/README.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/README.md)：面向《情报学报》的论文资料目录与草稿入口。
 - [07-target-multi-agent-implementation-spec.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/07-target-multi-agent-implementation-spec.md)：目标态实现规范。
 - [08-开放决策清单.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/08-%E5%BC%80%E6%94%BE%E5%86%B3%E7%AD%96%E6%B8%85%E5%8D%95.md)：当前仍未拍板的开放决策清单。
 - [archive/README.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/archive/README.md)：已完成 dated 计划的归档入口。
@@ -276,6 +311,7 @@ configs/
 data/topics/<topic_id>/
 docs/
   architecture/
+  paper_jqxb/
   plans/
     archive/
 prompts/
