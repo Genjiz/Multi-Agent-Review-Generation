@@ -210,15 +210,26 @@ def run_single_agent_baseline(
         raw_output_path.write_text(json.dumps(parsed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     else:
         model = _build_runtime_model(llm_cfg)
+        stream_enabled = bool(llm_cfg.get("stream", False))
+        stream_print = bool(llm_cfg.get("stream_print", True))
+        stream_handler = None
+        # 单智能体基线与多智能体 runtime 保持同一 streaming 调用路径，避免两条链路行为分叉。
+        if stream_enabled and stream_print:
+            print("\n[single_agent_review] ", end="", flush=True)
+            stream_handler = lambda piece: print(piece, end="", flush=True)
         parsed = invoke_json(
             model=model,
             agent_name="single_agent_review",
             prompt_text=prompt_text,
             payload=payload,
             format_instructions=f"Condition: {condition}",
+            stream=stream_enabled,
+            stream_handler=stream_handler,
             request_dump_path=prompt_path,
             response_dump_path=raw_output_path,
         )
+        if stream_enabled and stream_print:
+            print("", flush=True)
 
     normalized = parse_single_agent_output(parsed)
     save_json(parsed_output_path, normalized)

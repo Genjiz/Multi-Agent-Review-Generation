@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tests.highlight_runtime_test_helper import cleanup_highlight_runtime_fixture, create_highlight_runtime_fixture
 
@@ -152,6 +153,43 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertIn("author_highlights", sa_h_input)
         self.assertTrue((sa_a_dir / "review_final.md").exists())
         self.assertTrue((sa_h_dir / "review_final.md").exists())
+
+    def test_run_single_agent_baseline_passes_runtime_stream_flag_to_invoke_json(self) -> None:
+        from review_pipeline.single_agent_baseline import run_single_agent_baseline
+
+        captured: dict[str, object] = {}
+
+        def fake_invoke_json(
+            model: object,
+            agent_name: str,
+            prompt_text: str,
+            payload: dict[str, object],
+            format_instructions: str | None = None,
+            **kwargs: object,
+        ) -> dict[str, object]:
+            captured["model"] = model
+            captured["agent_name"] = agent_name
+            captured["prompt_text"] = prompt_text
+            captured["payload"] = payload
+            captured["format_instructions"] = format_instructions
+            captured.update(kwargs)
+            return _sample_output()
+
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}, clear=False):
+            with patch("review_pipeline.single_agent_baseline.create_model", return_value=object()):
+                with patch("review_pipeline.single_agent_baseline.invoke_json", side_effect=fake_invoke_json):
+                    run_single_agent_baseline(
+                        config_path=self.fixture.config_path,
+                        condition="SA-A",
+                        use_mock=False,
+                        run_dir_override=self.run_dir,
+                    )
+
+        self.assertEqual(captured["agent_name"], "single_agent_review")
+        self.assertEqual(captured["format_instructions"], "Condition: SA-A")
+        self.assertTrue(bool(captured.get("stream")))
+        self.assertEqual((captured["request_dump_path"]).name, "prompt.txt")
+        self.assertEqual((captured["response_dump_path"]).name, "output_raw.txt")
 
 
 if __name__ == "__main__":
