@@ -52,7 +52,7 @@ review_pipeline/workbench_api/
 职责分工：
 
 1. `app.py`：创建 FastAPI 应用并挂载共享状态
-2. `task_catalog.py`：定义任务目录、参数模型与命令预览
+2. `task_catalog.py`：定义任务目录、参数模型与命令预览；当前已覆盖 `pipeline_run`、`single_agent_baseline_run` 与 `review_absolute_judge`
 3. `task_runner.py`：执行单活跃任务、记录日志与任务历史
 4. `run_index.py`：收集 `run_index.json`，为 run 列表与详情页提供索引
 5. `config_projection.py`：把 `configs/run.yaml` 投影成“生效配置 + 诊断配置”
@@ -119,6 +119,8 @@ workbench_ui/
 3. `runs/<run_id>/logs/`：实时日志与历史日志文件
 4. `runs/<run_id>/00_prepare/` 至 `06_auditor/`：阶段化中间产物
 5. `runs/<run_id>/final/`：稳定最终交付产物
+6. `runs/<run_id>/evaluation/deepseek_absolute/`：绝对评分任务的逐轮结果与聚合结果
+7. 单智能体与多智能体 run 对应的引用注册表路径口径不同：前者通常在 run 根目录，后者通常在 `final/` 子目录
 
 ---
 
@@ -151,3 +153,13 @@ workbench_ui/
 2. 切换 topic 时调用 `/api/topics/{topic_id}/activate`
 3. 再调用 `/api/tasks/status` 刷新左侧状态徽标和中间摘要面板
 4. 主入口任务的命令预览与启动请求统一携带 `topic_id`，由后端派生 topic 内部路径
+
+## 2026-04-18 Judge 补充
+
+截至 2026-04-18，task catalog 新增了 `review_absolute_judge` 任务，当前行为如下：
+
+1. 支持直接指定 `review_file`，或基于已有 run 目录派生默认综述路径。
+2. 多智能体 run 默认读取 `final/review_final.md + final/reference_registry_final.json`。
+3. 单智能体 run 默认读取 `review_final.md + reference_registry.json`。
+4. UI 目前只暴露最小参数：`run_config`、`review_file`、`repeat_count`。
+5. 输出统一落到对应 run 目录下的 `evaluation/deepseek_absolute/`，便于运行结果页和论文复盘复用。

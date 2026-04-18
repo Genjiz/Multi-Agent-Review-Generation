@@ -90,7 +90,6 @@ class TestRunPipelineMock(unittest.TestCase):
 
         structured_review_text = Path(artifact_paths["review_structured_draft"]).read_text(encoding="utf-8")
         review_text = Path(artifact_paths["final_review"]).read_text(encoding="utf-8")
-        self.assertEqual(review_text, structured_review_text)
         self.assertTrue(review_text.startswith("# "))
         self.assertIn("## 引言\n", review_text)
         self.assertIn("## 比较分析\n", review_text)
@@ -98,6 +97,10 @@ class TestRunPipelineMock(unittest.TestCase):
         self.assertEqual(review_text.count("## 引言\n"), 1)
         self.assertEqual(review_text.count("## 结论\n"), 1)
         self.assertNotIn("## Comparison\n", review_text)
+        self.assertIn("## 参考文献\n", review_text)
+        self.assertIn("[1]", review_text)
+        self.assertNotIn("@paper_", review_text)
+        self.assertIn("@paper_", structured_review_text)
 
         section_draft_path = Path(artifact_paths["section_draft"])
         section_draft = json.loads(section_draft_path.read_text(encoding="utf-8"))
@@ -131,7 +134,7 @@ class TestRunPipelineMock(unittest.TestCase):
         reference_registry_path = Path(artifact_paths["reference_registry"])
         reference_registry = json.loads(reference_registry_path.read_text(encoding="utf-8"))
         valid_ids = set(reference_registry["entries"].keys())
-        used_ids, unknown_ids = extract_ids_from_text(review_text, valid_ids)
+        used_ids, unknown_ids = extract_ids_from_text(review_text, valid_ids, reference_registry=reference_registry)
         self.assertFalse(unknown_ids)
         self.assertTrue(used_ids)
 

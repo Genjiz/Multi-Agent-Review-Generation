@@ -162,6 +162,33 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         self.assertIn("--representation r3", payload["command_preview"])
         self.assertNotIn("--condition", payload["command_preview"])
 
+    def test_preview_endpoint_accepts_absolute_judge_review_file(self) -> None:
+        client = self._make_client()
+
+        response = client.post(
+            "/api/tasks/preview",
+            json={
+                "task_id": "review_absolute_judge",
+                "params": {
+                    "topic_id": "topic_001",
+                    "run_config": "configs/run.yaml",
+                    "review_file": "runs/topic_001_run/final/review_final.md",
+                    "repeat_count": 3,
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("scripts/run_review_absolute_judge.py", payload["command_preview"])
+        self.assertIn("--review-file runs/topic_001_run/final/review_final.md", payload["command_preview"])
+        self.assertIn(
+            "--reference-registry runs/topic_001_run/final/reference_registry_final.json",
+            payload["command_preview"],
+        )
+        self.assertIn("--topic-id topic_001", payload["command_preview"])
+        self.assertIn("--candidate-id topic_001_run", payload["command_preview"])
+
 
 if __name__ == "__main__":
     unittest.main()

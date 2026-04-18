@@ -18,7 +18,9 @@
 6. `claim_citation`、引用一致性与 schema 校验。
 7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`；`section_writer` 单次调用只消费当前章节的 `section_task / section_matrix / section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
 8. 独立单智能体基线 runner 已可按 `representation = none / r1 / r3 / r5` 运行，并输出最小可评测综述工件。
-9. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
+9. 多智能体与单智能体最终综述都会在落盘前统一转成《情报学报》常用的顺序编码制 `[1]` 引文，并自动追加“参考文献”列表与 `reference_citation_map.json`。
+10. 已提供 DeepSeek 绝对评分 judge CLI 与 workbench 任务入口，可对单篇综述重复评测并聚合结果。
+11. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
 
 当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
 `configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
@@ -90,6 +92,21 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 4. `r5`：给单智能体注入统一 `R5` `highlight_payload`
 
 论文表格中的 `SA-A / SA-H` 现在更适合作为派生标签，而不是运行时真值开关。
+
+### DeepSeek 绝对评分
+
+当前已提供独立的绝对评分 CLI，可对单篇综述重复调用 DeepSeek 并聚合结果：
+
+```powershell
+conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-config configs/run.yaml --review-file runs/dev_topic001__ma-a__20260418_live/final/review_final.md --reference-registry runs/dev_topic001__ma-a__20260418_live/final/reference_registry_final.json --topic-id topic_001 --candidate-id dev_topic001__ma-a__20260418_live --condition-id MA-A --repeat-count 3
+```
+
+说明：
+
+1. 多智能体条件通常传 `final/reference_registry_final.json`。
+2. 单智能体条件通常传运行根目录下的 `reference_registry.json`。
+3. 默认输出目录为 `<run_dir>/evaluation/deepseek_absolute/`，其中包含每轮请求、原始响应、`judge_result_run*.json`、`aggregate.json` 与 `aggregate.csv`。
+4. workbench 任务操作台也已提供 `review_absolute_judge` 任务入口。
 
 ### 运行前置
 
@@ -305,14 +322,19 @@ runs/single_agent/<base_run_id>__<representation>[__mock]/
   prompt.txt
   output_raw.txt
   output_parsed.json
+  reference_registry.json
+  reference_citation_map.json
   review_final.md
+  evaluation/deepseek_absolute/
 ```
 
 其中：
 
 1. `input_payload.json` 固化单智能体输入包，便于后续 judge 与论文复盘
-2. `output_parsed.json` 与 `review_final.md` 分别用于结构化读取与人工直接查看
-3. 目录名中的 `<representation>` 直接反映本次单智能体基线是否为 `none / r1 / r3 / r5`
+2. `review_final.md` 已统一转换为顺序编码制引用与文末参考文献列表
+3. `reference_registry.json` 与 `reference_citation_map.json` 供后续 judge、论文复盘与引用排错使用
+4. `evaluation/deepseek_absolute/` 保存绝对评分请求、原始响应与聚合结果
+5. 目录名中的 `<representation>` 直接反映本次单智能体基线是否为 `none / r1 / r3 / r5`
 
 ## 仓库补充结构
 
@@ -378,6 +400,7 @@ tests/
 2. `重建 papers.jsonl` 不再暴露 `input_xlsx / output_jsonl`，只针对 `data/topics/<topic_id>/source_table.xlsx -> papers.jsonl`。
 3. `构建研究亮点工件` 不再暴露 `papers_file / output_dir`，统一使用当前 topic 下的托管路径。
 4. `生成 R3/R5 研究亮点响应` 不再暴露 `papers_file / output_dir`，只保留 `run_config` 与 `representation` 选择。
+5. `review_absolute_judge` 已加入任务目录，可直接对某个多智能体 run 或单智能体 run 发起 3 次 DeepSeek 绝对评分。
 5. `运行主流程` 与 `运行单智能体基线` 都会读取当前实验组合摘要；前者强制 `multi_agent`，后者强制 `single_agent`，并把对应 `representation / injection_mode` 编译进实际命令。
 6. `单 agent 回放` 继续保留为高级工具，不和单智能体基线共用入口。
 7. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。

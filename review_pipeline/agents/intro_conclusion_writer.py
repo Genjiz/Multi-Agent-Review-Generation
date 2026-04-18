@@ -32,10 +32,34 @@ from review_pipeline.contracts import (
 )
 
 
+INTRO_CONCLUSION_LOCATION_ALIASES = {
+    "intro": "intro",
+    "introduction": "intro",
+    "引言": "intro",
+    "前言": "intro",
+    "绪论": "intro",
+    "导论": "intro",
+    "conclusion": "conclusion",
+    "结论": "conclusion",
+    "总结": "conclusion",
+}
+
+
 def _prepare_intro_conclusion_raw_output(raw_payload: dict[str, object]) -> dict[str, object]:
     """在严格合同校验前，收口 intro_conclusion_writer 常见的宽松输出格式。"""
     prepared = dict(raw_payload)
     prepared["version"] = 1
+    claim_links = prepared.get("intro_conclusion_claim_links")
+    if isinstance(claim_links, list):
+        normalized_links: list[dict[str, object]] = []
+        for link in claim_links:
+            if not isinstance(link, dict):
+                continue
+            normalized_link = dict(link)
+            location = str(normalized_link.get("location") or "").strip()
+            normalized_link["location"] = INTRO_CONCLUSION_LOCATION_ALIASES.get(location.lower(), location)
+            normalized_links.append(normalized_link)
+        prepared["intro_conclusion_claim_links"] = normalized_links
     return prepared
 
 

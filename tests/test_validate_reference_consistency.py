@@ -7,6 +7,25 @@ from scripts.validate_reference_consistency import _extract_ids_from_text
 
 
 class TestValidateReferenceConsistency(unittest.TestCase):
+    def _sample_registry(self) -> dict[str, object]:
+        return {
+            "ordered_paper_ids": ["S0268401222000780", "S0000000000000001"],
+            "entries": {
+                "S0268401222000780": {
+                    "paper_id": "S0268401222000780",
+                    "citation_index": 1,
+                    "citation_tag_numeric": "[1]",
+                    "citation_tag_id": "[@S0268401222000780]",
+                },
+                "S0000000000000001": {
+                    "paper_id": "S0000000000000001",
+                    "citation_index": 2,
+                    "citation_tag_numeric": "[2]",
+                    "citation_tag_id": "[@S0000000000000001]",
+                },
+            },
+        }
+
     def test_script_wrapper_reexports_package_extractor(self) -> None:
         self.assertIs(_extract_ids_from_text, extract_ids_from_text)
 
@@ -33,6 +52,13 @@ class TestValidateReferenceConsistency(unittest.TestCase):
         used, unknown = extract_ids_from_text(text, valid_ids)
         self.assertEqual(used, set())
         self.assertEqual(unknown, {"UNKNOWN_PAPER_001"})
+
+    def test_numeric_citations_are_mapped_back_to_paper_ids(self) -> None:
+        valid_ids = {"S0268401222000780", "S0000000000000001"}
+        text = "The review cites [1,2] in numeric form."
+        used, unknown = extract_ids_from_text(text, valid_ids, reference_registry=self._sample_registry())
+        self.assertEqual(used, {"S0268401222000780", "S0000000000000001"})
+        self.assertEqual(unknown, set())
 
 
 if __name__ == "__main__":

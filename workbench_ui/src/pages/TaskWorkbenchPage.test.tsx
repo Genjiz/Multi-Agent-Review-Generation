@@ -318,6 +318,38 @@ beforeEach(() => {
                     options: []
                   }
                 ]
+              },
+              {
+                id: "review_absolute_judge",
+                title: "运行综述绝对评分",
+                group: "advanced_tool",
+                description: "高级工具：调用 DeepSeek 对单篇综述做绝对评分，并输出重复评测聚合结果。",
+                parameters: [
+                  {
+                    name: "run_config",
+                    label: "run_config",
+                    required: true,
+                    default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "review_file",
+                    label: "review_file",
+                    required: true,
+                    default: "runs/dev_topic001/final/review_final.md",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "repeat_count",
+                    label: "repeat_count",
+                    required: true,
+                    default: "3",
+                    description: "",
+                    options: []
+                  }
+                ]
               }
             ]
           })
@@ -496,5 +528,31 @@ test("single agent replay uses an agent select and shows launch feedback", async
     expect(screen.getByRole("button", { name: "任务运行中" })).toBeDisabled();
     expect(screen.getByText("当前活动任务：Single agent replay（运行中，task_id=task_replay_001）")).toBeInTheDocument();
     expect(screen.getByText("已启动：Single agent replay（task_id=task_replay_001）")).toBeInTheDocument();
+  });
+});
+
+test("absolute judge task exposes review-file form and preview payload", async () => {
+  render(<TaskWorkbenchPage />);
+
+  await screen.findByDisplayValue("topic_001");
+  fireEvent.click(screen.getByRole("button", { name: /运行综述绝对评分/ }));
+
+  const reviewFileField = await screen.findByLabelText("review_file");
+  fireEvent.change(reviewFileField, {
+    target: { value: "runs/single_agent/dev_topic001__sa-a__20260418_streamfix/review_final.md" }
+  });
+
+  const repeatCountField = screen.getByLabelText("repeat_count");
+  fireEvent.change(repeatCountField, { target: { value: "3" } });
+
+  await waitFor(() => {
+    expect(
+      screen.getAllByText("高级工具：调用 DeepSeek 对单篇综述做绝对评分，并输出重复评测聚合结果。").length
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(/"review_file":"runs\/single_agent\/dev_topic001__sa-a__20260418_streamfix\/review_final.md"/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/"repeat_count":"3"/)).toBeInTheDocument();
+    expect(screen.getByText(/"topic_id":"topic_001"/)).toBeInTheDocument();
   });
 });

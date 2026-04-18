@@ -134,6 +134,11 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertTrue((self.run_dir / "output_raw.txt").exists())
         self.assertTrue((self.run_dir / "output_parsed.json").exists())
         self.assertTrue((self.run_dir / "review_final.md").exists())
+        review_text = (self.run_dir / "review_final.md").read_text(encoding="utf-8")
+        self.assertIn("## 参考文献", review_text)
+        self.assertIn("[1]", review_text)
+        self.assertIn("[1,2]", review_text)
+        self.assertNotIn("@paper_001", review_text)
 
     def test_run_single_agent_baseline_mock_supports_none_and_r3(self) -> None:
         from review_pipeline.single_agent_baseline import run_single_agent_baseline
@@ -165,6 +170,8 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertNotIn("author_highlights", r3_payload["papers"][0])
         self.assertTrue((none_dir / "review_final.md").exists())
         self.assertTrue((r3_dir / "review_final.md").exists())
+        self.assertIn("## 参考文献", (none_dir / "review_final.md").read_text(encoding="utf-8"))
+        self.assertIn("## 参考文献", (r3_dir / "review_final.md").read_text(encoding="utf-8"))
 
     def test_run_single_agent_baseline_passes_runtime_stream_flag_to_invoke_json(self) -> None:
         from review_pipeline.single_agent_baseline import run_single_agent_baseline
@@ -202,6 +209,25 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertTrue(bool(captured.get("stream")))
         self.assertEqual((captured["request_dump_path"]).name, "prompt.txt")
         self.assertEqual((captured["response_dump_path"]).name, "output_raw.txt")
+
+    def test_run_single_agent_baseline_prepends_title_when_markdown_lacks_h1(self) -> None:
+        from review_pipeline.single_agent_baseline import run_single_agent_baseline
+
+        response = _sample_output()
+        response["review_markdown"] = str(response["review_markdown"]).replace("# 测试综述标题\n\n", "", 1)
+
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test-key"}, clear=False):
+            with patch("review_pipeline.single_agent_baseline.create_model", return_value=object()):
+                with patch("review_pipeline.single_agent_baseline.invoke_json", return_value=response):
+                    run_single_agent_baseline(
+                        config_path=self.fixture.config_path,
+                        representation="none",
+                        use_mock=False,
+                        run_dir_override=self.run_dir,
+                    )
+
+        review_text = (self.run_dir / "review_final.md").read_text(encoding="utf-8")
+        self.assertTrue(review_text.startswith("# 测试综述标题\n\n"))
 
 
 if __name__ == "__main__":

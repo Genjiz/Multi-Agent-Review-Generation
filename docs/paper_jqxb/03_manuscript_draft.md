@@ -9,13 +9,13 @@
 
 ## 摘要
 
-自动综述生成是大模型在学术信息组织与知识服务场景中的重要应用方向。现有研究通常主要依赖论文标题、摘要等常规文本信息生成综述，但摘要并不总能充分凸显论文的核心贡献、方法创新和关键发现。相比之下，研究亮点信息以更高的信息密度概括论文的重要内容，理论上更适合作为自动综述生成的补充输入。基于此，本文面向固定论文集场景，研究将研究亮点信息引入自动综述生成系统后，是否能够提升生成综述的整体质量。本文在现有多智能体自动综述框架基础上，将“有无研究亮点信息”收敛为可直接比较的二元实验条件：无研究亮点条件下，系统仅基于摘要等常规信息生成综述；有研究亮点条件下，系统在摘要之外进一步引入 `R1` 形式的研究亮点信息，并向全部亮点消费节点开放。与此同时，本文设置单智能体与多智能体两类体系结构，形成四组对照条件，以比较研究亮点信息与生成架构对综述质量的影响。围绕生成结果，本文从关键信息覆盖、跨文献综合、结构逻辑、事实依据、学术表达等维度构建评价方案，并结合自动指标、人工评测和大模型辅助评分开展综合评价。实验结果表明，[待补实验结果]。研究表明，[待补结论]。本文为研究亮点信息在自动综述生成中的应用提供了可复用的方法框架，也为情报学领域面向大模型的学术知识组织研究提供了新的实证视角。
+自动综述生成是大模型在学术信息组织与知识服务场景中的重要应用方向。现有研究通常主要依赖论文标题、摘要等常规文本信息生成综述，但摘要并不总能充分凸显论文的核心贡献、方法创新和关键发现。相比之下，研究亮点信息以更高的信息密度概括论文的重要内容，理论上更适合作为自动综述生成的补充输入。基于此，本文面向固定论文集场景，研究将研究亮点信息引入自动综述生成系统后，是否能够提升生成综述的整体质量。本文在现有多智能体自动综述框架基础上，将“有无研究亮点信息”收敛为可直接比较的二元实验条件：无研究亮点条件下，系统仅基于摘要等常规信息生成综述；有研究亮点条件下，系统在摘要之外进一步引入 `R1` 形式的研究亮点信息，并向全部亮点消费节点开放。与此同时，本文设置单智能体与多智能体两类体系结构，形成四组对照条件，以比较研究亮点信息与生成架构对综述质量的影响。围绕生成结果，本文从关键信息覆盖、跨文献综合、结构逻辑、事实依据、学术表达等维度构建评价方案，并结合结构性自动指标、多智能体引用审计和大模型绝对评分开展综合评价。实验结果表明，在 `topic_001` 的真实流量实验中，四组条件均能生成结构完整的综述；两组多智能体结果均通过引用审计，其中 `MA-H` 将参考文献利用范围由 35 篇扩大到 50 篇，并把“研究空白提炼质量”从 4.33 分提升到 5.00 分，但其弱支撑论断比例也上升到 9.38%。研究表明，研究亮点信息更可能提升多智能体链路中的研究空白提炼和参考文献扩展能力，但在当前单主题、单次运行、绝对评分设置下，尚不足以证明稳定的总体优势。本文为研究亮点信息在自动综述生成中的应用提供了可复用的方法框架，也为情报学领域面向大模型的学术知识组织研究提供了新的实证视角。
 
 关键词：自动综述生成；研究亮点；多智能体；学术文本生成；大模型；情报技术
 
 ## Abstract
 
-Automatic review generation has become an important application of large language models in scholarly information organization and knowledge services. Existing approaches usually rely on conventional textual inputs such as titles and abstracts, while abstracts do not always explicitly emphasize a paper's main contributions, methodological novelties, or key findings. In contrast, research highlights provide high-density summaries of the most important points of a paper and may serve as a more effective supplementary input for review generation. This study investigates whether incorporating research highlights into an automatic review generation system can improve the quality of generated reviews in a fixed paper-set scenario. Building on an existing multi-agent review generation framework, we reduce the problem to a direct binary comparison: in the no-highlight condition, the system generates reviews using only abstracts and other standard metadata; in the highlight-enhanced condition, the system additionally receives `R1`-style research highlights and exposes them to all highlight-consuming stages. We further introduce both single-agent and multi-agent settings, resulting in four experimental conditions. The generated reviews will be evaluated from multiple perspectives, including information coverage, cross-paper synthesis, structural coherence, factual grounding, and academic writing quality, by combining automatic metrics, human assessment, and LLM-assisted judging. The experimental results show that [to be filled]. The study is expected to provide a reusable methodological framework for highlight-enhanced automatic review generation and offer empirical evidence for scholarly information organization research in the context of large language models.
+Automatic review generation has become an important application of large language models in scholarly information organization and knowledge services. Existing approaches usually rely on conventional textual inputs such as titles and abstracts, while abstracts do not always explicitly emphasize a paper's main contributions, methodological novelties, or key findings. In contrast, research highlights provide high-density summaries of the most important points of a paper and may serve as a more effective supplementary input for review generation. This study investigates whether incorporating research highlights into an automatic review generation system can improve the quality of generated reviews in a fixed paper-set scenario. Building on an existing multi-agent review generation framework, we reduce the problem to a direct binary comparison: in the no-highlight condition, the system generates reviews using only abstracts and other standard metadata; in the highlight-enhanced condition, the system additionally receives `R1`-style research highlights and exposes them to all highlight-consuming stages. We further introduce both single-agent and multi-agent settings, resulting in four experimental conditions. The generated reviews are evaluated through structural automatic metrics, citation audit signals for the multi-agent pipeline, and repeated DeepSeek-based absolute judging. The real-traffic experiment on `topic_001` shows that all four conditions can produce structurally complete reviews. Both multi-agent conditions pass citation audit; compared with `MA-A`, `MA-H` expands the cited reference set from 35 to 50 papers and improves research-gap quality from 4.33 to 5.00, while slightly reducing coverage and grounding scores. The single-agent outputs receive ceiling scores from the judge, indicating limited discriminative power of a single absolute-judge setting on a single-topic sample. The study provides a reusable methodological framework for highlight-enhanced automatic review generation and offers preliminary empirical evidence for scholarly information organization research in the context of large language models.
 
 Keywords: automatic review generation; research highlights; multi-agent systems; scholarly text generation; large language models
 
@@ -44,27 +44,27 @@ Keywords: automatic review generation; research highlights; multi-agent systems;
 
 ### 1.1 自动综述生成与学术文本生成研究
 
-自动综述生成是科学文本生成研究中的重要分支，相关工作通常关注如何从给定文献集合中提炼主题、组织结构并生成具备概括性和可读性的综述文本。[待补文献] 现有研究在输入信息选择、跨文献综合方式、引用约束和结果评价上呈现出多样化路径。一类方法强调基于标题、摘要和关键词等元文本信息进行概括；另一类方法尝试引入全文片段、引用网络或结构化知识表示，以提升综合深度和事实支撑能力。[待补文献]
+自动综述生成是科学文本生成研究中的重要分支，相关工作通常关注如何从给定文献集合中提炼主题、组织结构并生成具备概括性和可读性的综述文本。早期研究多从科学文献摘要切入，例如利用引用摘要网络生成论文摘要 [1]，或者结合 citation context 与篇章结构提升科学文章摘要质量 [2]。随着科学文本处理任务的扩展，研究进一步发展到基于 citance 的情境化科学论文摘要 [3]，说明自动综述与科学摘要生成已经从单篇压缩逐步走向面向跨文献关系的内容组织。
 
-从当前趋势看，大模型显著增强了长文本生成能力，也为自动综述生成提供了新的技术基础。但现有系统仍面临两个共性问题：一是如何稳定识别论文真正值得被综述强调的核心贡献；二是如何从“逐篇摘要拼接”走向“跨文献综合比较”。这两个问题恰好与本文引入研究亮点信息的动机直接相关。[待补文献]
+从当前趋势看，大模型显著增强了长文本生成能力，也为自动综述生成提供了新的技术基础。Shao 等提出的 STORM 将“检索研究 - 多视角提问 - 生成大纲”作为长文写作前置阶段，以支持从零开始的长篇知识型文章生成 [7]；Wang 等提出的 AutoSurvey 则通过检索、提纲生成、分节写作、整合与迭代的流程来自动完成综述写作 [8]；Liu 等进一步将相关工作生成任务拆分为 selector-reader-writer 三类 agent，强调全文阅读和跨论文关系建模 [9]。这些工作表明，多阶段或多智能体分工正在成为自动综述与学术长文本生成的重要方向，但现有研究主要聚焦于“如何生成”，对“哪类输入信息最适合作为综述生成的高密度线索”讨论仍不充分。
 
 ### 1.2 摘要信息在自动综述中的作用与局限
 
-摘要长期是学术信息检索、主题识别和文献理解中的关键载体，也是自动综述生成中最容易获得、最常被使用的输入信息。[待补文献] 摘要的优势在于形式相对稳定、覆盖研究目标和主要结果，并且在大规模处理场景中具有较好的可获取性。
+摘要长期是学术信息检索、主题识别和文献理解中的关键载体，也是自动综述生成中最容易获得、最常被使用的输入信息。其优势在于格式相对稳定、包含研究目标与主要结果，并且在大规模处理场景中具有较好的可获取性。然而，这种便利性并不意味着摘要是最适合自动综述综合的输入载体。
 
-然而，对于自动综述生成而言，摘要存在至少三方面不足。第一，摘要的信息组织并不总是以“贡献优先”为原则，部分摘要会将较多篇幅分配给背景交代或方法流程。第二，摘要书写风格高度异质，导致系统很难以统一方式抽取高价值信息。第三，在多篇论文共同输入时，摘要往往提供的是“每篇论文内部的完整叙述”，而不是“跨论文比较所需的高密度贡献单元”。因此，仅依赖摘要未必能够形成高质量综述所需的比较维度和主题聚焦。[待补文献]
+已有研究已经指出，仅使用标题和摘要虽然可以降低长序列处理成本，但往往会遗漏论文中的重要方面。Kontoulis 等在科学文献关键词抽取研究中明确指出，标题与摘要虽然“dense in keyphrases”，但经常遗漏论文的重要内容，因此需要借助全文摘要等方式弥补信息损失 [4]。Syed 等也指出，面向 abstracts 的科学论文摘要并不天然适合表达论文与其引用关系之间的对应信息 [3]。这意味着，在跨文献比较和贡献对齐任务中，摘要更像是“论文内部压缩表示”，而不是直接面向“跨论文综合”的高密度贡献单元。
 
 ### 1.3 研究亮点信息及其潜在价值
 
-研究亮点信息通常以项目符号形式提炼论文最重要的贡献、发现或创新点，是一种更高密度的论文信息表达方式。[待补文献] 与摘要相比，研究亮点更强调“这篇论文最值得记住的内容”，因此在知识组织、快速浏览和关键贡献识别等任务中可能具有独特价值。
+研究亮点信息通常以项目符号形式提炼论文最重要的贡献、发现或创新点，是一种更高密度的论文信息表达方式。与摘要相比，研究亮点更强调“这篇论文最值得记住的内容”，因此在知识组织、快速浏览和关键贡献识别等任务中可能具有独特价值。
 
-对于自动综述生成而言，研究亮点的潜在价值主要体现在：其一，能够为系统提供更直接的贡献线索，降低从摘要中二次抽取关键点的难度；其二，有助于建立论文之间的可比较维度；其三，可能提升章节组织和研究空白提炼的针对性。当前围绕研究亮点信息在自动综述生成中的作用仍缺少系统比较，这正是本文试图填补的研究空缺。[待补文献]
+与本文问题最接近的相关研究，主要来自“贡献导向的科学文本表示”。Hayashi 等提出 disentangled paper summarization，将 scientific paper summarization 拆分为 contribution 与 context 两类摘要，以便更清晰地暴露论文的新发现和已有背景 [5]。ScienceIE 任务则将科学文献中的 keyphrases 与关系抽取出来，用于理解论文描述的任务、过程与材料 [6]。这些工作都说明：相比面向整篇论文的统一摘要，面向“贡献单元”的结构化表达更适合后续知识组织。但现有研究更多关注自动抽取或生成贡献表示，而较少研究作者原始提供的 research highlights 是否能够直接作为综述生成的辅助输入。本文正是在这一空缺上展开实验。
 
 ### 1.4 多智能体生成框架与长文本学术写作
 
-多智能体框架近年来被广泛用于复杂生成任务，通过将规划、分析、写作和审查拆分到不同节点，提高长文本任务的过程可控性和中间结果可审计性。[待补文献] 在学术写作场景中，多智能体框架尤其适合处理“先规划、后比较、再分段写作、最后全局审校”的任务链路。
+多智能体框架近年来被广泛用于复杂生成任务，通过将规划、分析、写作和审查拆分到不同节点，提高长文本任务的过程可控性和中间结果可审计性。在学术写作场景中，这种分工尤其适合处理“先规划、后比较、再分段写作、最后全局审校”的任务链路。前述 STORM、AutoSurvey 和 Select-Read-Write 虽然技术路径不同，但都呈现出同一个趋势：长文写作质量不仅取决于最终写作模型，还取决于前置检索、大纲组织、局部阅读和中间记忆更新等步骤 [7-9]。
 
-但需要指出的是，多智能体并非本文唯一的研究重点。本文引入单智能体基线，正是为了避免将所有性能变化都归因于多智能体结构本身，而是进一步回答：当输入中增加研究亮点信息时，这种信息增益是否在不同架构中都能表现出来，以及其增益是否在多智能体框架中更容易被释放。[待补文献]
+但需要指出的是，多智能体并非本文唯一的研究重点。本文引入单智能体基线，正是为了避免将所有性能变化都归因于多智能体结构本身，而是进一步回答：当输入中增加研究亮点信息时，这种信息增益是否在不同架构中都能表现出来，以及其增益是否在多智能体框架中更容易被释放。换言之，本文既借鉴多智能体长文本生成的组织思想，也试图把研究重点重新收束到“输入信息层的有效性”这一问题上。
 
 ## 2 研究问题与总体思路
 
@@ -158,7 +158,9 @@ Keywords: automatic review generation; research highlights; multi-agent systems;
 
 ### 4.2 数据与运行组织
 
-本文采用固定主题论文集作为输入样本。每个主题包含若干篇研究论文，系统面向同一主题生成一篇中文综述。为降低偶然性影响，计划对每个实验条件在多个主题上重复运行，并在必要时设置多次独立运行以观察波动情况。[待补具体运行次数]
+本文当前先在开发主题 `topic_001` 上进行了真实流量验证。该主题的论文集包含 50 篇论文，四个实验条件各运行 1 次，分别生成 4 篇中文综述。对应条件为：`SA-A`、`SA-H`、`MA-A` 和 `MA-H`。在生成结束后，本文再对每篇综述调用 DeepSeek 绝对评分 3 次，并对结果取均值。
+
+需要说明的是，本轮结果属于开发规模的真实运行验证，而非大样本统计实验。由于当前仅包含 1 个主题、每个条件 1 次生成，因此本文在结果分析中只报告描述性统计，不进行显著性检验，也不把当前结果表述为具有统计稳健性的因果结论。
 
 ### 4.3 评价维度
 
@@ -174,50 +176,108 @@ Keywords: automatic review generation; research highlights; multi-agent systems;
 
 ### 4.4 评分与分析流程
 
-实验评价计划结合三类证据：
+本轮实验评价结合三类证据：
 
-1. 自动指标：用于评估结构完整性、长度合规性、章节覆盖和引用一致性等。
-2. 大模型辅助评分：由不同模型家族基于统一 rubric 对生成结果进行盲评打分或成对比较。
-3. 人工评测：对代表性样本进行人工复核，以提高结论可信度。
+1. 结构性自动指标：包括章节完整性、正文字符数、参考文献数量和生成耗时。
+2. 多智能体引用审计：对 `MA-A` 与 `MA-H` 额外统计 claim-level citation coverage 与 unsupported claim rate。
+3. 大模型辅助绝对评分：使用统一 rubric 调用 DeepSeek 对每篇综述重复评分 3 次，报告均值与文字理由。
 
-需要强调的是，仅使用大模型评分不足以支撑中文期刊投稿，因此本文将大模型辅助评分定位为重要但非唯一证据来源。
+本文将大模型评分定位为辅助证据，而不是唯一结论来源。这一处理与 Zheng 等关于 LLM-as-a-Judge 的讨论一致：LLM judge 具有可扩展性，但仍可能受到位置偏差、冗长度偏差和任务设定影响 [10]。同时，长文本 grounded generation 的研究也表明，即使在 retrieval-augmented 场景下，生成文本仍可能出现未充分扎根输入证据的句子 [11]。因此，本文在结果解释时同时参考本地引用审计结果，而不单独依赖 judge 分数。
 
 ## 5 实验结果与分析
 
 ### 5.1 主实验结果
 
-[待补：四组实验在各指标上的整体比较结果]
+表 1 给出了四组条件在 DeepSeek 绝对评分中的均值结果。可以看到，`MA-A` 与 `MA-H` 的总体均值相同，均为 4.71；其中 `MA-H` 在“研究空白提炼质量”上高于 `MA-A`，但在“关键信息覆盖度”和“事实依据充分性”上略低。两组单智能体结果则均被 judge 判为 5.00 满分，呈现出明显的评分饱和现象。
+
+| 条件 | Coverage | Contribution | Synthesis | Structure | Writing | Gap | Grounding | Overall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| SA-A | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 |
+| SA-H | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 | 5.00 |
+| MA-A | 4.33 | 5.00 | 4.33 | 5.00 | 5.00 | 4.33 | 5.00 | 4.71 |
+| MA-H | 4.00 | 5.00 | 4.33 | 5.00 | 5.00 | 5.00 | 4.67 | 4.71 |
+
+注：表中分数为同一候选综述 3 次 DeepSeek 绝对评分均值，Overall 为 7 个维度的算术平均值。
+
+从自动指标看，四组结果都满足既定的五段式结构模板；但在篇幅、参考文献数量和耗时上存在明显差异。单智能体生成显著更快，而多智能体链路的优势主要体现在更强的过程可审计性。具体而言，`MA-A` 与 `MA-H` 的生成时长分别约为 19.73 分钟和 19.46 分钟，而 `SA-A` 与 `SA-H` 分别约为 2.46 分钟和 3.35 分钟。参考文献数量方面，`MA-H`、`SA-H` 相比各自的无亮点条件均有所增加。
+
+| 条件 | 正文字符数 | 参考文献数 | 生成时长/min | 审计通过 | Citation Coverage | Unsupported Claim Rate |
+|---|---:|---:|---:|---|---:|---:|
+| SA-A | 10206 | 33 | 2.46 | - | - | - |
+| SA-H | 13472 | 39 | 3.35 | - | - | - |
+| MA-A | 12668 | 35 | 19.73 | 是 | 1.00 | 0.00 |
+| MA-H | 9432 | 50 | 19.46 | 是 | 1.00 | 0.0938 |
+
+表 2 说明：单智能体基线当前不产出与多智能体完全对齐的 claim trace，因此 Citation Coverage 与 Unsupported Claim Rate 暂无法直接计算。
 
 ### 5.2 研究亮点信息的作用分析
 
-[待补：分析“有研究亮点”相对“无研究亮点”在哪些维度上表现出更明显优势，例如覆盖、贡献识别或跨文献综合]
+从多智能体条件内部比较看，研究亮点信息的作用并未简单表现为“所有维度同时提高”，而是体现为一种更偏向分析深度和文献扩展的增益模式。`MA-H` 的参考文献数量由 `MA-A` 的 35 篇增加到 50 篇，同时“研究空白提炼质量”从 4.33 提升到 5.00。这说明当研究亮点被提供给规划、比较、写作和审计链路后，系统更容易在综述后半部分提炼问题缺口，并扩大对输入论文集的使用范围。
+
+但这种增益也伴随代价。`MA-H` 的“关键信息覆盖度”由 4.33 降至 4.00，“事实依据充分性”由 5.00 降至 4.67，而且审计报告显示其 unsupported claim rate 达到 9.38%，虽然仍低于 10% 阈值，但弱支撑论断集中出现在研究空白部分。这意味着研究亮点信息可能强化了“从贡献点外推出研究缺口”的倾向，使系统更积极地概括空白，但也更容易生成需要人工复核的推断性表述。
+
+在单智能体条件下，研究亮点信息的作用更难从绝对评分中分离出来。`SA-H` 相比 `SA-A` 的篇幅更长、参考文献更多，但 DeepSeek judge 对二者均给出满分。这说明在当前单主题、绝对评分设定下，judge 已经出现明显 ceiling effect，无法灵敏反映研究亮点输入带来的细粒度差异。
 
 ### 5.3 单智能体与多智能体差异分析
 
-[待补：分析多智能体在哪些维度上比单智能体更稳定，研究亮点信息在两种架构中是否表现出不同增益幅度]
+从表面得分看，单智能体两组在本轮 judge 中均高于多智能体两组。但结合过程数据后可以发现，这一结果并不能直接解释为“单智能体整体优于多智能体”。原因主要有三点。
+
+第一，单智能体绝对评分已明显饱和。`SA-A` 和 `SA-H` 在 7 个维度上均为 5.00，说明 judge 未能拉开区分度。因此，这一结果更能说明当前绝对评分 prompt 在单主题样本上的判别能力有限，而不能单独作为架构优劣判断依据。
+
+第二，多智能体链路提供了单智能体当前不具备的可审计性。`MA-A` 与 `MA-H` 都能输出 claim trace、引用注册表和审计统计，从而给出 citation coverage 与 unsupported claim rate；单智能体当前只能输出最终综述和参考文献列表，缺乏与论断逐项对应的证据结构。因此，在事实可追溯性这一面向科研辅助的关键维度上，多智能体仍具有明显优势。
+
+第三，两种架构对研究亮点信息的响应方式并不一致。多智能体条件下，亮点信息主要体现在研究空白提炼和文献扩展上；单智能体条件下，亮点信息虽然增加了篇幅和引用数量，但在 judge 结果中没有产生可分辨的增益。这说明研究亮点信息更可能通过“分阶段消费”和“中间结构约束”发挥作用，而不是简单地作为一次性提示词追加到单次生成中。
 
 ### 5.4 失败案例与误差来源
 
-[待补：归纳典型失败类型，如亮点误读、跨文献关系组织不足、章节结构松散、研究空白提炼过度等]
+结合审计报告、judge 文字理由和最终稿内容，本轮实验主要暴露出三类误差来源。
+
+第一类是**研究空白的推断性放大**。`MA-H` 在研究空白部分出现 3 条弱支撑论断，说明亮点增强条件更容易把“论文贡献点”外推为“领域共性空白”。这种问题并非事实性幻觉，而是从已有文献证据向领域判断跨越得过快，导致支撑力度不足。
+
+第二类是**单智能体结果的可追溯性缺口**。单智能体基线虽然能生成可读性较高的综述，但目前缺乏 claim-level 引用映射，因此无法像多智能体一样对“某一论断是否有证据支持”做逐项审计。这种缺口会限制其在高可信科研辅助场景中的直接应用。
+
+第三类是**绝对评分的天花板效应**。在 `SA-A` 和 `SA-H` 上，DeepSeek 连续 3 次给出全维度满分，说明当前绝对评分 prompt 更擅长识别明显低质量文本，而不擅长区分多篇都已经较流畅、较完整的综述。该问题提示后续需要引入成对比较、更多 judge 模型或人工盲评。
 
 ## 6 讨论
 
-即使最终实验结果尚未完整产出，本文的研究设计仍具有以下讨论价值。
+本轮实验虽然规模有限，但仍提供了三点值得强调的讨论结论。
 
-首先，从情报学问题意识看，本文并不只是讨论一种提示词工程技巧，而是在讨论“自动综述生成究竟应当依赖什么样的论文信息表达”。摘要是学术交流中的标准入口，但它未必是最适合机器进行跨文献综合的表达形态。研究亮点信息在表达粒度、信息密度和贡献聚焦上具有天然优势，因此它是否能够改善自动综述质量，本身就是一个值得独立回答的情报学问题。
+首先，研究亮点信息的效用更可能体现为“分析导向的增益”，而不是“所有分数同时提升”。`MA-H` 在研究空白质量和参考文献扩展上优于 `MA-A`，说明亮点信息确实能够作为一种高密度贡献线索帮助系统组织问题缺口与后续方向；但其覆盖度和 groundedness 并未同步上升，反而提示研究亮点可能引导系统产生更大胆但更需审慎验证的综合性判断。因此，研究亮点信息的价值不应被理解为简单的“更多输入一定更好”，而应被理解为“它更适合哪些生成阶段、哪些分析任务”。
 
-其次，从系统设计看，多智能体框架为研究亮点信息的作用释放提供了更细的处理链路。规划阶段可以利用亮点信息识别主轴，比较阶段可以利用亮点信息组织差异维度，写作阶段可以利用亮点信息突出章节重点。因此，即使本文不把“注入到哪些 agent”作为主线，也仍然可以从机制上解释为何多智能体结构可能更适合消化研究亮点输入。
+其次，多智能体框架在当前结果中的核心价值并不完全体现在更高 judge 分数，而体现在更强的过程可控性与审计能力。相较于单智能体一次性生成，多智能体流程可以保留大纲、比较矩阵、章节论断和最终审计等中间工件，从而对输出质量进行结构化复盘。这一点对于情报学场景尤其重要，因为学术信息组织工具不仅需要生成可读文本，还需要为研究者提供可解释、可复核的中间依据。
 
-再次，从评价方法看，自动综述生成的好坏不能仅用语言流畅度判断。对于面向科研辅助的综述生成系统，更关键的是是否真的改善了关键信息覆盖、跨文献综合与研究空白提炼。因此，本文引入自动指标、模型评分和人工评测的组合方案，目的就是避免把“像不像一篇文章”误当成“是不是一篇高质量综述”。
+再次，评价方法本身会影响结论。Zheng 等指出 LLM-as-a-Judge 虽然具有较高可扩展性，但仍存在偏差问题 [10]；Stolfo 对 grounded long-form generation 的研究也说明，长文本即使表面流畅，仍可能在句子级别上出现未充分扎根证据的内容 [11]。本轮 `SA-A` 与 `SA-H` 的满分饱和正好说明：如果只看单一 absolute judge，实验很容易掩盖不同条件之间的真实差异。因此，面向自动综述生成的评价更适合采用“Judge + 本地审计 + 人工复核”的组合方案。
 
-当然，本文仍有若干局限。第一，本文暂不比较其他研究亮点表征方式，因此结论只适用于当前的 `R1` 条件。第二，单智能体基线的实现复杂度较低，但其内部缺乏显式的中间结构，可能在可追溯性指标上天然处于劣势。第三，若后续人工评测规模有限，则仍需谨慎解释大模型辅助评分的结论强度。上述局限将作为后续研究进一步拓展的方向。
+本文仍有若干局限。第一，当前只在 `topic_001` 上完成真实流量验证，无法支持统计显著性分析。第二，本文暂不比较其他研究亮点表征方式，因此结论仅适用于当前的 `R1 + all_highlight_consumers` 设定。第三，单智能体基线尚未具备与多智能体对齐的 claim trace 输出，导致部分自动指标只能在多智能体条件下计算。上述局限将作为后续研究进一步拓展的方向。
 
 ## 7 结论与展望
 
 本文面向固定论文集自动综述生成任务，围绕“研究亮点信息是否能够提升综述质量”这一问题提出了研究亮点信息增强的实验框架。与将研究亮点表征方式和注入方式全部纳入同一篇论文相比，本文采取更收敛的处理方式：将“有研究亮点”固定为 `R1 + all_highlight_consumers`，将“无研究亮点”固定为 `none + none`，并同时设置单智能体与多智能体对照条件。这样可以更直接地回答研究亮点信息本身是否有价值，也更符合中文期刊稿件对问题聚焦和结论清晰性的要求。
 
-从方法上看，本文构建了一个面向自动综述生成的研究亮点信息增强框架，并提出配套的评价维度与实验方案；从研究意义上看，本文试图将“输入信息设计”这一问题从工程实现细节中剥离出来，作为自动综述生成研究中的独立议题加以讨论。后续工作将进一步补齐实验结果、相关工作和参考文献，并在必要时扩展到不同研究亮点表征方式、不同注入策略以及不同主题数据集的稳健性比较。
+在 `topic_001` 的真实流量实验中，四组条件均能生成结构完整的综述。两组多智能体结果都通过了本地引用审计；其中 `MA-H` 在研究空白提炼和参考文献利用范围上优于 `MA-A`，但其弱支撑论断比例也有所上升。单智能体两组在 DeepSeek 绝对评分中均出现满分饱和，说明当前 judge protocol 在单主题样本上的区分能力有限。综合来看，当前结果更支持以下判断：研究亮点信息可能有助于多智能体链路中的问题缺口发现和文献扩展，但要证明其稳定总体优势，仍需要更大规模、多主题、含人工评测的后续实验。
+
+从方法上看，本文构建了一个面向自动综述生成的研究亮点信息增强框架，并提出配套的评价维度与实验方案；从研究意义上看，本文试图将“输入信息设计”这一问题从工程实现细节中剥离出来，作为自动综述生成研究中的独立议题加以讨论。后续工作将进一步扩展到不同研究亮点表征方式、不同注入策略以及不同主题数据集的稳健性比较，并补充人工盲评和成对比较，以提高结论的外部效度。
 
 ## 参考文献
 
-[待补：按照《情报学报》最终格式统一整理]
+[1] QAZVINIAN V, RADEV D R. Scientific paper summarization using citation summary networks[C]//Proceedings of the 22nd International Conference on Computational Linguistics. Manchester: Coling 2008 Organizing Committee, 2008: 689-696.
+
+[2] COHAN A, GOHARIAN N. Scientific article summarization using citation-context and article's discourse structure[C]//Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing. Lisbon: Association for Computational Linguistics, 2015: 390-400.
+
+[3] SYED S, HAKIMI A D, AL-KHATIB K, et al. Citance-contextualized summarization of scientific papers[C]//Findings of the Association for Computational Linguistics: EMNLP 2023. Singapore: Association for Computational Linguistics, 2023: 8551-8568.
+
+[4] KONTOULIS C G, PAPAGIANNOPOULOU E, TSOUMAKAS G. Keyphrase extraction from scientific articles via extractive summarization[C]//Proceedings of the Second Workshop on Scholarly Document Processing. Online: Association for Computational Linguistics, 2021: 49-55.
+
+[5] HAYASHI H, KRYSCINSKI W, MCCANN B, et al. What's new? Summarizing contributions in scientific literature[C]//Proceedings of the 17th Conference of the European Chapter of the Association for Computational Linguistics. Dubrovnik: Association for Computational Linguistics, 2023: 1019-1031.
+
+[6] AUGENSTEIN I, DAS M, RIEDEL S, et al. SemEval 2017 task 10: ScienceIE - extracting keyphrases and relations from scientific publications[C]//Proceedings of the 11th International Workshop on Semantic Evaluation. Vancouver: Association for Computational Linguistics, 2017: 546-555.
+
+[7] SHAO Y, JIANG Y, KANELL T, et al. Assisting in writing Wikipedia-like articles from scratch with large language models[C]//Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers). Mexico City: Association for Computational Linguistics, 2024: 6252-6278.
+
+[8] WANG Y, GUO Q, YAO W, et al. AutoSurvey: large language models can automatically write surveys[C]//Advances in Neural Information Processing Systems 37. Red Hook: Curran Associates, 2024.
+
+[9] LIU X, SONG R, WANG X, et al. Select, read, and write: a multi-agent framework of full-text-based related work generation[C]//Findings of the Association for Computational Linguistics: ACL 2025. Vienna: Association for Computational Linguistics, 2025: 7009-7028.
+
+[10] ZHENG L, CHIANG W L, SHENG Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena[C]//Advances in Neural Information Processing Systems 36. Red Hook: Curran Associates, 2023.
+
+[11] STOLFO A. Groundedness in retrieval-augmented long-form generation: an empirical study[C]//Findings of the Association for Computational Linguistics: NAACL 2024. Mexico City: Association for Computational Linguistics, 2024: 1537-1552.

@@ -110,6 +110,16 @@ def _bool_param(params: dict[str, Any], key: str, default: bool = False) -> bool
     return bool(value)
 
 
+def _int_param(params: dict[str, Any], key: str, default: int) -> int:
+    value = params.get(key)
+    if value is None or value == "":
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{key} must be an integer") from exc
+
+
 def _base_python_command(*, no_capture_output: bool = False) -> list[str]:
     command = ["conda", "run"]
     if no_capture_output:
@@ -272,6 +282,57 @@ def _build_single_agent_replay_command(params: dict[str, Any]) -> list[str]:
         command.extend(["--run-dir", run_dir])
     if _bool_param(params, "mock"):
         command.append("--mock")
+    return command
+
+
+def _derive_absolute_judge_artifacts(review_file: str) -> tuple[str, str, str]:
+    normalized_review_file = Path(review_file)
+    if normalized_review_file.parent.name == "final":
+        run_dir = normalized_review_file.parent.parent
+        reference_registry = normalized_review_file.parent / "reference_registry_final.json"
+    else:
+        run_dir = normalized_review_file.parent
+        reference_registry = run_dir / "reference_registry.json"
+    run_id = run_dir.name or "candidate"
+    return (
+        str(normalized_review_file).replace("\\", "/"),
+        str(reference_registry).replace("\\", "/"),
+        run_id,
+    )
+
+
+def _build_absolute_judge_command(params: dict[str, Any]) -> list[str]:
+    review_file = _string_param(params, "review_file", "runs/dev_topic001/final/review_final.md")
+    repeat_count = _int_param(params, "repeat_count", 3)
+    if repeat_count <= 0:
+        raise ValueError("repeat_count must be >= 1")
+
+    normalized_review_file, derived_reference_registry, derived_run_id = _derive_absolute_judge_artifacts(
+        review_file
+    )
+    command = _base_python_command(no_capture_output=True)
+    command.extend(
+        [
+            "scripts/run_review_absolute_judge.py",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+            "--review-file",
+            normalized_review_file,
+            "--reference-registry",
+            _optional_string_param(params, "reference_registry") or derived_reference_registry,
+            "--topic-id",
+            _topic_id_param(params),
+            "--candidate-id",
+            _optional_string_param(params, "candidate_id") or derived_run_id,
+            "--condition-id",
+            _optional_string_param(params, "condition_id") or derived_run_id,
+            "--repeat-count",
+            str(repeat_count),
+        ]
+    )
+    output_dir = _optional_string_param(params, "output_dir")
+    if output_dir:
+        command.extend(["--output-dir", output_dir])
     return command
 
 
@@ -445,6 +506,24 @@ def build_task_catalog() -> TaskCatalog:
                 TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
             command_builder=_build_single_agent_replay_command,
+        ),
+        "review_absolute_judge": TaskSpec(
+            id="review_absolute_judge",
+            title="运行综述绝对评分",
+            group="advanced_tool",
+            description="高级工具：调用 DeepSeek 对单篇综述做绝对评分，并输出重复评测聚合结果。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec(
+                    "review_file",
+                    "review_file",
+                    required=True,
+                    default="runs/dev_topic001/final/review_final.md",
+                ),
+                TaskParameterSpec("repeat_count", "repeat_count", required=True, default="3"),
+            ),
+            command_builder=_build_absolute_judge_command,
         ),
         "validate_claim_citation": TaskSpec(
             id="validate_claim_citation",

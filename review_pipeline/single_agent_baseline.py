@@ -10,7 +10,9 @@ from typing import Any
 
 from review_pipeline.agent_contracts.common import AgentPaperContext
 from review_pipeline.artifacts import save_json, save_markdown
+from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
 from review_pipeline.config import load_run_config
+from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.llm.adapter import LLMRuntimeConfig, build_json_request, create_model, invoke_json
 from review_pipeline.runtime_env import load_dotenv_if_exists
@@ -140,6 +142,15 @@ def parse_single_agent_output(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def ensure_review_title_heading(review_title: str, review_markdown: str) -> str:
+    """当模型未输出一级标题时，补齐与 review_title 一致的标题行。"""
+    title = str(review_title).strip()
+    markdown = str(review_markdown).lstrip()
+    if markdown.startswith("# "):
+        return markdown
+    return f"# {title}\n\n{markdown}"
+
+
 def _build_runtime_model(llm_cfg: dict[str, Any]) -> Any:
     api_key_env = llm_cfg.get("api_key_env")
     if not api_key_env:
@@ -245,6 +256,8 @@ def run_single_agent_baseline(
     raw_output_path = run_dir / "output_raw.txt"
     parsed_output_path = run_dir / "output_parsed.json"
     review_final_path = run_dir / "review_final.md"
+    reference_registry_path = run_dir / "reference_registry.json"
+    reference_citation_map_path = run_dir / "reference_citation_map.json"
 
     save_json(input_payload_path, payload)
     prompt_text = (project_root / "prompts" / "single_agent_review.md").read_text(encoding="utf-8")
@@ -283,13 +296,26 @@ def run_single_agent_baseline(
             print("", flush=True)
 
     normalized = parse_single_agent_output(parsed)
+    normalized["review_markdown"] = ensure_review_title_heading(
+        review_title=str(normalized["review_title"]),
+        review_markdown=str(normalized["review_markdown"]),
+    )
+    reference_registry = build_registry(papers=papers, source_path=papers_file)
+    formatted_review_markdown, citation_map = format_review_markdown_for_jqxb(
+        review_markdown=str(normalized["review_markdown"]),
+        reference_registry=reference_registry,
+    )
     save_json(parsed_output_path, normalized)
-    save_markdown(review_final_path, str(normalized["review_markdown"]))
+    save_json(reference_registry_path, citation_map["reference_registry"])
+    save_json(reference_citation_map_path, citation_map)
+    save_markdown(review_final_path, formatted_review_markdown)
     normalized["_artifacts"] = {
         "input_payload": input_payload_path,
         "prompt": prompt_path,
         "output_raw": raw_output_path,
         "output_parsed": parsed_output_path,
+        "reference_registry": reference_registry_path,
+        "reference_citation_map": reference_citation_map_path,
         "review_final": review_final_path,
     }
     return normalized

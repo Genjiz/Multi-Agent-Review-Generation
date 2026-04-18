@@ -18,11 +18,14 @@
 4. `scientific document summarization review generation`
 5. `LLM academic review generation`
 
-### 1.3 待补代表性文献槽位
+### 1.3 代表性文献
 
-1. [待补文献 A：自动综述生成总体方法]
-2. [待补文献 B：科学文本综述/综述生成]
-3. [待补文献 C：大模型在学术写作中的应用]
+1. [Kasanishi T, Isonuma M, Mori J, et al. SciReviewGen: A Large-scale Dataset for Automatic Literature Review Generation](https://aclanthology.org/2023.findings-acl.418/)
+   说明：给出自动文献综述生成的数据集、基线与误差类型，适合支撑“自动综述生成已成为独立研究任务”。
+2. [Wang Y, Guo Q, Yao W, et al. AutoSurvey: Large Language Models Can Automatically Write Surveys](https://proceedings.neurips.cc/paper_files/paper/2024/hash/d07a9fc7da2e2ec0574c38d5f504d105-Abstract-Conference.html)
+   说明：提出检索、大纲生成、分节写作与整合迭代的 survey generation 流程，适合支撑“大模型综述生成已进入系统化 pipeline 阶段”。
+3. [Bao T, Nayeem M T, Rafiei D, et al. SurveyGen: Quality-Aware Scientific Survey Generation with Large Language Models](https://aclanthology.org/2025.emnlp-main.136/)
+   说明：强调 survey generation 不仅要生成正文，还需要质量感知检索和评价基准，适合支撑“生成与评价共同演化”的论点。
 
 ## 2. 摘要信息在学术文本处理中的作用与局限
 
@@ -39,11 +42,14 @@
 3. `limitations of abstracts in scientific summarization`
 4. `academic abstract information extraction`
 
-### 2.3 待补代表性文献槽位
+### 2.3 代表性文献
 
-1. [待补文献 D：摘要驱动的科学摘要/综述生成]
-2. [待补文献 E：摘要在学术信息组织中的作用]
-3. [待补文献 F：摘要局限或信息损失相关研究]
+1. [Cohan A, Goharian N. Scientific Article Summarization Using Citation-Context and Article’s Discourse Structure](https://aclanthology.org/D15-1045/)
+   说明：代表了依赖摘要、引文上下文与篇章结构的科学文本摘要路线，可支撑“摘要及其近邻结构是常见输入来源”。
+2. [Chamorro-Padial J, Rodríguez-Sánchez R. The relevance of title, abstract, and keywords for scientific paper quality and potential impact](https://doi.org/10.1007/s11042-023-14451-9)
+   说明：表明标题、摘要与关键词已能支持研究者快速判断论文质量，适合支撑“摘要是学术信息组织中的高频压缩表达”。
+3. [Hayashi H, Kryscinski W, McCann B, et al. What’s New? Summarizing Contributions in Scientific Literature](https://aclanthology.org/2023.eacl-main.72/)
+   说明：明确指出直接把论文摘要当作科学摘要任务目标存在局限，适合支撑“摘要不一定最适合贡献对齐与跨文献比较”的论点。
 
 ## 3. 研究亮点、贡献摘要与结构化贡献表达
 
@@ -61,11 +67,14 @@
 4. `structured contribution representation scholarly papers`
 5. `key contribution extraction scientific literature`
 
-### 3.3 待补代表性文献槽位
+### 3.3 代表性文献
 
-1. [待补文献 G：研究亮点或贡献陈述的概念与应用]
-2. [待补文献 H：关键贡献抽取相关研究]
-3. [待补文献 I：结构化贡献表示或高密度论文信息表达]
+1. [Cagliero L, La Quatra M. Extracting highlights of scientific articles: A supervised summarization approach](https://doi.org/10.1016/j.eswa.2020.113659)
+   说明：把 highlights 定义为由作者给出的结果导向短句，并区分其与 abstract 的作用差异，适合支撑“研究亮点是高密度贡献表达”。
+2. [La Quatra M, Cagliero L, Baralis E. Transformer-based highlights extraction from scientific papers](https://doi.org/10.1016/j.knosys.2022.109382)
+   说明：说明 highlights extraction 已形成独立研究问题，适合支撑“关键贡献抽取与结构化贡献表示存在方法积累”。
+3. [Hayashi H, Kryscinski W, McCann B, et al. What’s New? Summarizing Contributions in Scientific Literature](https://aclanthology.org/2023.eacl-main.72/)
+   说明：直接围绕 contribution/context disentanglement 建模，适合支撑“贡献摘要可被单独建模为不同于普通摘要的表示对象”。
 
 ## 4. 多智能体长文本生成与学术写作支持
 
@@ -82,11 +91,14 @@
 3. `LLM multi-agent document generation`
 4. `planning writing reviewing agents`
 
-### 4.3 待补代表性文献槽位
+### 4.3 代表性文献
 
-1. [待补文献 J：多智能体长文本生成]
-2. [待补文献 K：多阶段学术写作或报告生成]
-3. [待补文献 L：多智能体文本质量控制]
+1. [Shao Y, Jiang Y, Kanell T, et al. Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models](https://aclanthology.org/2024.naacl-long.347/)
+   说明：STORM 通过多视角检索、对话与大纲阶段支撑长文写作，适合支撑“长文本生成需要显式前写作规划”的论点。
+2. [Wang Y, Guo Q, Yao W, et al. AutoSurvey: Large Language Models Can Automatically Write Surveys](https://proceedings.neurips.cc/paper_files/paper/2024/hash/d07a9fc7da2e2ec0574c38d5f504d105-Abstract-Conference.html)
+   说明：展示多阶段 survey generation pipeline，适合支撑“学术写作支持可以被分解为检索、纲要、写作和整合多个阶段”。
+3. [Liu X, Song R, Wang X, et al. Select, Read, and Write: A Multi-Agent Framework of Full-Text-based Related Work Generation](https://aclanthology.org/2025.findings-acl.366/)
+   说明：直接采用 selector-reader-writer 多智能体结构处理相关工作生成，适合支撑“多智能体适合承载分阶段阅读、比较与写作”的论点。
 
 ## 5. 自动综述质量评价与 LLM-as-a-Judge
 
@@ -104,11 +116,14 @@
 4. `multi-dimensional evaluation long-form generation`
 5. `citation grounding evaluation generated text`
 
-### 5.3 待补代表性文献槽位
+### 5.3 代表性文献
 
-1. [待补文献 M：长文本/综述质量评价框架]
-2. [待补文献 N：LLM-as-a-Judge 方法]
-3. [待补文献 O：引用或事实支撑评价]
+1. [Bao T, Nayeem M T, Rafiei D, et al. SurveyGen: Quality-Aware Scientific Survey Generation with Large Language Models](https://aclanthology.org/2025.emnlp-main.136/)
+   说明：给出 quality-aware survey generation 与配套评价资源，适合支撑“综述质量评价需要多维指标与基准”的论点。
+2. [Zheng L, Chiang W-L, Sheng Y, et al. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://proceedings.neurips.cc/paper_files/paper/2023/hash/91f18a1287b398d378ef22505bf41832-Abstract-Conference.html)
+   说明：是 LLM-as-a-Judge 方向的代表工作，适合支撑“大模型辅助评分可以作为评价工具，但存在偏差与稳定性问题”。
+3. [Stolfo A. Groundedness in Retrieval-augmented Long-form Generation: An Empirical Study](https://aclanthology.org/2024.findings-naacl.100/)
+   说明：直接讨论长文本生成的 groundedness 问题，适合支撑“引用或事实支撑不能只看表面流畅度”的论点。
 
 ## 6. 建议最终写法
 

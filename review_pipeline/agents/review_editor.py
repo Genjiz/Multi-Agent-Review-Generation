@@ -9,6 +9,7 @@ from typing import Any
 
 from review_pipeline.artifacts import save_json, save_markdown
 from review_pipeline.agent_contracts.review_editor import ReviewEditorInput, ReviewEditorOutput
+from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
 from review_pipeline.agents.intro_conclusion_writer import compose_final_review
 from review_pipeline.agents.runtime import (
     AgentRunRequest,
@@ -100,8 +101,12 @@ def _parse_review_sections(review_markdown: str) -> tuple[str, list[str], dict[s
             review_title = stripped[2:].strip()
             current_section = None
             continue
-        if stripped.startswith("## "):
-            current_section = stripped[3:].strip()
+        if stripped.startswith("##"):
+            heading_level = len(stripped) - len(stripped.lstrip("#"))
+            if heading_level >= 2 and stripped[heading_level:heading_level + 1] == " ":
+                current_section = stripped[heading_level + 1 :].strip()
+            else:
+                current_section = None
             if current_section:
                 section_order.append(current_section)
                 section_lines.setdefault(current_section, [])
@@ -119,6 +124,39 @@ def _parse_review_sections(review_markdown: str) -> tuple[str, list[str], dict[s
     )
 
 
+def _collect_guardrail_section_bodies(
+    review_markdown: str,
+    anchor_titles: list[str],
+) -> dict[str, str]:
+    """按护栏目标章节聚合正文，允许其下包含同级子标题。"""
+    anchors = {title for title in anchor_titles if title}
+    current_anchor: str | None = None
+    section_lines: dict[str, list[str]] = {title: [] for title in anchor_titles if title}
+
+    for raw_line in str(review_markdown or "").splitlines():
+        line = raw_line.rstrip()
+        stripped = line.strip()
+        if stripped.startswith("# "):
+            current_anchor = None
+            continue
+        if stripped.startswith("## "):
+            heading = stripped[3:].strip()
+            if heading in anchors:
+                current_anchor = heading
+                section_lines.setdefault(heading, [])
+                continue
+            if current_anchor:
+                section_lines.setdefault(current_anchor, []).append(line)
+            continue
+        if current_anchor:
+            section_lines.setdefault(current_anchor, []).append(line)
+
+    return {
+        title: "\n".join(lines).strip()
+        for title, lines in section_lines.items()
+    }
+
+
 def _validate_review_editor_structure(
     edited_review_markdown: str,
     review_structure: dict[str, Any],
@@ -133,7 +171,11 @@ def _validate_review_editor_structure(
             "review_editor introduced heading drift: "
             f"expected review title '{expected_title}', got '{actual_title}'"
         )
-    if actual_sections != expected_sections:
+    cursor = 0
+    for heading in actual_sections:
+        if cursor < len(expected_sections) and heading == expected_sections[cursor]:
+            cursor += 1
+    if cursor != len(expected_sections):
         raise ValueError(
             "review_editor introduced heading drift: "
             f"expected headings {expected_sections}, got {actual_sections}"
@@ -141,11 +183,20 @@ def _validate_review_editor_structure(
 
 
 def _validate_review_editor_claim_guardrails(
+    original_review_markdown: str,
     edited_review_markdown: str,
     claim_guardrails: list[dict[str, Any]],
 ) -> None:
     """确保正文 claim 所在章节仍保留原有证据引用。"""
-    _, _, section_bodies = _parse_review_sections(edited_review_markdown)
+    anchor_titles = [str(item.get("location") or "").strip() for item in claim_guardrails if isinstance(item, dict)]
+    original_section_bodies = _collect_guardrail_section_bodies(
+        original_review_markdown,
+        anchor_titles,
+    )
+    edited_section_bodies = _collect_guardrail_section_bodies(
+        edited_review_markdown,
+        anchor_titles,
+    )
 
     for guardrail in claim_guardrails:
         if not isinstance(guardrail, dict):
@@ -158,8 +209,8 @@ def _validate_review_editor_claim_guardrails(
         if not claim_id or not location:
             continue
 
-        section_body = section_bodies.get(location)
-        if section_body is None:
+        edited_section_body = edited_section_bodies.get(location)
+        if edited_section_body is None:
             raise ValueError(
                 "review_editor violated claim guardrail: "
                 f"missing section body for claim_id={claim_id}, location={location}"
@@ -169,8 +220,14 @@ def _validate_review_editor_claim_guardrails(
         if not cited_paper_ids:
             continue
 
-        section_citation_ids, _ = extract_ids_from_text(section_body, set(cited_paper_ids))
-        missing_ids = [paper_id for paper_id in cited_paper_ids if paper_id not in section_citation_ids]
+        original_section_body = original_section_bodies.get(location, "")
+        original_citation_ids, _ = extract_ids_from_text(original_section_body, set(cited_paper_ids))
+        expected_citation_ids = [paper_id for paper_id in cited_paper_ids if paper_id in original_citation_ids]
+        if not expected_citation_ids:
+            continue
+
+        edited_citation_ids, _ = extract_ids_from_text(edited_section_body, set(expected_citation_ids))
+        missing_ids = [paper_id for paper_id in expected_citation_ids if paper_id not in edited_citation_ids]
         if missing_ids:
             raise ValueError(
                 "review_editor violated claim guardrail: "
@@ -239,6 +296,7 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
         review_structure=editor_input.review_structure.model_dump(mode="json", exclude_none=True),
     )
     _validate_review_editor_claim_guardrails(
+        original_review_markdown=review_markdown,
         edited_review_markdown=editor_out["edited_review_markdown"],
         claim_guardrails=[
             item.model_dump(mode="json", exclude_none=True)
@@ -247,13 +305,25 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
     )
 
     review_editor_path = artifact_path_for(request, "review_editor_draft")
+    formatted_review_markdown, citation_map = format_review_markdown_for_jqxb(
+        review_markdown=editor_out["edited_review_markdown"],
+        reference_registry=request.reference_registry,
+    )
+    formatted_reference_registry = citation_map["reference_registry"]
+    reference_citation_map_path = request.run_dir / "final" / "reference_citation_map.json"
     save_json(review_editor_path, editor_out)
-    save_markdown(final_review_path, editor_out["edited_review_markdown"])
+    save_markdown(final_review_path, formatted_review_markdown)
+    save_json(reference_citation_map_path, citation_map)
+    save_json(request.reference_registry_path, formatted_reference_registry)
+
+    request.reference_registry = formatted_reference_registry
+    request.stage_outputs["reference_registry"] = formatted_reference_registry
 
     request.stage_outputs["review_editor_draft"] = editor_out
     request.artifact_paths["review_structured_draft"] = review_structured_draft_path
     request.artifact_paths["review_editor_draft"] = review_editor_path
     request.artifact_paths["final_review"] = final_review_path
+    request.artifact_paths["reference_citation_map"] = reference_citation_map_path
     return AgentRunResult(
         agent_name="review_editor",
         output=editor_out,
@@ -261,6 +331,7 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
             "review_structured_draft": review_structured_draft_path,
             "review_editor_draft": review_editor_path,
             "final_review": final_review_path,
+            "reference_citation_map": reference_citation_map_path,
         },
     )
 

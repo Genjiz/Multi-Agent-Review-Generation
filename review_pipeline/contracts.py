@@ -301,10 +301,12 @@ def build_review_editor_structure(review_markdown: str) -> dict[str, Any]:
         if line.startswith("# ") and not review_title:
             review_title = line[2:].strip()
             continue
-        if line.startswith("## "):
-            section_title = line[3:].strip()
-            if section_title:
-                section_order.append(section_title)
+        if line.startswith("##"):
+            heading_level = len(line) - len(line.lstrip("#"))
+            if heading_level >= 2 and line[heading_level:heading_level + 1] == " ":
+                section_title = line[heading_level + 1 :].strip()
+                if section_title:
+                    section_order.append(section_title)
 
     return {
         "review_title": review_title,

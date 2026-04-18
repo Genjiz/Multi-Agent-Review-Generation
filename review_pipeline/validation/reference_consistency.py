@@ -33,23 +33,62 @@ def looks_like_paper_id(token: str) -> bool:
     return any(ch.isdigit() for ch in token)
 
 
-def extract_ids_from_text(text: str, valid_ids: set[str]) -> tuple[set[str], set[str]]:
+def _strip_reference_section(text: str) -> str:
+    lines = str(text).splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() == "## 参考文献":
+            return "\n".join(lines[:index])
+    return str(text)
+
+
+def _build_numeric_index_map(reference_registry: dict[str, Any] | None) -> dict[str, str]:
+    if not isinstance(reference_registry, dict):
+        return {}
+
+    entries = reference_registry.get("entries")
+    if not isinstance(entries, dict):
+        return {}
+
+    numeric_map: dict[str, str] = {}
+    for paper_id, entry in entries.items():
+        if not isinstance(entry, dict):
+            continue
+        citation_index = entry.get("citation_index")
+        if isinstance(citation_index, int):
+            numeric_map[str(citation_index)] = str(paper_id).strip()
+    return numeric_map
+
+
+def extract_ids_from_text(
+    text: str,
+    valid_ids: set[str],
+    reference_registry: dict[str, Any] | None = None,
+) -> tuple[set[str], set[str]]:
     used: set[str] = set()
     unknown: set[str] = set()
+    numeric_index_map = _build_numeric_index_map(reference_registry)
+    body_text = _strip_reference_section(text)
 
-    for match in re.finditer(r"@([A-Za-z0-9_.:\-]+)", text):
+    for match in re.finditer(r"@([A-Za-z0-9_.:\-]+)", body_text):
         token = match.group(1).strip()
         if token in valid_ids:
             used.add(token)
         else:
             unknown.add(token)
 
-    for match in re.finditer(r"[\[\(]([^\]\)]+)[\]\)]", text):
+    for match in re.finditer(r"[\[\(]([^\]\)]+)[\]\)]", body_text):
         inside = match.group(1)
         parts = re.split(r"[,\s;]+", inside)
         for raw in parts:
             raw = raw.strip()
             if not raw:
+                continue
+            if raw.isdigit() and numeric_index_map:
+                mapped_paper_id = numeric_index_map.get(raw)
+                if mapped_paper_id is not None:
+                    used.add(mapped_paper_id)
+                else:
+                    unknown.add(raw)
                 continue
             has_at_prefix = raw.startswith("@")
             token = raw.lstrip("@")
@@ -148,7 +187,7 @@ def main() -> None:
 
     review_text = review_path.read_text(encoding="utf-8")
     valid_ids, _registry = load_registry(registry_path, registry_schema_path)
-    used_ids, unknown_ids = extract_ids_from_text(review_text, valid_ids)
+    used_ids, unknown_ids = extract_ids_from_text(review_text, valid_ids, reference_registry=_registry)
     claim_ids, claim_doc = load_claim_doc(claim_path, claim_schema_path)
 
     actual_strategy: dict[str, Any] = {}

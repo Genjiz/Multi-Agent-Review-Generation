@@ -48,6 +48,7 @@ from review_pipeline.contracts import (
     normalize_section_writer_payload,
     runtime_generated_at_utc,
 )
+from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model, invoke_json, invoke_json_with_mock
 from review_pipeline.runtime_env import load_dotenv_if_exists
@@ -562,8 +563,15 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
 
     # 阶段 4：组装审计器与后续校验器消费的最终产物。
     final_review_path = resolve_run_output(run_dir, str(outputs_cfg.get("final_review_file", "final/review_final.md")))
-    review_markdown = _compose_review_markdown(intro_out, section_out.get("section_drafts", []))
+    raw_review_markdown = _compose_review_markdown(intro_out, section_out.get("section_drafts", []))
+    review_markdown, citation_map = format_review_markdown_for_jqxb(
+        review_markdown=raw_review_markdown,
+        reference_registry=reference_registry,
+    )
+    formatted_reference_registry = citation_map["reference_registry"]
     save_markdown(final_review_path, review_markdown)
+    save_json(resolve_run_output(run_dir, "final/reference_citation_map.json"), citation_map)
+    save_json(ref_path, formatted_reference_registry)
 
     claim_output_path = resolve_run_output(run_dir, str(outputs_cfg.get("claim_citation_file", "final/claim_citation_final.json")))
     save_json(claim_output_path, claim_citation)
@@ -576,7 +584,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
         claim_citation_file=str(claim_output_path).replace("\\", "/"),
         claim_citation=claim_citation,
         reference_registry_file=str(ref_path).replace("\\", "/"),
-        reference_registry=reference_registry,
+        reference_registry=formatted_reference_registry,
         thresholds={
             "min_claim_level_citation_coverage": float(validation_cfg.get("min_claim_level_citation_coverage", 0.90)),
             "max_unsupported_claim_rate": float(validation_cfg.get("max_unsupported_claim_rate", 0.10)),
@@ -607,6 +615,7 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
             "intro_conclusion_draft": str(resolve_run_output(run_dir, str(outputs_cfg.get("intro_conclusion_draft_file")))).replace("\\", "/"),
             "final_review": str(final_review_path).replace("\\", "/"),
             "claim_citation": str(claim_output_path).replace("\\", "/"),
+            "reference_citation_map": str(resolve_run_output(run_dir, "final/reference_citation_map.json")).replace("\\", "/"),
             "audit_summary": str(audit_summary_path).replace("\\", "/"),
         },
     }
@@ -662,6 +671,7 @@ def run_pipeline(
             "review_editor_draft": str(review_editor_path).replace("\\", "/"),
             "final_review": str(final_review_path).replace("\\", "/"),
             "claim_citation": str(claim_output_path).replace("\\", "/"),
+            "reference_citation_map": str(request.artifact_paths["reference_citation_map"]).replace("\\", "/"),
             "audit_summary": str(audit_summary_path).replace("\\", "/"),
         },
     }

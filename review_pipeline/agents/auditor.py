@@ -31,6 +31,86 @@ def _compose_review_markdown(intro_out: dict[str, object]) -> str:
     )
 
 
+_THRESHOLD_ERROR_TYPES = {
+    "CLAIM_COVERAGE_BELOW_THRESHOLD",
+    "UNSUPPORTED_RATE_ABOVE_THRESHOLD",
+}
+_THRESHOLD_WARNING_TYPES = {
+    "UNSUPPORTED_CLAIMS_PRESENT",
+}
+
+
+def _normalize_threshold_decision(auditor_out: dict[str, object]) -> dict[str, object]:
+    """基于 stats 与 thresholds 本地收口放行结论，避免 LLM 在阈值判断上自相矛盾。"""
+    thresholds = auditor_out.get("thresholds")
+    stats = auditor_out.get("stats")
+    if not isinstance(thresholds, dict) or not isinstance(stats, dict):
+        return auditor_out
+
+    min_coverage = float(thresholds.get("min_claim_level_citation_coverage", 0.90))
+    max_unsupported_rate = float(thresholds.get("max_unsupported_claim_rate", 0.10))
+    coverage = float(stats.get("coverage", 0.0))
+    unsupported_rate = float(stats.get("unsupported_rate", 1.0))
+    unsupported_claims = int(stats.get("unsupported_claims", 0))
+
+    filtered_errors = [
+        issue
+        for issue in auditor_out.get("errors", [])
+        if not isinstance(issue, dict) or str(issue.get("type")) not in _THRESHOLD_ERROR_TYPES
+    ]
+    filtered_warnings = [
+        issue
+        for issue in auditor_out.get("warnings", [])
+        if not isinstance(issue, dict) or str(issue.get("type")) not in _THRESHOLD_WARNING_TYPES
+    ]
+
+    if coverage < min_coverage:
+        filtered_errors.append(
+            {
+                "type": "CLAIM_COVERAGE_BELOW_THRESHOLD",
+                "description": f"论断级引用覆盖率 ({coverage:.2%}) 低于阈值 ({min_coverage:.2%})。",
+                "location": "global",
+                "context": {
+                    "calculated_coverage": coverage,
+                    "threshold": min_coverage,
+                    "coverage_deficit": round(min_coverage - coverage, 12),
+                },
+            }
+        )
+    if unsupported_rate > max_unsupported_rate:
+        filtered_errors.append(
+            {
+                "type": "UNSUPPORTED_RATE_ABOVE_THRESHOLD",
+                "description": f"无支撑论断比例 ({unsupported_rate:.2%}) 高于阈值 ({max_unsupported_rate:.2%})。",
+                "location": "claim_citation",
+                "context": {
+                    "unsupported_rate": unsupported_rate,
+                    "threshold": max_unsupported_rate,
+                    "rate_excess": round(unsupported_rate - max_unsupported_rate, 12),
+                    "unsupported_claims": unsupported_claims,
+                },
+            }
+        )
+    elif unsupported_claims > 0:
+        filtered_warnings.append(
+            {
+                "type": "UNSUPPORTED_CLAIMS_PRESENT",
+                "description": f"发现 {unsupported_claims} 个无支撑论断，虽未超过阈值，但需关注。",
+                "location": "claim_citation",
+                "context": {
+                    "unsupported_claims": unsupported_claims,
+                    "unsupported_rate": unsupported_rate,
+                    "threshold": max_unsupported_rate,
+                },
+            }
+        )
+
+    auditor_out["errors"] = filtered_errors
+    auditor_out["warnings"] = filtered_warnings
+    auditor_out["ok"] = len(filtered_errors) == 0
+    return auditor_out
+
+
 def run_auditor_agent(request: AgentRunRequest) -> AgentRunResult:
     """运行 auditor，并写回审计产物。"""
     intro_out = load_json_artifact(
@@ -76,6 +156,7 @@ def run_auditor_agent(request: AgentRunRequest) -> AgentRunResult:
     auditor_payload = auditor_input.model_dump(mode="json", exclude_none=True)
     auditor_output = AuditorOutput.model_validate(request.invoke_stage("auditor", auditor_payload))
     auditor_out = auditor_output.model_dump(mode="json", exclude_none=True)
+    auditor_out = _normalize_threshold_decision(auditor_out)
     assert_strategy_equal(extract_strategy(auditor_out), request.highlight_strategy, "auditor output")
     validate_payload(auditor_out, request.schemas["audit_report"], schema_name=str(request.schema_paths["audit_report"]))
 

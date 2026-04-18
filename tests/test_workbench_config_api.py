@@ -60,9 +60,12 @@ class TestWorkbenchConfigApi(unittest.TestCase):
         self.assertIn("model: gpt-5.4", config_text)
         self.assertIn('base_url: "https://api.openai.com/v1"', config_text)
         self.assertIn("api_key_env: OPENAI_API_KEY", config_text)
-        self.assertIn("representation: r5", config_text)
-        self.assertIn("injection_mode: all_highlight_consumers", config_text)
-        self.assertIn("strategy_id: hs_r5_ahc_v1", config_text)
+        self.assertNotIn("representation: r5", config_text)
+        self.assertNotIn("injection_mode: all_highlight_consumers", config_text)
+        self.assertNotIn("strategy_id: hs_r5_ahc_v1", config_text)
+        self.assertIn("representation: r1", config_text)
+        self.assertIn("injection_mode: planner_and_section_writer", config_text)
+        self.assertIn("strategy_id: hs_r1_psw_v1", config_text)
 
 
 if __name__ == "__main__":

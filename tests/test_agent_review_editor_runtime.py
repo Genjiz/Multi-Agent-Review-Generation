@@ -163,8 +163,10 @@ class TestReviewEditorRuntime(unittest.TestCase):
             use_mock=True,
             run_dir_override=self.run_dir,
         )
-        _, final_review_path = self._seed_upstream_artifacts(request)
+        structured_review_path, final_review_path = self._seed_upstream_artifacts(request)
+        expected_review_markdown = final_review_path.read_text(encoding="utf-8")
         request.artifact_paths.pop("review_structured_draft", None)
+        structured_review_path.unlink()
 
         captured_payload: dict[str, object] = {}
 
@@ -182,7 +184,7 @@ class TestReviewEditorRuntime(unittest.TestCase):
         request.invoke_stage = invoke_stage
         run_review_editor_agent(request)
 
-        self.assertEqual(captured_payload["review_markdown"], final_review_path.read_text(encoding="utf-8"))
+        self.assertEqual(captured_payload["review_markdown"], expected_review_markdown)
 
     def test_run_review_editor_agent_rejects_new_paper_ids(self) -> None:
         from review_pipeline.agents.review_editor import run_review_editor_agent
@@ -270,6 +272,155 @@ class TestReviewEditorRuntime(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "claim guardrail"):
             run_review_editor_agent(request)
+
+    def test_run_review_editor_agent_accepts_nested_subsection_citations_for_parent_guardrail(self) -> None:
+        from review_pipeline.agents.review_editor import run_review_editor_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        structured_review_path, _ = self._seed_upstream_artifacts(request)
+        structured_review_path.write_text(
+            (
+                "# 面向主题的自动综述\n\n"
+                "## 引言\n引言正文。\n\n"
+                "## 比较分析\n比较分析导语。\n\n"
+                "## 文本分类方法的比较\n比较分析正文。[@paper_001]\n\n"
+                "## 结论\n结论正文。\n"
+            ),
+            encoding="utf-8",
+        )
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "review_editor")
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "edited_review_markdown": structured_review_path.read_text(encoding="utf-8"),
+                "edit_notes": ["保留了父章节下子标题中的证据引用。"],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_review_editor_agent(request)
+
+        self.assertTrue(result.artifacts["final_review"].exists())
+
+    def test_run_review_editor_agent_only_enforces_citations_present_in_original_draft(self) -> None:
+        from review_pipeline.agents.review_editor import run_review_editor_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        structured_review_path, _ = self._seed_upstream_artifacts(request)
+        request.stage_outputs["section_draft"]["claim_citation"]["claims"][0]["cited_paper_ids"] = [
+            request.papers[0]["paper_id"],
+            request.papers[1]["paper_id"],
+        ]
+        request.stage_outputs["claim_citation"] = request.stage_outputs["section_draft"]["claim_citation"]
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "review_editor")
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "edited_review_markdown": structured_review_path.read_text(encoding="utf-8"),
+                "edit_notes": ["保留了原始正文中已有的证据引用。"],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_review_editor_agent(request)
+
+        self.assertTrue(result.artifacts["final_review"].exists())
+
+    def test_run_review_editor_agent_accepts_same_heading_text_with_deeper_subheading_level(self) -> None:
+        from review_pipeline.agents.review_editor import run_review_editor_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        structured_review_path, _ = self._seed_upstream_artifacts(request)
+        structured_review_path.write_text(
+            (
+                "# 面向主题的自动综述\n\n"
+                "## 引言\n引言正文。\n\n"
+                "## 比较分析\n比较分析导语。\n\n"
+                "## 文本分类方法\n比较分析正文。[@paper_001]\n\n"
+                "## 结论\n结论正文。\n"
+            ),
+            encoding="utf-8",
+        )
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "review_editor")
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "edited_review_markdown": structured_review_path.read_text(encoding="utf-8").replace(
+                    "## 文本分类方法",
+                    "### 文本分类方法",
+                ),
+                "edit_notes": ["仅调整了子标题层级。"],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_review_editor_agent(request)
+
+        self.assertTrue(result.artifacts["final_review"].exists())
+
+    def test_run_review_editor_agent_allows_additional_subheadings_without_reordering_existing_headings(self) -> None:
+        from review_pipeline.agents.review_editor import run_review_editor_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        structured_review_path, _ = self._seed_upstream_artifacts(request)
+        structured_review_path.write_text(
+            (
+                "# 面向主题的自动综述\n\n"
+                "## 引言\n引言正文。\n\n"
+                "## 比较分析\n比较分析正文。[@paper_001]\n\n"
+                "## 研究空白\n研究空白正文。\n\n"
+                "## 结论\n结论正文。\n"
+            ),
+            encoding="utf-8",
+        )
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "review_editor")
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "edited_review_markdown": structured_review_path.read_text(encoding="utf-8").replace(
+                    "研究空白正文。",
+                    "### 数据层面的局限\n研究空白正文。",
+                ),
+                "edit_notes": ["补充了不改变原顺序的子标题。"],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_review_editor_agent(request)
+
+        self.assertTrue(result.artifacts["final_review"].exists())
 
 
 if __name__ == "__main__":

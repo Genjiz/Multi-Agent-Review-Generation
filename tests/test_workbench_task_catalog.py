@@ -18,6 +18,7 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
                 "pipeline_run",
                 "single_agent_baseline_run",
                 "single_agent_replay",
+                "review_absolute_judge",
                 "validate_claim_citation",
                 "validate_reference_consistency",
                 "export_runtime_schemas",
@@ -97,6 +98,53 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
                 "review_editor",
             ],
         )
+
+    def test_absolute_judge_derives_single_agent_artifact_paths_from_review_file(self) -> None:
+        task = build_task_catalog().get("review_absolute_judge")
+
+        self.assertEqual(
+            [parameter.name for parameter in task.parameters],
+            ["run_config", "review_file", "repeat_count"],
+        )
+
+        preview = task.preview_command(
+            {
+                "topic_id": "topic_999",
+                "run_config": "configs/run.yaml",
+                "review_file": "runs/single_agent/dev_topic001__sa-a__20260418_streamfix/review_final.md",
+                "repeat_count": "5",
+            }
+        )
+
+        self.assertIn("scripts/run_review_absolute_judge.py", preview)
+        self.assertIn("--review-file runs/single_agent/dev_topic001__sa-a__20260418_streamfix/review_final.md", preview)
+        self.assertIn(
+            "--reference-registry runs/single_agent/dev_topic001__sa-a__20260418_streamfix/reference_registry.json",
+            preview,
+        )
+        self.assertIn("--topic-id topic_999", preview)
+        self.assertIn("--candidate-id dev_topic001__sa-a__20260418_streamfix", preview)
+        self.assertIn("--condition-id dev_topic001__sa-a__20260418_streamfix", preview)
+        self.assertIn("--repeat-count 5", preview)
+
+    def test_absolute_judge_derives_multi_agent_artifact_paths_from_review_file(self) -> None:
+        task = build_task_catalog().get("review_absolute_judge")
+
+        preview = task.preview_command(
+            {
+                "topic_id": "topic_001",
+                "run_config": "configs/run.yaml",
+                "review_file": "runs/dev_topic001_live_r1_ahc_20260416/final/review_final.md",
+                "repeat_count": "3",
+            }
+        )
+
+        self.assertIn(
+            "--reference-registry runs/dev_topic001_live_r1_ahc_20260416/final/reference_registry_final.json",
+            preview,
+        )
+        self.assertIn("--candidate-id dev_topic001_live_r1_ahc_20260416", preview)
+        self.assertIn("--condition-id dev_topic001_live_r1_ahc_20260416", preview)
 
     def test_topic_managed_tasks_no_longer_expose_free_form_file_paths(self) -> None:
         catalog = build_task_catalog()
