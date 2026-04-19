@@ -25,6 +25,10 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
                 "configs/run.yaml",
                 "--representation",
                 "r3",
+                "--llm-profile",
+                "minimax",
+                "--run-id",
+                "exp__minimax__sa_h__run02",
                 "--mock",
                 "--run-dir",
                 "runs/_mock/test_cli",
@@ -33,6 +37,8 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
 
         self.assertEqual(args.run_config, Path("configs/run.yaml"))
         self.assertEqual(args.representation, "r3")
+        self.assertEqual(args.llm_profile, "minimax")
+        self.assertEqual(args.run_id, "exp__minimax__sa_h__run02")
         self.assertTrue(args.mock)
         self.assertEqual(args.run_dir, Path("runs/_mock/test_cli"))
 
@@ -54,11 +60,17 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
                         "configs/run.yaml",
                         "--representation",
                         "r1",
+                        "--llm-profile",
+                        "glm",
+                        "--run-id",
+                        "exp__glm__sa_h__run01",
                         "--mock",
                     ]
                 )
 
         mocked.assert_called_once()
+        self.assertEqual(mocked.call_args.kwargs["llm_profile"], "glm")
+        self.assertEqual(mocked.call_args.kwargs["run_id"], "exp__glm__sa_h__run01")
         output = stdout.getvalue()
         self.assertIn("output_parsed.json", output)
         self.assertIn("review_final.md", output)

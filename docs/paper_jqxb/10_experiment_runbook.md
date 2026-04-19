@@ -2,193 +2,172 @@
 
 ## 1. 文档目的
 
-本文档用于定义从“生成候选综述”到“得到论文结果表”的完整执行顺序。
+本文档定义本轮“多模型生成 + 多模型主 judge + LLM 专家角色模拟评价 + 统计聚合”的正式执行顺序。
 
-目标是让后续实现和开跑都遵循同一套流程，而不是边跑边定规则。
+目标是保证：
+
+1. 生成、评价和聚合脚本使用统一口径
+2. 论文图表都能回溯到脚本导出的原始记录
+3. mock 演练与正式 live run 的命令路径保持一致
 
 ## 2. 总体阶段
 
-建议把实验拆成 6 个阶段：
+本轮正式实验建议拆成 5 个阶段：
 
-1. 冻结实验输入
-2. 生成四组候选综述
-3. 做基础质量检查
-4. 运行 judge 评分
-5. 汇总与统计分析
-6. 回填论文图表与案例
+1. 准备 `.env` 模型档案与输入数据
+2. 运行生成矩阵
+3. 运行主 judge 矩阵
+4. 运行 LLM 专家角色模拟评价
+5. 聚合统计并回填论文
 
-## 3. 阶段 1：冻结实验输入
+## 3. 阶段 1：准备模型档案与输入
 
-### 3.1 输入对象
+### 3.1 必备输入
 
-在正式开跑前，需要冻结以下内容：
+正式开跑前需要确认：
 
-1. `topic_id` 列表
-2. 每个 `topic_id` 对应的 `papers.jsonl`
-3. `SA-A`、`SA-H`、`MA-A`、`MA-H` 四个条件定义
-4. 多智能体正式生成模型
-5. 单智能体正式生成模型
-6. judge 模型家族
-7. prompt 版本号
+1. `configs/run.yaml`
+2. `papers.jsonl`
+3. `highlight_representations/`
+4. `.env` 中的三组模型档案
 
-### 3.2 输入冻结原则
+### 3.2 `.env` 档案字段
 
-1. 主实验集一旦确定，不再边跑边换主题。
-2. 同一轮实验中，不得临时修改单智能体 prompt。
-3. 同一轮实验中，不得临时修改 judge rubric。
-4. 若必须修改，必须升版本并重新记录。
+本轮统一通过 `.env` 驱动模型 profile，不再在 `run.yaml` 中硬编码厂商模型。
 
-## 4. 阶段 2：生成四组候选综述
+至少需要配置：
 
-### 4.1 运行顺序建议
+```dotenv
+DEEPSEEK_MODEL=...
+DEEPSEEK_BASE_URL=...
+DEEPSEEK_API_KEY=...
 
-建议按以下顺序生成：
+MINIMAX_MODEL=...
+MINIMAX_BASE_URL=...
+MINIMAX_API_KEY=...
 
-1. `MA-A`
-2. `MA-H`
-3. `SA-A`
-4. `SA-H`
+GLM_MODEL=...
+GLM_BASE_URL=...
+GLM_API_KEY=...
+```
 
-原因：
+### 3.3 主题表述
 
-1. 多智能体两组是本文主结论核心，应优先跑通。
-2. 单智能体两组作为补充对照，可在主线稳定后补齐。
+论文与结果表统一使用：
 
-### 4.2 每次运行必须保存的产物
+`自然语言处理关键任务与方法研究主题下的 50 篇论文`
 
-无论是单智能体还是多智能体，每次运行都应保存：
+脚本内部仍可保留 `topic_id`，但正文与汇总表不再以 `topic_001` 呈现主题。
 
-1. 输入包
-2. 实际 prompt 文本
-3. 模型原始输出
-4. 解析后的结构化输出
-5. 最终综述 Markdown
-6. 运行元数据
+## 4. 阶段 2：运行生成矩阵
 
-### 4.3 运行命名建议
+### 4.1 mock 演练
 
-建议统一使用：
+正式 live run 前，建议先做一次 mock 演练：
 
-`<condition_id>__<topic_id>__<model_name>__<seed_or_runindex>`
+```powershell
+conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs --mock
+```
 
-示例：
+### 4.2 正式生成
 
-`MA-H__topic_001__deepseek_reasoner__run01`
+```powershell
+conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs
+```
 
-## 5. 阶段 3：基础质量检查
+### 4.3 预期产物
 
-在送 judge 之前，先做一轮轻量质量检查，避免明显坏样本直接进入评分。
+执行完成后应得到：
 
-### 5.1 必查项目
+1. `runs/experiment_run_registry.csv`
+2. 36 条生成运行记录
+3. 每条记录对应的 `run_id / review_file / reference_registry_file`
 
-1. 是否成功生成正文
-2. 是否包含 5 个必需章节
-3. 是否明显低于最低字数要求
-4. 是否出现输入中不存在的 `paper_id`
-5. 是否存在整段英文或明显乱码
+## 5. 阶段 3：运行主 judge 矩阵
 
-### 5.2 检查后处理
+### 5.1 mock 演练
 
-1. 若输出不合格，标记为 `fail` 或 `partial`
-2. 若允许重试，必须记录重试次数
-3. 不允许 silently overwrite 原始失败结果
+```powershell
+conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --run-registry runs/experiment_run_registry.csv --experiment-root runs --mock
+```
 
-## 6. 阶段 4：运行 judge 评分
+### 5.2 正式评分
 
-### 6.1 评分顺序建议
+```powershell
+conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --run-registry runs/experiment_run_registry.csv --experiment-root runs
+```
 
-建议先跑绝对评分，再跑成对比较。
+### 5.3 预期产物
 
-顺序如下：
+执行完成后应得到：
 
-1. 所有候选综述做绝对评分
-2. 对同一 `topic_id` 内的关键条件对做成对比较
+1. `runs/judge_absolute_scores.csv`
+2. `runs/judge_absolute_scores.json`
+3. 共 `108` 条主评价记录
 
-### 6.2 推荐成对比较组合
+## 6. 阶段 4：运行 LLM 专家角色模拟评价
 
-至少应包含以下组合：
+### 6.1 抽样原则
 
-1. `MA-H` vs `MA-A`
-2. `SA-H` vs `SA-A`
-3. `MA-H` vs `SA-H`
-4. `MA-A` vs `SA-A`
+该阶段不对全部 36 篇综述打分，而是：
 
-这样可以分别回答：
+1. 先读取主 judge 结果
+2. 按“生成模型 × 条件”分层
+3. 每层选总分居中的 1 篇
+4. 共抽样 12 篇
 
-1. 研究亮点是否带来增益
-2. 多智能体是否带来增益
+### 6.2 mock 演练
 
-### 6.3 匿名化要求
+```powershell
+conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --judge-scores runs/judge_absolute_scores.csv --experiment-root runs --mock
+```
 
-judge 输入时建议去掉：
+### 6.3 正式运行
 
-1. 条件标签
-2. 模型名
-3. run 顺序信息
+```powershell
+conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --judge-scores runs/judge_absolute_scores.csv --experiment-root runs
+```
 
-只保留匿名候选编号，避免 judge 因标签产生偏差。
+### 6.4 预期产物
 
-## 7. 阶段 5：汇总与统计分析
+执行完成后应得到：
 
-### 7.1 先做的聚合
+1. `runs/llm_expert_simulation_scores.csv`
+2. `runs/llm_expert_simulation_scores.json`
+3. 共 `36` 条模拟专家评价记录
 
-1. 每个条件按主题取均值
-2. 每个条件按 judge 模型分别聚合
-3. 比较不同 judge 家族的一致性
+## 7. 阶段 5：聚合统计与论文回填
 
-### 7.2 再做的分析
+### 7.1 聚合命令
 
-1. `架构` 主效应
-2. `研究亮点信息` 主效应
-3. `架构 × 研究亮点信息` 交互效应
-4. 失败案例分布
+```powershell
+conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --experiment-root runs
+```
 
-### 7.3 建议保留的中间产物
+### 7.2 预期产物
 
-1. 聚合前原始评分表
-2. 按主题聚合后的主题级结果表
-3. 最终进入论文的条件级结果表
+聚合脚本应导出：
 
-## 8. 阶段 6：回填论文结果
+1. `runs/aggregated/experiment_summary.json`
+2. `runs/aggregated/paper_tables/condition_summary.csv`
+3. `runs/aggregated/paper_tables/pairwise_tests.csv`
+4. `runs/aggregated/paper_tables/audit_summary.csv`
+5. `runs/aggregated/paper_tables/expert_simulation_summary.csv`
 
-在结果进入论文前，建议按以下顺序处理：
+### 7.3 论文回填顺序
 
-1. 先回填 [09_result_table_templates.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/09_result_table_templates.md) 中的主文表
-2. 再更新 [03_manuscript_draft.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/03_manuscript_draft.md) 的“实验结果与分析”部分
-3. 最后补充代表性案例和失败案例
+建议按以下顺序回填稿件：
 
-## 9. 代表性案例选择建议
+1. 先回填 [09_result_table_templates.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/09_result_table_templates.md) 中的主表与附表
+2. 再更新 [03_manuscript_draft.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/03_manuscript_draft.md) 的方法、结果、讨论与结论
+3. 最后补案例分析图表与代表性 unsupported claim 案例
 
-正文建议至少保留三类案例：
+## 8. 检查清单
 
-1. `MA-H` 明显优于 `MA-A` 的案例
-2. `SA-H` 优于 `SA-A` 的案例
-3. 研究亮点没有明显帮助甚至带来误导的失败案例
+正式提交结果前，至少确认以下事项：
 
-这样论文讨论部分才不会只剩“平均分更高”的结论。
-
-## 10. 当前最小可开跑版本
-
-如果资源有限，建议优先完成以下最小闭环：
-
-1. 跑 `MA-A` 与 `MA-H`
-2. 使用两类 judge 做绝对评分
-3. 对 `MA-A` 与 `MA-H` 做成对比较
-4. 做小规模人工复核
-
-这是当前最小、但足够支撑论文主线的可执行版本。
-
-## 11. 与代码实现的关系
-
-当前阶段先写文档、不写代码时，本文档的作用是：
-
-1. 帮后续代码实现确定输入输出合同
-2. 帮后续脚本实现确定日志和结果表字段
-3. 帮论文写作提前冻结实验组织方式
-
-后续若开始写代码，应以本文档和以下文件为准：
-
-1. [06_single_agent_baseline_spec.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/06_single_agent_baseline_spec.md)
-2. [07_single_agent_prompts.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/07_single_agent_prompts.md)
-3. [08_judge_rubric.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/08_judge_rubric.md)
-4. [09_result_table_templates.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/09_result_table_templates.md)
+1. `experiment_run_registry.csv` 中共有 36 条生成记录
+2. `judge_absolute_scores.csv` 中共有 108 条主评价记录
+3. `llm_expert_simulation_scores.csv` 中共有 36 条补充评价记录
+4. 聚合结果中包含 `condition_summary / pairwise_tests / judge_icc / audit_summary / expert_simulation_summary`
+5. 论文正文不再使用 `topic_001`、`人工盲评`、`单一 DeepSeek judge` 等旧表述

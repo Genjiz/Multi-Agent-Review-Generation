@@ -19,10 +19,11 @@
 7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`；`section_writer` 单次调用只消费当前章节的 `section_task / section_matrix / section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
 8. 独立单智能体基线 runner 已可按 `representation = none / r1 / r3 / r5` 运行，并输出最小可评测综述工件。
 9. 多智能体与单智能体最终综述都会在落盘前统一转成《情报学报》常用的顺序编码制 `[1]` 引文，并自动追加“参考文献”列表与 `reference_citation_map.json`。
-10. 已提供 DeepSeek 绝对评分 judge CLI 与 workbench 任务入口，可对单篇综述重复评测并聚合结果。
-11. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
+10. 已提供基于 `.env` 模型档案的主 judge CLI，可在 `DeepSeek / MiniMax / GLM` 间切换，对单篇综述重复评测并聚合结果。
+11. 已补齐 `run_generation_matrix / run_judge_matrix / run_llm_expert_simulation / aggregate_experiment_results` 四个正式实验脚本，可批量生成 36 篇综述、108 条主评价记录与 36 条补充性评价记录。
+12. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
 
-当前仍是“单 topic / 单次运行 / 串行编排”的工程原型，不是完整的图式执行系统，也不是正式实验批处理器。
+当前单次 runner 仍是“串行编排 + 可复现落盘”的实现形态，但仓库已经补齐正式实验批处理层，不再只是单 topic / 单次运行的工程原型。
 `configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
 
 ## 快速开始
@@ -41,6 +42,26 @@ conda run -n mac_auto_review python --version
 2. `conda-forge`
 3. `pip`
 4. 如果 `pip` 仍失败，停止替代安装并改为手动安装
+
+### `.env` 模型档案
+
+`configs/run.yaml` 现在允许通过 `runtime.llm.profile` 与运行时 `--llm-profile` 切换模型档案。正式实验前，需要在项目根目录 `.env` 中准备三组 OpenAI-compatible 档案：
+
+```dotenv
+DEEPSEEK_MODEL=...
+DEEPSEEK_BASE_URL=...
+DEEPSEEK_API_KEY=...
+
+MINIMAX_MODEL=...
+MINIMAX_BASE_URL=...
+MINIMAX_API_KEY=...
+
+GLM_MODEL=...
+GLM_BASE_URL=...
+GLM_API_KEY=...
+```
+
+单次 runner、主 judge 与批量实验脚本都会复用同一套 profile 解析逻辑。
 
 ### 主流程运行
 
@@ -75,13 +96,18 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 2. 当前 workbench 会把实验组合保存在本地界面状态里，并在任务启动时转成 CLI 覆盖；不会把这组高频实验轴回写到 `configs/run.yaml`。
 3. 实际生效的组合仍会写入当次 run 的 `manifest.json` / resolved config，用于复现。
 
+同一入口现在还支持：
+
+1. `--llm-profile`：切换当前运行使用的模型档案
+2. `--run-id`：覆盖本次运行目录和 manifest 中的 `run_id`
+
 ### 单智能体基线运行
 
 独立单智能体基线当前使用单独 CLI，不进入多智能体 `orchestrator` 主链：
 
 ```powershell
 conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation none --mock
-conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation r1 --mock
+conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation r1 --llm-profile minimax --run-id exp__minimax__sa_h__run01 --mock
 ```
 
 正式 live run 只需去掉 `--mock`。当前支持四种表征：
@@ -93,20 +119,38 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 
 论文表格中的 `SA-A / SA-H` 现在更适合作为派生标签，而不是运行时真值开关。
 
-### DeepSeek 绝对评分
+### 多模型主 judge 评分
 
-当前已提供独立的绝对评分 CLI，可对单篇综述重复调用 DeepSeek 并聚合结果：
+当前已提供独立的绝对评分 CLI，可对单篇综述切换 judge profile 并聚合结果：
 
 ```powershell
-conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-config configs/run.yaml --review-file runs/dev_topic001__ma-a__20260418_live/final/review_final.md --reference-registry runs/dev_topic001__ma-a__20260418_live/final/reference_registry_final.json --topic-id topic_001 --candidate-id dev_topic001__ma-a__20260418_live --condition-id MA-A --repeat-count 3
+conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-config configs/run.yaml --review-file runs/dev_topic001__ma-a__20260418_live/final/review_final.md --reference-registry runs/dev_topic001__ma-a__20260418_live/final/reference_registry_final.json --topic-id topic_001 --candidate-id dev_topic001__ma-a__20260418_live --condition-id MA-A --repeat-count 3 --llm-profile glm
 ```
 
 说明：
 
 1. 多智能体条件通常传 `final/reference_registry_final.json`。
 2. 单智能体条件通常传运行根目录下的 `reference_registry.json`。
-3. 默认输出目录为 `<run_dir>/evaluation/deepseek_absolute/`，其中包含每轮请求、原始响应、`judge_result_run*.json`、`aggregate.json` 与 `aggregate.csv`。
+3. 默认输出目录为 `<run_dir>/evaluation/<judge_profile>_absolute/`，其中包含每轮请求、原始响应、`judge_result_run*.json`、`aggregate.json` 与 `aggregate.csv`。
 4. workbench 任务操作台也已提供 `review_absolute_judge` 任务入口。
+
+### 正式实验矩阵脚本
+
+仓库当前已经补齐本轮稿件所需的四个批处理脚本：
+
+```powershell
+conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --run-registry runs/experiment_run_registry.csv --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --judge-scores runs/judge_absolute_scores.csv --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --experiment-root runs
+```
+
+它们分别负责：
+
+1. 批量生成 `36` 篇综述
+2. 批量生成 `108` 条主评价记录
+3. 批量生成 `36` 条 LLM 专家角色模拟评价记录
+4. 导出 `experiment_summary.json` 与 `paper_tables/*.csv`
 
 ### 运行前置
 
@@ -400,7 +444,7 @@ tests/
 2. `重建 papers.jsonl` 不再暴露 `input_xlsx / output_jsonl`，只针对 `data/topics/<topic_id>/source_table.xlsx -> papers.jsonl`。
 3. `构建研究亮点工件` 不再暴露 `papers_file / output_dir`，统一使用当前 topic 下的托管路径。
 4. `生成 R3/R5 研究亮点响应` 不再暴露 `papers_file / output_dir`，只保留 `run_config` 与 `representation` 选择。
-5. `review_absolute_judge` 已加入任务目录，可直接对某个多智能体 run 或单智能体 run 发起 3 次 DeepSeek 绝对评分。
+5. `review_absolute_judge` 已加入任务目录，可直接对某个多智能体 run 或单智能体 run 发起多 profile 主 judge 评分。
 5. `运行主流程` 与 `运行单智能体基线` 都会读取当前实验组合摘要；前者强制 `multi_agent`，后者强制 `single_agent`，并把对应 `representation / injection_mode` 编译进实际命令。
 6. `单 agent 回放` 继续保留为高级工具，不和单智能体基线共用入口。
 7. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。

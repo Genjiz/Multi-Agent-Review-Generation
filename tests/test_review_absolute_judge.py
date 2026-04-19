@@ -137,6 +137,16 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
             self.root / "runs" / "single_agent" / "demo_sa_run" / "evaluation" / "deepseek_absolute",
         )
 
+    def test_resolve_output_dir_can_use_runtime_judge_profile(self) -> None:
+        from review_pipeline.evaluation.absolute_judge import resolve_absolute_judge_output_dir
+
+        review_file = self.root / "runs" / "demo_run" / "final" / "review_final.md"
+
+        self.assertEqual(
+            resolve_absolute_judge_output_dir(review_file, judge_profile="glm"),
+            self.root / "runs" / "demo_run" / "evaluation" / "glm_absolute",
+        )
+
     def test_run_absolute_judge_writes_repeated_results_and_aggregate_files(self) -> None:
         from review_pipeline.evaluation.absolute_judge import run_absolute_judge
 

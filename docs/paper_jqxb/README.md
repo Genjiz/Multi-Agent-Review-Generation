@@ -7,11 +7,9 @@
 当前采用的收窄口径如下：
 
 1. 论文定位为《情报学报》的方法型实证论文，更接近“情报技术与应用”栏目，而不是“情报综述与述评”栏目。
-2. 多智能体主实验中的“有研究亮点”条件固定为 `R1 + all_highlight_consumers`。
-3. 多智能体主实验中的“无研究亮点”条件固定为 `representation = none` 且 `injection_mode = none`。
-4. 表征方式与注入方式的细粒度差异暂不作为正文主线，只作为后续扩展或补充材料保留。
-
-这里的 `all_highlight_consumers` 采用仓库当前实现口径，表示当前全部研究亮点消费节点可见研究亮点信息；`review_editor` 默认不消费 `highlight_payload`。
+2. “有研究亮点”条件统一定义为：在摘要之外追加作者提供的研究亮点条目；在多智能体条件下，各阶段智能体均可在任务输入中使用该信息。
+3. “无研究亮点”条件统一定义为：整个生成过程中只使用摘要等常规文本信息。
+4. 输入组织细节的细粒度差异暂不作为正文主线，只作为后续扩展或补充材料保留。
 
 目录说明：
 
@@ -25,12 +23,15 @@
 8. [08_judge_rubric.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/08_judge_rubric.md)：judge 评分维度、打分锚点、prompt 模板与 JSON 输出格式。
 9. [09_result_table_templates.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/09_result_table_templates.md)：实验记录表、judge 评分表和论文主文表模板。
 10. [10_experiment_runbook.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/10_experiment_runbook.md)：从生成候选综述到汇总论文结果的执行手册。
-11. [2026-04-17-single-agent-baseline-minimal-implementation-plan.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/2026-04-17-single-agent-baseline-minimal-implementation-plan.md)：单智能体基线的最小代码任务清单。
+11. [11_figure_generation_prompts.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/11_figure_generation_prompts.md)：论文插图生成提示词与绘制要求。
+12. [templates/论文模板_中文.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/templates/论文模板_中文.docx)：中文论文模板原件。
+13. [output/研究亮点信息增强的自动综述生成方法研究_模板成稿.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/output/研究亮点信息增强的自动综述生成方法研究_模板成稿.docx)：按模板整理的 `.docx` 成稿。
+14. [2026-04-17-single-agent-baseline-minimal-implementation-plan.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/2026-04-17-single-agent-baseline-minimal-implementation-plan.md)：单智能体基线的最小代码任务清单。
 
 当前状态：
 
-1. 引言可直接继续打磨。
-2. 方法部分已能支撑论文初稿。
-3. 单智能体基线、judge rubric、结果表模板和运行手册已形成首版冻结文档。
-4. 实验结果与结果分析仍需等待后续运行产物补齐。
-5. 相关工作已拆成可逐步补全的方向清单，便于后续按主题检索和充实。
+1. 正文结构已按标准中文论文写法收束，研究问题与总体思路已并入引言和方法部分。
+2. 方法与实验部分已统一使用自然语言描述研究亮点输入设定，不再突出内部实现术语。
+3. 论文图位已规划，可继续据此生成正式插图。
+4. 单智能体基线、judge rubric、结果表模板和运行手册已形成首版冻结文档。
+5. `.docx` 成稿可在补齐作者与基金等元数据后继续精修。

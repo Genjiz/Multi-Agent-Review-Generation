@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +13,12 @@ from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
 from review_pipeline.config import load_run_config
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
-from review_pipeline.llm.adapter import LLMRuntimeConfig, build_json_request, create_model, invoke_json
+from review_pipeline.llm.adapter import build_json_request, create_model, invoke_json
+from review_pipeline.llm.profiles import (
+    apply_runtime_llm_profile_override,
+    build_llm_runtime_config,
+    resolve_runtime_llm_config,
+)
 from review_pipeline.runtime_env import load_dotenv_if_exists
 
 
@@ -152,23 +156,7 @@ def ensure_review_title_heading(review_title: str, review_markdown: str) -> str:
 
 
 def _build_runtime_model(llm_cfg: dict[str, Any]) -> Any:
-    api_key_env = llm_cfg.get("api_key_env")
-    if not api_key_env:
-        raise ValueError("runtime.llm.api_key_env must be configured in run.yaml")
-    api_key = os.getenv(str(api_key_env))
-    if not api_key:
-        raise ValueError(
-            f"Missing API key for env var '{api_key_env}'. Set it in system env or project .env file."
-        )
-    runtime_cfg = LLMRuntimeConfig(
-        adapter=str(llm_cfg.get("adapter")),
-        model=str(llm_cfg.get("model")),
-        base_url=str(llm_cfg.get("base_url")) if llm_cfg.get("base_url") else None,
-        api_key=api_key,
-        temperature=float(llm_cfg["temperature"]) if llm_cfg.get("temperature") is not None else None,
-        max_tokens=int(llm_cfg["max_tokens"]) if llm_cfg.get("max_tokens") is not None else None,
-        extra_body=dict(llm_cfg["extra_body"]) if isinstance(llm_cfg.get("extra_body"), dict) else None,
-    )
+    runtime_cfg, _ = build_llm_runtime_config(llm_cfg)
     return create_model(runtime_cfg)
 
 
@@ -178,9 +166,10 @@ def _resolve_single_agent_run_dir(
     resolved_config: dict[str, Any],
     representation: str,
     use_mock: bool,
+    run_id: str | None = None,
 ) -> Path:
     project_cfg = resolved_config["raw"].get("project", {}) or {}
-    base_run_id = str(project_cfg.get("run_id", "run"))
+    base_run_id = str(run_id or project_cfg.get("run_id", "run"))
     run_id = f"{base_run_id}__{representation.lower()}"
     if use_mock:
         run_id = f"{run_id}__mock"
@@ -215,12 +204,27 @@ def run_single_agent_baseline(
     representation: str,
     use_mock: bool = False,
     run_dir_override: Path | None = None,
+    llm_profile: str | None = None,
+    run_id: str | None = None,
     topic_title: str | None = None,
 ) -> dict[str, Any]:
     """运行单智能体基线并落盘产物。"""
     project_root = config_path.parent.parent
     resolved_config = load_run_config(config_path)
     load_dotenv_if_exists(project_root / ".env")
+    if use_mock:
+        resolved_config["runtime"]["llm"] = apply_runtime_llm_profile_override(
+            resolved_config["runtime"].get("llm"),
+            profile_override=llm_profile,
+        )
+    else:
+        resolved_config["runtime"]["llm"] = resolve_runtime_llm_config(
+            resolved_config["runtime"].get("llm"),
+            profile_override=llm_profile,
+        )
+    if run_id is not None:
+        resolved_config["raw"].setdefault("project", {})
+        resolved_config["raw"]["project"]["run_id"] = str(run_id)
 
     normalized_representation = _normalize_representation(representation)
     input_cfg = resolved_config["input"]
@@ -248,6 +252,7 @@ def run_single_agent_baseline(
         resolved_config=resolved_config,
         representation=normalized_representation,
         use_mock=use_mock,
+        run_id=run_id,
     )
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -309,6 +314,8 @@ def run_single_agent_baseline(
     save_json(reference_registry_path, citation_map["reference_registry"])
     save_json(reference_citation_map_path, citation_map)
     save_markdown(review_final_path, formatted_review_markdown)
+    normalized["run_id"] = run_dir.name
+    normalized["run_dir"] = run_dir
     normalized["_artifacts"] = {
         "input_payload": input_payload_path,
         "prompt": prompt_path,
@@ -325,6 +332,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run single-agent baseline review generation")
     parser.add_argument("--run-config", required=True, type=Path)
     parser.add_argument("--representation", required=True, choices=sorted(SUPPORTED_REPRESENTATIONS))
+    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm"])
+    parser.add_argument("--run-id", default=None)
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--run-dir", type=Path, default=None)
     parser.add_argument("--topic-title", default=None)
@@ -338,5 +347,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         representation=args.representation,
         use_mock=args.mock,
         run_dir_override=args.run_dir,
+        llm_profile=args.llm_profile,
+        run_id=args.run_id,
         topic_title=args.topic_title,
     )

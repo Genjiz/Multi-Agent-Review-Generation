@@ -229,6 +229,22 @@ class TestSingleAgentBaseline(unittest.TestCase):
         review_text = (self.run_dir / "review_final.md").read_text(encoding="utf-8")
         self.assertTrue(review_text.startswith("# 测试综述标题\n\n"))
 
+    def test_mock_single_agent_with_llm_profile_does_not_require_profile_env(self) -> None:
+        from review_pipeline.single_agent_baseline import run_single_agent_baseline
+
+        with patch("review_pipeline.single_agent_baseline.load_dotenv_if_exists", return_value=None):
+            with patch.dict("os.environ", {}, clear=True):
+                result = run_single_agent_baseline(
+                    config_path=self.fixture.config_path,
+                    representation="none",
+                    use_mock=True,
+                    llm_profile="glm",
+                    run_dir_override=self.run_dir,
+                )
+
+        self.assertEqual(result["run_id"], self.run_dir.name)
+        self.assertTrue((self.run_dir / "review_final.md").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

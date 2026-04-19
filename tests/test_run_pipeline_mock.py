@@ -5,6 +5,7 @@ import os
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
+from unittest.mock import patch
 
 from review_pipeline.orchestrator import run_pipeline as package_run_pipeline
 from review_pipeline.validation.reference_consistency import extract_ids_from_text
@@ -21,6 +22,46 @@ from tests.highlight_runtime_test_helper import cleanup_highlight_runtime_fixtur
 
 
 class TestRunPipelineMock(unittest.TestCase):
+    def test_main_accepts_llm_profile_and_run_id_override(self) -> None:
+        from review_pipeline.orchestrator import main as package_main
+
+        root = Path(__file__).resolve().parents[1]
+        fixture = create_highlight_runtime_fixture(root, name="test_run_pipeline_override")
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        result = package_main(
+            [
+                "--run-config",
+                str(fixture.config_path),
+                "--llm-profile",
+                "glm",
+                "--run-id",
+                "exp__glm__ma_a__run01",
+                "--mock",
+            ]
+        )
+
+        self.assertIn("exp__glm__ma_a__run01", str(result["run_dir"]))
+        manifest = json.loads(Path(result["artifacts"]["manifest"]).read_text(encoding="utf-8"))
+        self.assertIn("exp__glm__ma_a__run01", str(manifest["project"]["run_id"]))
+        self.assertEqual(manifest["runtime"]["llm"]["profile"], "glm")
+
+    def test_mock_pipeline_with_llm_profile_does_not_require_profile_env(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        fixture = create_highlight_runtime_fixture(root, name="test_run_pipeline_profile_mock")
+        self.addCleanup(lambda: cleanup_highlight_runtime_fixture(fixture))
+
+        with patch("review_pipeline.agents.runtime.load_dotenv_if_exists", return_value=None):
+            with patch.dict("os.environ", {}, clear=True):
+                result = run_pipeline(
+                    config_path=fixture.config_path,
+                    use_mock=True,
+                    llm_profile="glm",
+                    run_id="exp__glm__ma_a__run02",
+                )
+
+        self.assertIn("exp__glm__ma_a__run02", result["run_id"])
+
     def test_package_cli_entrypoint_module_exists(self) -> None:
         self.assertIsNotNone(find_spec("review_pipeline.__main__"))
 

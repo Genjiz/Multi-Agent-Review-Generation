@@ -19,11 +19,14 @@ def main(argv: list[str] | None = None) -> None:
         representation=args.representation,
         use_mock=args.mock,
         run_dir_override=args.run_dir,
+        llm_profile=args.llm_profile,
+        run_id=args.run_id,
         topic_title=args.topic_title,
     )
     artifacts = result.get("_artifacts", {})
     print(f"Parsed output: {artifacts.get('output_parsed')}")
     print(f"Final review: {artifacts.get('review_final')}")
+    return result
 
 
 if __name__ == "__main__":

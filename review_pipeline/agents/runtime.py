@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -24,12 +23,12 @@ from review_pipeline.agent_contracts.section_writer import SectionWriterOutput
 from review_pipeline.config import apply_runtime_experiment_overrides, load_run_config
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import (
-    LLMRuntimeConfig,
     build_json_request,
     create_model,
     invoke_json,
     invoke_json_with_mock,
 )
+from review_pipeline.llm.profiles import build_llm_runtime_config
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.highlight_representation.policy import build_agent_visibility
 from review_pipeline.run_layout import RunLayout, build_run_layout
@@ -202,9 +201,10 @@ def _resolve_run_identity(
     project_cfg: dict[str, Any],
     paths_cfg: dict[str, Any],
     use_mock: bool,
+    run_id_override: str | None = None,
 ) -> tuple[str, Path]:
     """解析本次运行的 run_id 与 run_dir。"""
-    base_run_id = str(project_cfg.get("run_id", "run"))
+    base_run_id = str(run_id_override or project_cfg.get("run_id", "run"))
     run_id = base_run_id
     run_root = str(paths_cfg.get("run_root", "runs"))
     if use_mock:
@@ -315,33 +315,13 @@ def _create_runtime_model(llm_cfg: dict[str, Any], use_mock: bool) -> tuple[Any 
     if use_mock:
         return model, stream_enabled, stream_print
 
-    api_key_env = llm_cfg.get("api_key_env")
-    if not api_key_env:
-        raise ValueError("runtime.llm.api_key_env must be configured in run.yaml")
-    api_key = os.getenv(str(api_key_env))
-    if not api_key:
-        raise ValueError(
-            f"Missing API key for env var '{api_key_env}'. "
-            "Set it in system env or project .env file."
-        )
-
-    temperature_raw = llm_cfg.get("temperature")
-    max_tokens_raw = llm_cfg.get("max_tokens")
-    extra_body_raw = llm_cfg.get("extra_body")
+    runtime_cfg, resolved_llm_cfg = build_llm_runtime_config(llm_cfg)
     stream_enabled = bool(llm_cfg.get("stream", False))
     stream_print = bool(llm_cfg.get("stream_print", True))
-    if extra_body_raw is not None and not isinstance(extra_body_raw, dict):
-        raise ValueError("runtime.llm.extra_body must be an object in run.yaml")
-
-    runtime_cfg = LLMRuntimeConfig(
-        adapter=str(llm_cfg.get("adapter")),
-        model=str(llm_cfg.get("model")),
-        base_url=str(llm_cfg.get("base_url")) if llm_cfg.get("base_url") else None,
-        api_key=api_key,
-        temperature=float(temperature_raw) if temperature_raw is not None else None,
-        max_tokens=int(max_tokens_raw) if max_tokens_raw is not None else None,
-        extra_body=dict(extra_body_raw) if isinstance(extra_body_raw, dict) else None,
-    )
+    if "stream" in resolved_llm_cfg:
+        stream_enabled = bool(resolved_llm_cfg.get("stream", False))
+    if "stream_print" in resolved_llm_cfg:
+        stream_print = bool(resolved_llm_cfg.get("stream_print", True))
     model = create_model(runtime_cfg)
     return model, stream_enabled, stream_print
 
@@ -614,18 +594,24 @@ def build_agent_run_request(
     config_path: Path,
     use_mock: bool = False,
     run_dir_override: Path | None = None,
+    llm_profile_override: str | None = None,
+    run_id_override: str | None = None,
     highlight_representation_override: str | None = None,
     highlight_injection_mode_override: str | None = None,
 ) -> AgentRunRequest:
     """构建单个 agent 或 orchestrator 复用的共享运行请求。"""
     project_root = config_path.parent.parent
+    base_config = load_run_config(config_path)
+    load_dotenv_if_exists(project_root / ".env")
     resolved_config = apply_runtime_experiment_overrides(
-        load_run_config(config_path),
+        base_config,
+        llm_profile_override=llm_profile_override,
+        run_id_override=run_id_override,
         highlight_representation_override=highlight_representation_override,
         highlight_injection_mode_override=highlight_injection_mode_override,
+        resolve_llm_profile=not use_mock,
     )
     config = resolved_config["raw"]
-    load_dotenv_if_exists(project_root / ".env")
 
     project = config.get("project", {})
     runtime = resolved_config["runtime"]
@@ -641,6 +627,7 @@ def build_agent_run_request(
         project_cfg=project,
         paths_cfg=paths_cfg,
         use_mock=use_mock,
+        run_id_override=run_id_override,
     )
     if run_dir_override is not None:
         run_dir = Path(run_dir_override).resolve()

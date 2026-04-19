@@ -1,0 +1,50 @@
+"""LLM 专家角色模拟评价矩阵脚本。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from review_pipeline.experiments.expert_simulation_matrix import run_expert_simulation_matrix  # noqa: E402
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run llm expert simulation matrix for jqxb experiment")
+    parser.add_argument("--run-config", required=True, type=Path)
+    parser.add_argument("--judge-profiles", nargs="+", required=True)
+    parser.add_argument("--judge-scores", type=Path, default=Path("runs") / "judge_absolute_scores.csv")
+    parser.add_argument("--experiment-root", type=Path, default=Path("runs"))
+    parser.add_argument("--mock", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> dict[str, object]:
+    args = parse_args(argv)
+    result = run_expert_simulation_matrix(
+        config_path=args.run_config,
+        judge_scores=args.judge_scores,
+        judge_profiles=[str(item) for item in args.judge_profiles],
+        use_mock=bool(args.mock),
+        output_dir=args.experiment_root,
+    )
+    print(
+        json.dumps(
+            {
+                "csv_path": str(result["csv_path"]).replace("\\", "/"),
+                "row_count": len(result["rows"]),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return result
+
+
+if __name__ == "__main__":
+    main()
