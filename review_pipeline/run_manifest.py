@@ -100,6 +100,7 @@ def build_run_manifest(
             "llm": {
                 "adapter": llm.get("adapter"),
                 "provider": llm.get("provider"),
+                "profile": llm.get("profile"),
                 "model": llm.get("model"),
                 "base_url": llm.get("base_url"),
                 "temperature": llm.get("temperature"),

@@ -624,6 +624,8 @@ def run_pipeline(config_path: Path, use_mock: bool = False) -> dict[str, Any]:
 def run_pipeline(
     config_path: Path,
     use_mock: bool = False,
+    llm_profile: str | None = None,
+    run_id: str | None = None,
     highlight_representation_override: str | None = None,
     highlight_injection_mode_override: str | None = None,
 ) -> dict[str, Any]:
@@ -635,6 +637,8 @@ def run_pipeline(
     request = build_agent_run_request(
         config_path=config_path,
         use_mock=use_mock,
+        llm_profile_override=llm_profile,
+        run_id_override=run_id,
         highlight_representation_override=highlight_representation_override,
         highlight_injection_mode_override=highlight_injection_mode_override,
     )
@@ -677,10 +681,12 @@ def run_pipeline(
     }
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """解析包内 CLI 入口的命令行参数。"""
     parser = argparse.ArgumentParser(description="Run highlight-aware multi-agent pipeline")
     parser.add_argument("--run-config", default="configs/run.yaml", help="Path to run.yaml")
+    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm"])
+    parser.add_argument("--run-id", default=None)
     parser.add_argument(
         "--highlight-representation",
         default=None,
@@ -704,20 +710,23 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Run with deterministic mock responder (no model/network calls).",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> dict[str, Any]:
     """CLI 入口：解析参数、执行主流程，并打印紧凑运行摘要。"""
-    args = parse_args()
+    args = parse_args(argv)
     config_path = Path(args.run_config).resolve()
     result = run_pipeline(
         config_path=config_path,
         use_mock=args.mock,
+        llm_profile=args.llm_profile,
+        run_id=args.run_id,
         highlight_representation_override=args.highlight_representation,
         highlight_injection_mode_override=args.highlight_injection_mode,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    return result
 
 
 if __name__ == "__main__":

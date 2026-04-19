@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import json
+import shutil
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tests.highlight_runtime_test_helper import cleanup_highlight_runtime_fixture, create_highlight_runtime_fixture
+
+
+def mock_payload() -> dict[str, object]:
+    return {
+        "judge_family": "glm",
+        "judge_model": "glm-4.5",
+        "topic_id": "topic_001",
+        "candidate_id": "MA-H_run02",
+        "scores": {
+            "cross_paper_synthesis": 4,
+            "research_gap_quality": 5,
+            "grounding": 4,
+            "scholarly_support_value": 5,
+        },
+        "dimension_reasons": {
+            "cross_paper_synthesis": "综合较强。",
+            "research_gap_quality": "研究空白提炼较好。",
+            "grounding": "依据较充分。",
+            "scholarly_support_value": "辅助价值较高。",
+        },
+        "overall_summary": "整体表现较好。",
+        "confidence": 0.8,
+    }
+
+
+class TestExpertSimulation(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path(__file__).resolve().parents[1]
+        self.fixture = create_highlight_runtime_fixture(self.root, name="test_expert_simulation", paper_count=2)
+        self.run_dir = self.root / "runs" / "_tmp_tests" / "test_expert_simulation"
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.review_file = self.run_dir / "review_final.md"
+        self.review_file.write_text("# 测试综述\n", encoding="utf-8")
+
+    def tearDown(self) -> None:
+        cleanup_highlight_runtime_fixture(self.fixture)
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+
+    def test_expert_simulation_parses_four_dimensions(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
+
+        payload = parse_expert_simulation_output(mock_payload())
+
+        self.assertEqual(
+            set(payload["scores"].keys()),
+            {
+                "cross_paper_synthesis",
+                "research_gap_quality",
+                "grounding",
+                "scholarly_support_value",
+            },
+        )
+
+    def test_run_expert_simulation_writes_json_and_csv(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import run_expert_simulation
+
+        with patch.dict("os.environ", {"GLM_API_KEY": "dummy"}, clear=False):
+            with patch("review_pipeline.evaluation.expert_simulation.create_model", return_value=object()):
+                with patch("review_pipeline.evaluation.expert_simulation.invoke_json", return_value=mock_payload()):
+                    result = run_expert_simulation(
+                        config_path=self.fixture.config_path,
+                        review_file=self.review_file,
+                        topic_id="topic_001",
+                        candidate_id="MA-H_run02",
+                        condition_id="MA-H",
+                        llm_profile="glm",
+                        output_dir=self.run_dir / "expert",
+                    )
+
+        self.assertTrue(Path(result["artifacts"]["result_json"]).exists())
+        self.assertTrue(Path(result["artifacts"]["result_csv"]).exists())
+        payload = json.loads(Path(result["artifacts"]["result_json"]).read_text(encoding="utf-8"))
+        self.assertEqual(payload["judge_family"], "glm")
+
+    def test_mock_expert_simulation_with_profile_does_not_require_profile_env(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import run_expert_simulation
+
+        with patch("review_pipeline.evaluation.expert_simulation.load_dotenv_if_exists", return_value=None):
+            with patch.dict("os.environ", {}, clear=True):
+                result = run_expert_simulation(
+                    config_path=self.fixture.config_path,
+                    review_file=self.review_file,
+                    topic_id="topic_001",
+                    candidate_id="MA-H_run02",
+                    condition_id="MA-H",
+                    llm_profile="glm",
+                    use_mock=True,
+                    output_dir=self.run_dir / "expert_mock",
+                )
+
+        self.assertTrue(Path(result["artifacts"]["result_json"]).exists())
+        payload = json.loads(Path(result["artifacts"]["result_json"]).read_text(encoding="utf-8"))
+        self.assertEqual(payload["judge_family"], "glm")
+
+
+if __name__ == "__main__":
+    unittest.main()

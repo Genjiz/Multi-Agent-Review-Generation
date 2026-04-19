@@ -1,0 +1,88 @@
+"""LLM 专家角色模拟评价矩阵调度。"""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+from typing import Any
+
+from review_pipeline.evaluation.expert_simulation import EXPERT_DIMENSION_KEYS, run_expert_simulation
+
+
+def select_representative_candidates(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """按生成模型与条件分层，选取主评价总分居中的代表样本。"""
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in rows:
+        key = (str(row["generator_profile"]), str(row["condition_id"]))
+        grouped.setdefault(key, []).append(dict(row))
+
+    selected: list[dict[str, Any]] = []
+    for key in sorted(grouped.keys()):
+        items = sorted(grouped[key], key=lambda item: float(item["overall_mean"]))
+        chosen = dict(items[len(items) // 2])
+        chosen["selection_reason"] = "median_overall"
+        selected.append(chosen)
+    return selected
+
+
+def run_expert_simulation_matrix(
+    *,
+    config_path: Path,
+    judge_scores: Path,
+    judge_profiles: list[str],
+    use_mock: bool = False,
+    output_dir: Path | None = None,
+) -> dict[str, Any]:
+    """选择代表样本并批量运行专家角色模拟评价。"""
+    judge_rows = _read_csv_rows(judge_scores)
+    selected_rows = select_representative_candidates(judge_rows)
+    root = Path(output_dir).resolve() if output_dir is not None else Path(judge_scores).resolve().parent
+    root.mkdir(parents=True, exist_ok=True)
+
+    rows: list[dict[str, Any]] = []
+    for row in selected_rows:
+        for judge_profile in judge_profiles:
+            result = run_expert_simulation(
+                config_path=Path(config_path).resolve(),
+                review_file=Path(str(row["review_file"])),
+                topic_id=str(row["topic_id"]),
+                candidate_id=str(row["candidate_id"]),
+                condition_id=str(row["condition_id"]),
+                llm_profile=str(judge_profile),
+                use_mock=use_mock,
+            )
+            payload = result["result"]
+            rows.append(
+                {
+                    "run_id": str(row["run_id"]),
+                    "candidate_id": str(row["candidate_id"]),
+                    "topic_id": str(row["topic_id"]),
+                    "generator_profile": str(row["generator_profile"]),
+                    "condition_id": str(row["condition_id"]),
+                    "judge_profile": str(judge_profile),
+                    "selection_reason": str(row["selection_reason"]),
+                    "overall_mean": float(payload["overall_mean"]),
+                    **{key: float(payload["scores"][key]) for key in EXPERT_DIMENSION_KEYS},
+                }
+            )
+
+    csv_path = root / "llm_expert_simulation_scores.csv"
+    json_path = root / "llm_expert_simulation_scores.json"
+    _write_rows(csv_path, rows)
+    json_path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"csv_path": csv_path, "json_path": json_path, "rows": rows, "selected_rows": selected_rows}
+
+
+def _read_csv_rows(path: Path) -> list[dict[str, str]]:
+    with Path(path).open("r", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        raise ValueError("expert simulation rows cannot be empty")
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)

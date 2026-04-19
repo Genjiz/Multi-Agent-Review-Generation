@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
 from review_pipeline.config_parser import parse_simple_yaml
+from review_pipeline.llm.profiles import apply_runtime_llm_profile_override, resolve_runtime_llm_config
 
 
 CANONICAL_AGENT_ORDER = [
@@ -161,11 +163,27 @@ def load_run_config(config_path: Path) -> dict[str, Any]:
 def apply_runtime_experiment_overrides(
     resolved_config: dict[str, Any],
     *,
+    llm_profile_override: str | None = None,
+    run_id_override: str | None = None,
     highlight_representation_override: str | None = None,
     highlight_injection_mode_override: str | None = None,
+    resolve_llm_profile: bool = True,
 ) -> dict[str, Any]:
-    """基于已解析配置叠加运行时实验覆盖，返回新的 resolved_config。"""
-    next_config = dict(resolved_config)
+    """基于已解析配置叠加运行时覆盖，返回新的 resolved_config。"""
+    next_config = deepcopy(resolved_config)
+    if resolve_llm_profile:
+        next_config["runtime"]["llm"] = resolve_runtime_llm_config(
+            next_config["runtime"].get("llm"),
+            profile_override=llm_profile_override,
+        )
+    else:
+        next_config["runtime"]["llm"] = apply_runtime_llm_profile_override(
+            next_config["runtime"].get("llm"),
+            profile_override=llm_profile_override,
+        )
+    if run_id_override is not None:
+        next_config["raw"].setdefault("project", {})
+        next_config["raw"]["project"]["run_id"] = str(run_id_override)
     next_config["experiment"] = resolve_runtime_experiment_config(
         resolved_config.get("experiment"),
         highlight_representation_override=highlight_representation_override,

@@ -96,12 +96,15 @@
 16. `comparator` 的持久化输出已收口为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`，`section_writer` 单次调用只消费当前章节的 `section_task + section_matrix + section_claim_seed`
 17. 独立单智能体基线 runner 已可在 `representation = none / r1 / r3 / r5` 条件下生成最小可评测综述工件
 18. 多智能体与单智能体最终综述都会在落盘前统一转成顺序编码制引文，并额外落盘 `reference_citation_map.json`
-19. 已新增 `review_pipeline/evaluation/absolute_judge.py` 与 `scripts/run_review_absolute_judge.py`，支持 DeepSeek 绝对评分及聚合
-20. workbench 任务目录已接入 `review_absolute_judge`，可从已有 run 目录直接派生综述与引用注册表路径
+19. 已新增 `.env` 驱动的 `review_pipeline/llm/profiles.py`，多智能体、单智能体与 judge 共享同一套模型档案解析逻辑
+20. 已新增 `review_pipeline/evaluation/absolute_judge.py` 与 `scripts/run_review_absolute_judge.py`，支持 `DeepSeek / MiniMax / GLM` 主 judge 绝对评分及聚合
+21. 已新增 `review_pipeline/evaluation/expert_simulation.py`，支持 LLM 专家角色模拟评价的独立 prompt、结果解析与落盘
+22. 已新增 `review_pipeline/experiments/` 包与 `run_generation_matrix / run_judge_matrix / run_llm_expert_simulation / aggregate_experiment_results` 四个批处理脚本
+23. workbench 任务目录已接入 `review_absolute_judge`，可从已有 run 目录直接派生综述与引用注册表路径
 
 当前系统更准确的定义是：
 
-`单 topic / 单次运行 / 串行编排 / run.yaml v2 已落地 / 包内 CLI 可用 / agent 合同模型已接入主调用链 / 中间产物可落盘 / 支持 mock 冒烟的原型`
+`单次 runner 串行编排 / run.yaml v2 已落地 / .env 模型档案可切换 / 正式实验批处理脚本已补齐 / 包内 CLI 可用 / 中间产物可落盘 / 支持 mock 演练的实现态`
 
 它还不是完整的实验执行平台，也还不是 `07-target-...` 中的图式执行系统。
 
@@ -110,7 +113,7 @@
 1. 单智能体基线当前作为独立实验路径存在，不进入 6-agent `orchestrator` 主链。
 2. 它现在会复用统一 `highlight_payload` 加载链路，但仍保持单次调用、单目录落盘的独立协议。
 3. `SA-A / SA-H` 更适合作为论文报表里的派生标签，而不是单智能体运行时真值开关。
-4. 它当前已能输出统一引用格式的最小可评测工件，并可直接接入绝对评分 judge；批量调度与论文表格导出仍未接入。
+4. 它当前已能输出统一引用格式的最小可评测工件，并可直接接入主 judge、批量矩阵调度与实验聚合脚本。
 
 ---
 
@@ -126,7 +129,7 @@
 | Schema 层 | `schemas/*.schema.json` | 由合同模型导出的兼容 schema 快照，供运行时校验链读取 |
 | 运行包层 | `review_pipeline/` | 当前主流程与可复用运行时逻辑 |
 | CLI / 兼容层 | `scripts/*.py` | 薄命令入口、兼容性 wrapper、少量未迁移脚本 |
-| 运行产物 | `runs/<run_id>/`、`runs/single_agent/` | 多智能体与单智能体基线的中间 JSON、最终综述及相关工件 |
+| 运行产物 | `runs/<run_id>/`、`runs/single_agent/`、`runs/*.csv`、`runs/aggregated/` | 单次运行工件、实验登记表、评价矩阵与聚合结果 |
 | 测试 | `tests/` | 单元测试与 mock 集成测试 |
 
 需要特别注意：
@@ -145,7 +148,7 @@ phase-2 完成后，当前包层已经形成以下结构：
 | 模块 | 当前职责 |
 |---|---|
 | `review_pipeline/__main__.py` | 当前正式 CLI 入口 |
-| `review_pipeline/config.py` | `run.yaml v2` 加载与规范化 |
+| `review_pipeline/config.py` | `run.yaml v2` 加载、规范化与运行时覆盖 |
 | `review_pipeline/agent_contracts/*.py` | agent 输入输出合同模型、字段语义、格式说明，以及 schema / 文档导出辅助 |
 | `review_pipeline/highlight_representation/*.py` | 预计算 highlights 工件模型、构建器、加载器与注入策略编译 |
 | `review_pipeline/orchestrator.py` | 主流程编排、agent 调用、产物落盘 |
@@ -153,9 +156,12 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `review_pipeline/artifacts.py` | 运行目录下的输出路径解析与文件写入 |
 | `review_pipeline/runtime_env.py` | `.env` 解析与环境变量回填 |
 | `review_pipeline/llm/adapter.py` | 适配模型、调用模型、提取 JSON、处理流式输出 |
+| `review_pipeline/llm/profiles.py` | `.env` 模型档案解析、legacy `runtime.llm` 回退与统一 runtime config 构造 |
 | `review_pipeline/single_agent_baseline.py` | 单智能体基线输入包构造、prompt 调用、最小输出校验与工件落盘 |
 | `review_pipeline/citation_formatting.py` | 把最终综述中的 `[@paper_id]` 引文转换为顺序编码制，并生成映射表 |
-| `review_pipeline/evaluation/absolute_judge.py` | DeepSeek 绝对评分、结果解析、重复调用聚合与 CSV 导出 |
+| `review_pipeline/evaluation/absolute_judge.py` | 多模型主 judge 绝对评分、结果解析、重复调用聚合与 CSV 导出 |
+| `review_pipeline/evaluation/expert_simulation.py` | LLM 专家角色模拟评价、结果解析与 CSV/JSON 导出 |
+| `review_pipeline/experiments/*.py` | 生成矩阵、judge 矩阵、专家角色模拟评价矩阵与统计聚合 |
 | `review_pipeline/validation/schema_runtime.py` | schema 加载与运行时验证，优先 `jsonschema`，否则 fallback |
 | `review_pipeline/validation/claim_citation.py` | `claim_citation` 质量与结构校验逻辑 |
 | `review_pipeline/validation/reference_consistency.py` | 综述文本引用与 `reference_registry` 一致性校验逻辑 |
@@ -184,7 +190,11 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `scripts/build_reference_registry.py` | 保留 CLI 与旧导入路径 | `review_pipeline/data/reference_registry.py` |
 | `scripts/build_highlight_representation.py` | 研究亮点工件构建 CLI | `review_pipeline/highlight_representation/*.py` |
 | `scripts/generate_highlight_responses.py` | 逐篇生成 `R3/R5` 离线响应目录 | `review_pipeline/highlight_representation/generator.py` |
-| `scripts/run_review_absolute_judge.py` | 绝对评分 judge CLI 入口 | `review_pipeline/evaluation/absolute_judge.py` |
+| `scripts/run_review_absolute_judge.py` | 主 judge CLI 入口 | `review_pipeline/evaluation/absolute_judge.py` |
+| `scripts/run_generation_matrix.py` | 生成矩阵 CLI 入口 | `review_pipeline/experiments/generation_matrix.py` |
+| `scripts/run_judge_matrix.py` | 主 judge 矩阵 CLI 入口 | `review_pipeline/experiments/judge_matrix.py` |
+| `scripts/run_llm_expert_simulation.py` | LLM 专家角色模拟评价矩阵 CLI 入口 | `review_pipeline/experiments/expert_simulation_matrix.py` |
+| `scripts/aggregate_experiment_results.py` | 实验聚合与表格导出 CLI 入口 | `review_pipeline/experiments/aggregation.py` |
 | `scripts/validate_claim_citation.py` | 保留 CLI 与旧 helper 名称 | `review_pipeline/validation/claim_citation.py` |
 | `scripts/validate_reference_consistency.py` | 保留 CLI 与旧 helper 名称 | `review_pipeline/validation/reference_consistency.py` |
 
@@ -558,7 +568,8 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 | `runs/<run_id>/final/reference_registry_final.json` | shared runtime | 最终引用注册表 |
 | `runs/<run_id>/final/reference_citation_map.json` | shared runtime | `paper_id -> [n]` 顺序编码映射与重排后的注册表快照 |
 | `runs/<run_id>/final/audit_summary.json` | `review_pipeline/agents/auditor.py` | 最终审计摘要，字段形状与 `auditor_report.json` 保持一致 |
-| `runs/<run_id>/evaluation/deepseek_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 绝对评分请求、原始响应、逐轮结果与聚合结果 |
+| `runs/<run_id>/evaluation/<judge_profile>_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 主 judge 请求、原始响应、逐轮结果与聚合结果 |
+| `runs/<run_id>/evaluation/<judge_profile>_expert_simulation/` | `review_pipeline/evaluation/expert_simulation.py` | LLM 专家角色模拟评价输入、原始响应与评分结果 |
 
 单智能体基线当前另有一组独立产物：
 
@@ -571,12 +582,16 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 | `runs/single_agent/<base_run_id>__<representation>[__mock]/reference_registry.json` | `review_pipeline/single_agent_baseline.py` | 单智能体最终引用注册表 |
 | `runs/single_agent/<base_run_id>__<representation>[__mock]/reference_citation_map.json` | `review_pipeline/single_agent_baseline.py` | 单智能体 `paper_id -> [n]` 顺序编码映射 |
 | `runs/single_agent/<base_run_id>__<representation>[__mock]/review_final.md` | `review_pipeline/single_agent_baseline.py` | 保存可直接给 judge 或人工阅读的顺序编码制综述正文 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/evaluation/deepseek_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 单智能体绝对评分请求、原始响应与聚合结果 |
+| `runs/single_agent/<base_run_id>__<representation>[__mock]/evaluation/<judge_profile>_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 单智能体主 judge 请求、原始响应与聚合结果 |
 
 当前还存在但未自动并入主流程的产物：
 
 1. `claim_citation_validation.json`
 2. `reference_consistency_report.json`
+3. `runs/experiment_run_registry.csv`
+4. `runs/judge_absolute_scores.csv`
+5. `runs/llm_expert_simulation_scores.csv`
+6. `runs/aggregated/experiment_summary.json`
 
 ---
 

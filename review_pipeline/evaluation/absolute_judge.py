@@ -1,17 +1,17 @@
-"""DeepSeek 绝对评分 judge 运行与聚合。"""
+"""绝对评分 judge 运行与聚合。"""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import json
-import os
 from pathlib import Path
 from typing import Any
 
 from review_pipeline.artifacts import save_json
 from review_pipeline.config import load_run_config
-from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model, invoke_json
+from review_pipeline.llm.adapter import create_model, invoke_json
+from review_pipeline.llm.profiles import build_llm_runtime_config, resolve_runtime_llm_config
 from review_pipeline.runtime_env import load_dotenv_if_exists
 
 
@@ -37,14 +37,14 @@ JUDGE_PROMPT_VERSION = "v1"
 JUDGE_AGENT_NAME = "review_absolute_judge"
 
 
-def resolve_absolute_judge_output_dir(review_file: Path) -> Path:
+def resolve_absolute_judge_output_dir(review_file: Path, judge_profile: str = "deepseek") -> Path:
     normalized_review_file = Path(review_file).resolve()
     run_dir = (
         normalized_review_file.parent.parent
         if normalized_review_file.parent.name == "final"
         else normalized_review_file.parent
     )
-    return (run_dir / "evaluation" / "deepseek_absolute").resolve()
+    return (run_dir / "evaluation" / f"{judge_profile}_absolute").resolve()
 
 
 def _resolve_dimension_key(raw_key: object) -> str | None:
@@ -123,7 +123,7 @@ def parse_absolute_judge_output(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Absolute judge confidence must be within 0-1")
 
     return {
-        "judge_family": "deepseek",
+        "judge_family": str(payload.get("judge_family") or "deepseek"),
         "judge_model": judge_model,
         "judge_prompt_version": JUDGE_PROMPT_VERSION,
         "topic_id": topic_id,
@@ -171,28 +171,16 @@ def aggregate_absolute_judge_results(results: list[dict[str, Any]]) -> dict[str,
     }
 
 
-def _build_runtime_model(config_path: Path) -> Any:
+def _build_runtime_model(config_path: Path, llm_profile: str | None = None) -> Any:
     project_root = config_path.parent.parent
     load_dotenv_if_exists(project_root / ".env")
     resolved_config = load_run_config(config_path)
-    llm_cfg = resolved_config["runtime"].get("llm", {})
-    api_key_env = llm_cfg.get("api_key_env")
-    if not api_key_env:
-        raise ValueError("runtime.llm.api_key_env must be configured in run.yaml")
-    api_key = os.getenv(str(api_key_env))
-    if not api_key:
-        raise ValueError(f"Missing API key for env var '{api_key_env}'. Set it in system env or project .env file.")
-
-    runtime_cfg = LLMRuntimeConfig(
-        adapter=str(llm_cfg.get("adapter")),
-        model=str(llm_cfg.get("model")),
-        base_url=str(llm_cfg.get("base_url")) if llm_cfg.get("base_url") else None,
-        api_key=api_key,
-        temperature=float(llm_cfg["temperature"]) if llm_cfg.get("temperature") is not None else None,
-        max_tokens=int(llm_cfg["max_tokens"]) if llm_cfg.get("max_tokens") is not None else None,
-        extra_body=dict(llm_cfg["extra_body"]) if isinstance(llm_cfg.get("extra_body"), dict) else None,
+    llm_cfg = resolve_runtime_llm_config(
+        resolved_config["runtime"].get("llm"),
+        profile_override=llm_profile,
     )
-    return create_model(runtime_cfg), str(llm_cfg.get("model"))
+    runtime_cfg, resolved_llm_cfg = build_llm_runtime_config(llm_cfg)
+    return create_model(runtime_cfg), str(resolved_llm_cfg.get("model")), str(resolved_llm_cfg.get("profile") or "deepseek")
 
 
 def _load_text(path: Path) -> str:
@@ -249,6 +237,19 @@ def _write_aggregate_csv(path: Path, aggregate: dict[str, Any], condition_id: st
         )
 
 
+def _mock_absolute_judge_output(*, topic_id: str, candidate_id: str, judge_profile: str) -> dict[str, Any]:
+    return {
+        "judge_family": judge_profile,
+        "judge_model": f"{judge_profile}-mock-model",
+        "topic_id": topic_id,
+        "candidate_id": candidate_id,
+        "scores": {key: 4 for key in DIMENSION_KEYS},
+        "dimension_reasons": {key: "mock absolute judge output." for key in DIMENSION_KEYS},
+        "overall_summary": "mock absolute judge output.",
+        "confidence": 0.7,
+    }
+
+
 def run_absolute_judge(
     *,
     config_path: Path,
@@ -258,6 +259,8 @@ def run_absolute_judge(
     candidate_id: str,
     condition_id: str,
     repeat_count: int = 3,
+    llm_profile: str | None = None,
+    use_mock: bool = False,
     output_dir: Path | None = None,
 ) -> dict[str, Any]:
     if repeat_count <= 0:
@@ -265,17 +268,21 @@ def run_absolute_judge(
 
     review_file = Path(review_file).resolve()
     reference_registry_file = Path(reference_registry_file).resolve()
+    judge_profile = str(llm_profile or "deepseek")
+    judge_model_name = ""
+    model = None
+    if not use_mock:
+        model, judge_model_name, judge_profile = _build_runtime_model(config_path, llm_profile=llm_profile)
     resolved_output_dir = (
         Path(output_dir).resolve()
         if output_dir is not None
-        else resolve_absolute_judge_output_dir(review_file)
+        else resolve_absolute_judge_output_dir(review_file, judge_profile=judge_profile)
     )
     resolved_output_dir.mkdir(parents=True, exist_ok=True)
 
     review_markdown = _load_text(review_file)
     reference_registry = json.loads(_load_text(reference_registry_file))
     prompt_text = _load_text(config_path.parent.parent / "prompts" / "review_absolute_judge.md")
-    model, judge_model_name = _build_runtime_model(config_path)
     payload = _build_judge_payload(
         topic_id=topic_id,
         candidate_id=candidate_id,
@@ -289,15 +296,26 @@ def run_absolute_judge(
     for index in range(1, repeat_count + 1):
         request_dump_path = resolved_output_dir / f"judge_request_run{index:02d}.txt"
         response_dump_path = resolved_output_dir / f"judge_response_raw_run{index:02d}.txt"
-        raw_result = invoke_json(
-            model=model,
-            agent_name=JUDGE_AGENT_NAME,
-            prompt_text=prompt_text,
-            payload=payload,
-            format_instructions="Return ONLY one JSON object for absolute judging.",
-            request_dump_path=request_dump_path,
-            response_dump_path=response_dump_path,
-        )
+        if use_mock:
+            request_dump_path.write_text(prompt_text + "\n", encoding="utf-8")
+            raw_result = _mock_absolute_judge_output(
+                topic_id=topic_id,
+                candidate_id=candidate_id,
+                judge_profile=judge_profile,
+            )
+            response_dump_path.write_text(json.dumps(raw_result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        else:
+            assert model is not None
+            raw_result = invoke_json(
+                model=model,
+                agent_name=JUDGE_AGENT_NAME,
+                prompt_text=prompt_text,
+                payload=payload,
+                format_instructions="Return ONLY one JSON object for absolute judging.",
+                request_dump_path=request_dump_path,
+                response_dump_path=response_dump_path,
+            )
+        raw_result["judge_family"] = str(raw_result.get("judge_family") or judge_profile)
         raw_result["judge_model"] = str(raw_result.get("judge_model") or judge_model_name)
         raw_result["topic_id"] = str(raw_result.get("topic_id") or topic_id)
         raw_result["candidate_id"] = str(raw_result.get("candidate_id") or candidate_id)
@@ -325,7 +343,7 @@ def run_absolute_judge(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run DeepSeek absolute judge on one generated review")
+    parser = argparse.ArgumentParser(description="Run absolute judge on one generated review")
     parser.add_argument("--run-config", required=True, type=Path)
     parser.add_argument("--review-file", required=True, type=Path)
     parser.add_argument("--reference-registry", required=True, type=Path)
@@ -333,6 +351,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--candidate-id", required=True)
     parser.add_argument("--condition-id", required=True)
     parser.add_argument("--repeat-count", type=int, default=3)
+    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm"])
+    parser.add_argument("--mock", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=None)
     return parser.parse_args(argv)
 
@@ -347,5 +367,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         candidate_id=str(args.candidate_id),
         condition_id=str(args.condition_id),
         repeat_count=int(args.repeat_count),
+        llm_profile=args.llm_profile,
+        use_mock=args.mock,
         output_dir=args.output_dir.resolve() if args.output_dir is not None else None,
     )
