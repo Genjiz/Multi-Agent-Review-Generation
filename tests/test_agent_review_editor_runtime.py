@@ -215,6 +215,36 @@ class TestReviewEditorRuntime(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "paper_id"):
             run_review_editor_agent(request)
 
+    def test_run_review_editor_agent_accepts_numeric_citations_mapped_from_reference_registry(self) -> None:
+        from review_pipeline.agents.review_editor import run_review_editor_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        structured_review_path, _ = self._seed_upstream_artifacts(request)
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "review_editor")
+            return {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "edited_review_markdown": structured_review_path.read_text(encoding="utf-8").replace(
+                    "[@paper_001]",
+                    "[1]",
+                ),
+                "edit_notes": ["将原始 paper_id 引用改写成顺序编号引用。"],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_review_editor_agent(request)
+
+        self.assertTrue(result.artifacts["final_review"].exists())
+
     def test_run_review_editor_agent_rejects_heading_drift(self) -> None:
         from review_pipeline.agents.review_editor import run_review_editor_agent
         from review_pipeline.agents.runtime import build_agent_run_request

@@ -131,6 +131,63 @@ def _normalize_claim_status(raw_status: Any) -> str:
     return "weak"
 
 
+def _canonicalize_section_label(raw_value: Any) -> str:
+    """将章节标识或标题收口为便于比较的规范文本。"""
+    return "".join(str(raw_value or "").split()).casefold()
+
+
+def _realign_section_scope_when_title_matches(
+    prepared_output: dict[str, Any],
+    section_id: str,
+    expected_section_title: str,
+) -> dict[str, Any]:
+    """当模型只改写了单章节 section_id 时，按标题回收为请求作用域。"""
+    if not expected_section_title:
+        return prepared_output
+
+    section_draft = prepared_output.get("section_draft")
+    if not isinstance(section_draft, dict):
+        return prepared_output
+
+    actual_section_id = str(section_draft.get("section_id") or "").strip()
+    if not actual_section_id or actual_section_id == section_id:
+        return prepared_output
+
+    actual_section_title = _canonicalize_section_label(section_draft.get("title"))
+    if actual_section_title != _canonicalize_section_label(expected_section_title):
+        return prepared_output
+
+    section_claim_trace = prepared_output.get("section_claim_trace")
+    if not isinstance(section_claim_trace, dict):
+        return prepared_output
+
+    trace_section_id = str(section_claim_trace.get("section_id") or "").strip()
+    if trace_section_id and trace_section_id not in {actual_section_id, section_id}:
+        return prepared_output
+
+    claims = section_claim_trace.get("claims")
+    if not isinstance(claims, list):
+        return prepared_output
+
+    claim_section_ids = {
+        str(claim.get("section_id") or "").strip()
+        for claim in claims
+        if isinstance(claim, dict) and str(claim.get("section_id") or "").strip()
+    }
+    if len(claim_section_ids) > 1:
+        return prepared_output
+    if claim_section_ids and claim_section_ids != {actual_section_id}:
+        return prepared_output
+
+    # 仅在标题与 trace 作用域都一致时回收 section_id，避免放宽跨章节越界写作。
+    section_draft["section_id"] = section_id
+    section_claim_trace["section_id"] = section_id
+    for claim in claims:
+        if isinstance(claim, dict):
+            claim["section_id"] = section_id
+    return prepared_output
+
+
 def _prepare_section_writer_raw_output(raw_payload: dict[str, Any]) -> dict[str, Any]:
     """在严格合同校验前，收口 section_writer 常见的宽松输出格式。"""
     prepared = _adapt_section_scoped_output_to_stage_shape(dict(raw_payload))
@@ -306,10 +363,16 @@ def _normalize_and_validate_section_output(
     request: AgentRunRequest,
     raw_output: dict[str, Any],
     section_id: str,
+    expected_section_title: str = "",
 ) -> dict[str, Any]:
     """规范化并校验一次 section_writer 单章输出。"""
     prepared_output = _prepare_section_writer_raw_output(
         _adapt_section_scoped_output_to_stage_shape(raw_output)
+    )
+    prepared_output = _realign_section_scope_when_title_matches(
+        prepared_output,
+        section_id,
+        expected_section_title,
     )
     prepared_output["highlight_strategy"] = request.highlight_strategy
     section_claim_trace = prepared_output.get("section_claim_trace")
@@ -332,10 +395,13 @@ def _invoke_section_writer_with_optional_repair(
     section_id: str,
 ) -> dict[str, Any]:
     """执行单章写作；若 future grounding 不合格，则自动触发一次局部修复。"""
+    section_task = section_payload.get("section_task")
+    expected_section_title = str(section_task.get("title") or "").strip() if isinstance(section_task, dict) else ""
     first_output = _normalize_and_validate_section_output(
         request,
         request.invoke_stage("section_writer", build_model_visible_payload(section_payload)),
         section_id,
+        expected_section_title=expected_section_title,
     )
     issues = _collect_grounding_issues_for_section(first_output, section_id)
     if not issues:
@@ -351,6 +417,7 @@ def _invoke_section_writer_with_optional_repair(
         request,
         request.invoke_stage("section_writer", build_model_visible_payload(repair_payload)),
         section_id,
+        expected_section_title=expected_section_title,
     )
     remaining_issues = _collect_grounding_issues_for_section(repaired_output, section_id)
     if remaining_issues:

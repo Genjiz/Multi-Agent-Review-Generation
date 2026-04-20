@@ -35,11 +35,14 @@ from review_pipeline.contracts import (
 INTRO_CONCLUSION_LOCATION_ALIASES = {
     "intro": "intro",
     "introduction": "intro",
+    "intro_markdown": "intro",
+    "introduction_markdown": "intro",
     "引言": "intro",
     "前言": "intro",
     "绪论": "intro",
     "导论": "intro",
     "conclusion": "conclusion",
+    "conclusion_markdown": "conclusion",
     "结论": "conclusion",
     "总结": "conclusion",
 }
@@ -49,6 +52,16 @@ def _prepare_intro_conclusion_raw_output(raw_payload: dict[str, object]) -> dict
     """在严格合同校验前，收口 intro_conclusion_writer 常见的宽松输出格式。"""
     prepared = dict(raw_payload)
     prepared["version"] = 1
+    global_storyline = prepared.get("global_storyline")
+    if isinstance(global_storyline, dict):
+        normalized_storyline = dict(global_storyline)
+        for key in ("major_takeaways", "open_tensions"):
+            value = normalized_storyline.get(key)
+            # 真实模型偶尔会把单条要点退化成字符串，这里统一包成单元素列表。
+            if isinstance(value, str):
+                token = value.strip()
+                normalized_storyline[key] = [token] if token else []
+        prepared["global_storyline"] = normalized_storyline
     claim_links = prepared.get("intro_conclusion_claim_links")
     if isinstance(claim_links, list):
         normalized_links: list[dict[str, object]] = []

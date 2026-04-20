@@ -83,6 +83,21 @@ def _normalize_section_matrix_raw_output(section_matrix: dict[str, Any]) -> dict
             evidence_spans = item.get("evidence_spans")
             if isinstance(evidence_spans, list):
                 item["evidence_spans"] = [str(span) for span in evidence_spans if span is not None]
+
+    claim_bank = prepared.get("claim_bank")
+    if isinstance(claim_bank, list):
+        normalized_claim_bank: list[dict[str, Any]] = []
+        for claim in claim_bank:
+            if not isinstance(claim, dict):
+                continue
+            normalized_claim = dict(claim)
+            normalized_claim["claim_id"] = str(normalized_claim.get("claim_id") or "").strip()
+            normalized_claim["claim_text"] = str(
+                normalized_claim.get("claim_text") or normalized_claim.get("text") or ""
+            ).strip()
+            normalized_claim["source_paper_ids"] = dedupe_string_list(normalized_claim.get("source_paper_ids"))
+            normalized_claim_bank.append(normalized_claim)
+        prepared["claim_bank"] = normalized_claim_bank
     return prepared
 
 
