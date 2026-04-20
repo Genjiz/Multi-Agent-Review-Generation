@@ -91,6 +91,45 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertEqual(payload["required_sections"], ["引言", "比较分析", "研究空白", "未来方向", "结论"])
         self.assertEqual(payload["target_word_count"], {"min": 3000, "max": 5000})
 
+    def test_resolve_single_agent_run_dir_uses_topic_scoped_layout(self) -> None:
+        from review_pipeline.run_paths import resolve_single_agent_run_dir
+
+        result = resolve_single_agent_run_dir(
+            project_root=self.root,
+            topic_id="topic_001",
+            run_id="exp__deepseek__sa_h__run01",
+            representation="r1",
+            use_mock=False,
+        )
+
+        self.assertEqual(
+            result,
+            self.root / "runs" / "topics" / "topic_001" / "single_agent" / "exp__deepseek__sa_h__run01__r1",
+        )
+
+    def test_resolve_single_agent_run_dir_uses_topic_mock_layout(self) -> None:
+        from review_pipeline.run_paths import resolve_single_agent_run_dir
+
+        result = resolve_single_agent_run_dir(
+            project_root=self.root,
+            topic_id="topic_001",
+            run_id="exp__deepseek__sa_h__run01",
+            representation="r1",
+            use_mock=True,
+        )
+
+        self.assertEqual(
+            result,
+            self.root
+            / "runs"
+            / "tmp"
+            / "mock"
+            / "topics"
+            / "topic_001"
+            / "single_agent"
+            / "exp__deepseek__sa_h__run01__r1__mock",
+        )
+
     def test_parse_single_agent_output_requires_review_title(self) -> None:
         from review_pipeline.single_agent_baseline import parse_single_agent_output
 
@@ -159,6 +198,30 @@ class TestSingleAgentBaseline(unittest.TestCase):
         self.assertIn("[1]", review_text)
         self.assertIn("[1,2]", review_text)
         self.assertNotIn("@paper_001", review_text)
+
+    def test_run_single_agent_baseline_uses_topic_scoped_default_run_dir(self) -> None:
+        from review_pipeline.single_agent_baseline import run_single_agent_baseline
+
+        result = run_single_agent_baseline(
+            config_path=self.fixture.config_path,
+            representation="r1",
+            use_mock=True,
+            run_id="exp__deepseek__sa_h__run01",
+        )
+        self.addCleanup(lambda: shutil.rmtree(Path(result["run_dir"]), ignore_errors=True))
+
+        self.assertEqual(
+            Path(result["run_dir"]),
+            self.root
+            / "runs"
+            / "tmp"
+            / "mock"
+            / "topics"
+            / "topic_001"
+            / "single_agent"
+            / "exp__deepseek__sa_h__run01__r1__mock",
+        )
+        self.assertTrue((Path(result["run_dir"]) / "review_final.md").exists())
 
     def test_run_single_agent_baseline_mock_supports_none_and_r3(self) -> None:
         from review_pipeline.single_agent_baseline import run_single_agent_baseline

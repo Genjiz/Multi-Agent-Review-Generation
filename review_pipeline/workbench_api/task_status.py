@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from review_pipeline.workbench_api.run_index import list_run_indices
+from review_pipeline.workbench_api.run_index import is_formal_pipeline_run_payload, list_run_indices
 from review_pipeline.workbench_api.task_runner import InMemoryTaskRunner, TaskRunRecord
 from review_pipeline.workbench_api.topic_store import _read_current_input
 
@@ -311,10 +311,15 @@ def _highlight_response_status(repo_root: Path, task_runner: InMemoryTaskRunner,
 
 
 def _latest_run_payload(repo_root: Path, topic_id: str) -> dict[str, Any] | None:
+    fallback_payload: dict[str, Any] | None = None
     for payload in list_run_indices(repo_root):
         if str(payload.get("topic_id", "")).strip() == topic_id:
-            return payload
-    return None
+            if fallback_payload is None:
+                fallback_payload = payload
+            # 过渡兼容：runs/archive 与 runs/tmp 不属于正式统计树；topic 状态优先返回正式 pipeline run。
+            if is_formal_pipeline_run_payload(payload):
+                return payload
+    return fallback_payload
 
 
 def _run_index_path(repo_root: Path, payload: dict[str, Any] | None) -> Path | None:

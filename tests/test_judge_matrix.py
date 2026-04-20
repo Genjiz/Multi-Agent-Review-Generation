@@ -152,6 +152,60 @@ class TestJudgeMatrix(unittest.TestCase):
         self.assertIsNotNone(header)
         self.assertNotIn("research_gap_quality", header or [])
 
+    def test_run_judge_matrix_defaults_to_topic_summaries_dir(self) -> None:
+        from review_pipeline.experiments.judge_matrix import run_judge_matrix
+
+        run_registry = self.tmp_dir / "experiment_run_registry.csv"
+        self._write_rows(
+            run_registry,
+            [
+                {
+                    "run_id": "exp__deepseek__ma_h__run01",
+                    "candidate_id": "MA-H_run01",
+                    "topic_id": "topic_001",
+                    "generator_profile": "deepseek",
+                    "condition_id": "MA-H",
+                    "architecture": "multi_agent",
+                    "representation": "r1",
+                    "review_file": "C:/tmp/review_final.md",
+                    "reference_registry_file": "C:/tmp/reference_registry.json",
+                }
+            ],
+        )
+
+        fake_aggregate = {
+            "judge_model": "deepseek-reasoner",
+            "confidence_mean": 0.8,
+            "scores_mean": {
+                "coverage": 8.0,
+                "contribution_recognition": 8.0,
+                "cross_paper_synthesis": 9.0,
+                "structure_coherence": 8.0,
+                "academic_writing": 7.0,
+                "grounding": 6.0,
+            },
+        }
+
+        with patch(
+            "review_pipeline.experiments.judge_matrix.run_absolute_judge",
+            return_value={"aggregate": fake_aggregate},
+        ):
+            result = run_judge_matrix(
+                config_path=self.root / "configs" / "run.yaml",
+                run_registry=run_registry,
+                judge_profiles=["deepseek"],
+                repeat_count=1,
+            )
+
+        self.assertEqual(
+            Path(result["csv_path"]),
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "judge_absolute_scores.csv",
+        )
+        self.assertEqual(
+            Path(result["json_path"]),
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "judge_absolute_scores.json",
+        )
+
     def test_run_expert_simulation_matrix_writes_rows_without_legacy_dimension(self) -> None:
         from review_pipeline.evaluation.expert_simulation import EXPERT_DIMENSION_KEYS
         from review_pipeline.experiments.expert_simulation_matrix import run_expert_simulation_matrix
@@ -227,6 +281,56 @@ class TestJudgeMatrix(unittest.TestCase):
         json_rows = json.loads(Path(result["json_path"]).read_text(encoding="utf-8"))
         self.assertEqual(len(json_rows), 1)
         self.assertNotIn("research_gap_quality", json_rows[0])
+
+    def test_run_expert_simulation_matrix_defaults_to_topic_summaries_dir(self) -> None:
+        from review_pipeline.experiments.expert_simulation_matrix import run_expert_simulation_matrix
+
+        judge_scores = self.tmp_dir / "judge_absolute_scores.csv"
+        self._write_rows(
+            judge_scores,
+            [
+                {
+                    "run_id": "exp__deepseek__ma_h__run01",
+                    "candidate_id": "MA-H_run01",
+                    "topic_id": "topic_001",
+                    "generator_profile": "deepseek",
+                    "judge_profile": "deepseek",
+                    "condition_id": "MA-H",
+                    "review_file": "C:/tmp/review_final.md",
+                    "overall_mean": 8.0,
+                }
+            ],
+        )
+
+        fake_result = {
+            "result": {
+                "overall_mean": 8.0,
+                "scores": {
+                    "cross_paper_synthesis": 8.0,
+                    "grounding": 7.0,
+                    "scholarly_support_value": 9.0,
+                },
+            }
+        }
+
+        with patch(
+            "review_pipeline.experiments.expert_simulation_matrix.run_expert_simulation",
+            return_value=fake_result,
+        ):
+            result = run_expert_simulation_matrix(
+                config_path=self.root / "configs" / "run.yaml",
+                judge_scores=judge_scores,
+                judge_profiles=["glm"],
+            )
+
+        self.assertEqual(
+            Path(result["csv_path"]),
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "llm_expert_simulation_scores.csv",
+        )
+        self.assertEqual(
+            Path(result["json_path"]),
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "llm_expert_simulation_scores.json",
+        )
 
     def _write_rows(self, path: Path, rows: list[dict[str, object]]) -> None:
         with path.open("w", encoding="utf-8", newline="") as handle:

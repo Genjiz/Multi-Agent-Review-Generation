@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from review_pipeline.evaluation.absolute_judge import DIMENSION_KEYS, run_absolute_judge
+from review_pipeline.run_paths import infer_runs_root_from_summary_path, resolve_topic_summaries_dir_from_runs_root
 
 
 def build_judge_jobs(
@@ -35,7 +36,13 @@ def run_judge_matrix(
     """批量执行主 judge，并输出扁平成绩表。"""
     candidate_rows = _read_csv_rows(run_registry)
     jobs = build_judge_jobs(candidate_rows=candidate_rows, judge_profiles=judge_profiles)
-    root = Path(output_dir).resolve() if output_dir is not None else Path(run_registry).resolve().parent
+    topic_id = _infer_single_topic_id(candidate_rows)
+    if output_dir is not None:
+        root = Path(output_dir).resolve()
+    else:
+        # 过渡兼容：兼容旧 runs 根目录 summaries 输入，待迁移完成后删除。
+        runs_root = infer_runs_root_from_summary_path(run_registry, topic_id)
+        root = resolve_topic_summaries_dir_from_runs_root(runs_root, topic_id)
     root.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict[str, Any]] = []
@@ -82,6 +89,19 @@ def run_judge_matrix(
 def _read_csv_rows(path: Path) -> list[dict[str, str]]:
     with Path(path).open("r", encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def _infer_single_topic_id(rows: list[dict[str, Any]]) -> str:
+    topic_ids = {
+        str(row.get("topic_id") or "").strip()
+        for row in rows
+        if str(row.get("topic_id") or "").strip()
+    }
+    if not topic_ids:
+        return "topic_001"
+    if len(topic_ids) > 1:
+        raise ValueError(f"judge matrix rows must share one topic_id, got: {sorted(topic_ids)}")
+    return next(iter(topic_ids))
 
 
 def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:

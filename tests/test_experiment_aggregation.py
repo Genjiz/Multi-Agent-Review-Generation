@@ -5,6 +5,7 @@ import json
 import shutil
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 def make_summary_rows() -> list[dict[str, object]]:
@@ -80,6 +81,52 @@ class TestExperimentAggregation(unittest.TestCase):
         self.assertIn(
             ("MA-H", "MA-A"),
             {(row["condition_a"], row["condition_b"]) for row in stats},
+        )
+
+    def test_aggregate_script_defaults_to_topic_summaries_aggregated_dir(self) -> None:
+        from scripts.aggregate_experiment_results import main
+
+        captured: dict[str, object] = {}
+
+        def fake_aggregate_experiment_results(**kwargs: object) -> dict[str, object]:
+            captured.update(kwargs)
+            return {
+                "condition_summary": [],
+                "pairwise_tests": [],
+                "judge_icc": {},
+                "judge_stability": [],
+                "audit_summary": [],
+                "expert_simulation_summary": [],
+            }
+
+        with patch(
+            "scripts.aggregate_experiment_results.aggregate_experiment_results",
+            side_effect=fake_aggregate_experiment_results,
+        ):
+            main(
+                [
+                    "--experiment-root",
+                    str(self.tmp_dir),
+                    "--topic-id",
+                    "topic_001",
+                ]
+            )
+
+        self.assertEqual(
+            captured["run_registry"],
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "experiment_run_registry.csv",
+        )
+        self.assertEqual(
+            captured["judge_scores"],
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "judge_absolute_scores.csv",
+        )
+        self.assertEqual(
+            captured["expert_scores"],
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "llm_expert_simulation_scores.csv",
+        )
+        self.assertEqual(
+            captured["output_dir"],
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "aggregated",
         )
 
     def _write_run_registry(self, path: Path) -> None:

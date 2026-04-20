@@ -111,20 +111,23 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
             {
                 "topic_id": "topic_999",
                 "run_config": "configs/run.yaml",
-                "review_file": "runs/single_agent/dev_topic001__sa-a__20260418_streamfix/review_final.md",
+                "review_file": "runs/topics/topic_999/single_agent/dev_topic001__sa-a__20260418_streamfix__none/review_final.md",
                 "repeat_count": "5",
             }
         )
 
         self.assertIn("scripts/run_review_absolute_judge.py", preview)
-        self.assertIn("--review-file runs/single_agent/dev_topic001__sa-a__20260418_streamfix/review_final.md", preview)
         self.assertIn(
-            "--reference-registry runs/single_agent/dev_topic001__sa-a__20260418_streamfix/reference_registry.json",
+            "--review-file runs/topics/topic_999/single_agent/dev_topic001__sa-a__20260418_streamfix__none/review_final.md",
+            preview,
+        )
+        self.assertIn(
+            "--reference-registry runs/topics/topic_999/single_agent/dev_topic001__sa-a__20260418_streamfix__none/reference_registry.json",
             preview,
         )
         self.assertIn("--topic-id topic_999", preview)
-        self.assertIn("--candidate-id dev_topic001__sa-a__20260418_streamfix", preview)
-        self.assertIn("--condition-id dev_topic001__sa-a__20260418_streamfix", preview)
+        self.assertIn("--candidate-id dev_topic001__sa-a__20260418_streamfix__none", preview)
+        self.assertIn("--condition-id dev_topic001__sa-a__20260418_streamfix__none", preview)
         self.assertIn("--repeat-count 5", preview)
 
     def test_absolute_judge_derives_multi_agent_artifact_paths_from_review_file(self) -> None:
@@ -134,13 +137,13 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
             {
                 "topic_id": "topic_001",
                 "run_config": "configs/run.yaml",
-                "review_file": "runs/dev_topic001_live_r1_ahc_20260416/final/review_final.md",
+                "review_file": "runs/topics/topic_001/multi_agent/dev_topic001_live_r1_ahc_20260416/final/review_final.md",
                 "repeat_count": "3",
             }
         )
 
         self.assertIn(
-            "--reference-registry runs/dev_topic001_live_r1_ahc_20260416/final/reference_registry_final.json",
+            "--reference-registry runs/topics/topic_001/multi_agent/dev_topic001_live_r1_ahc_20260416/final/reference_registry_final.json",
             preview,
         )
         self.assertIn("--candidate-id dev_topic001_live_r1_ahc_20260416", preview)

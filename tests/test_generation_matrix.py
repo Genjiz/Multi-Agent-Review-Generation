@@ -110,6 +110,10 @@ class TestGenerationMatrix(unittest.TestCase):
 
         registry_path = Path(result["registry_path"])
         self.assertTrue(registry_path.exists())
+        self.assertEqual(
+            registry_path,
+            self.experiment_root / "topics" / "topic_001" / "summaries" / "experiment_run_registry.csv",
+        )
         with registry_path.open("r", encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle))
 

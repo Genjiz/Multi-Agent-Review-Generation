@@ -103,7 +103,7 @@ class TestRunPipelineMock(unittest.TestCase):
         run_dir = Path(result["run_dir"])
         self.assertTrue(run_dir.exists())
         run_dir_posix = run_dir.as_posix()
-        self.assertIn("/runs/_mock/", run_dir_posix)
+        self.assertIn("/runs/tmp/mock/topics/topic_001/multi_agent/", run_dir_posix)
         self.assertTrue(result["run_id"].endswith("__mock"))
 
         artifact_paths = result["artifacts"]

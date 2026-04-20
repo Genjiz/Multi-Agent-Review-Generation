@@ -12,13 +12,18 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from review_pipeline.experiments.expert_simulation_matrix import run_expert_simulation_matrix  # noqa: E402
+from review_pipeline.run_paths import (  # noqa: E402
+    resolve_topic_summaries_dir_from_runs_root,
+    resolve_topic_summary_file_from_runs_root,
+)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run llm expert simulation matrix for jqxb experiment")
     parser.add_argument("--run-config", required=True, type=Path)
     parser.add_argument("--judge-profiles", nargs="+", required=True)
-    parser.add_argument("--judge-scores", type=Path, default=Path("runs") / "judge_absolute_scores.csv")
+    parser.add_argument("--topic-id", default="topic_001")
+    parser.add_argument("--judge-scores", type=Path, default=None)
     parser.add_argument("--experiment-root", type=Path, default=Path("runs"))
     parser.add_argument("--mock", action="store_true")
     return parser.parse_args(argv)
@@ -26,12 +31,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> dict[str, object]:
     args = parse_args(argv)
+    experiment_root = Path(args.experiment_root).resolve()
+    judge_scores = args.judge_scores or resolve_topic_summary_file_from_runs_root(
+        experiment_root,
+        str(args.topic_id),
+        "judge_absolute_scores.csv",
+    )
     result = run_expert_simulation_matrix(
         config_path=args.run_config,
-        judge_scores=args.judge_scores,
+        judge_scores=judge_scores,
         judge_profiles=[str(item) for item in args.judge_profiles],
         use_mock=bool(args.mock),
-        output_dir=args.experiment_root,
+        output_dir=resolve_topic_summaries_dir_from_runs_root(experiment_root, str(args.topic_id)),
     )
     print(
         json.dumps(

@@ -115,6 +115,44 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         self.assertEqual(payload["tasks"]["highlight_build"]["status"], "failed")
         self.assertIn("最近一次执行失败", payload["tasks"]["highlight_build"]["summary"])
 
+    def test_status_endpoint_prefers_formal_pipeline_run_over_newer_mock_run(self) -> None:
+        mock_run_index = (
+            self.temp_dir
+            / "runs"
+            / "tmp"
+            / "mock"
+            / "topics"
+            / "topic_001"
+            / "multi_agent"
+            / "topic_001_run__mock"
+            / "run_index.json"
+        )
+        mock_run_index.parent.mkdir(parents=True, exist_ok=True)
+        mock_run_index.write_text(
+            json.dumps(
+                {
+                    "run_id": "topic_001_run__mock",
+                    "topic_id": "topic_001",
+                    "run_dir": "runs/tmp/mock/topics/topic_001/multi_agent/topic_001_run__mock",
+                    "generated_at_utc": "2026-04-14T10:45:00+00:00",
+                    "artifacts": {},
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        self._set_mtime(mock_run_index, 3_000)
+
+        client = self._make_client()
+        response = client.get("/api/tasks/status", params={"topic_id": "topic_001"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["tasks"]["pipeline_run"]["status"], "completed")
+        self.assertEqual(payload["tasks"]["pipeline_run"]["run_id"], "topic_001_run")
+        self.assertEqual(payload["tasks"]["pipeline_run"]["run_dir"], "runs/topic_001_run")
+
     def test_preview_endpoint_accepts_multi_agent_experiment_overrides(self) -> None:
         client = self._make_client()
 

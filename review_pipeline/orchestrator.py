@@ -52,6 +52,7 @@ from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model, invoke_json, invoke_json_with_mock
 from review_pipeline.runtime_env import load_dotenv_if_exists
+from review_pipeline.run_paths import resolve_multi_agent_run_dir
 from review_pipeline.validation.schema_runtime import load_schema_file, validate_payload
 from review_pipeline.workbench_api.run_index import write_run_index
 
@@ -103,19 +104,26 @@ def _resolve_run_identity(
     project_cfg: dict[str, Any],
     paths_cfg: dict[str, Any],
     use_mock: bool,
+    topic_id: str = "topic_001",
 ) -> tuple[str, Path]:
     """解析本次运行的 run id 与输出目录。
 
-    mock 运行会被隔离到 `runs/_mock/` 下，避免覆盖真实运行产物。
+    mock 运行会被隔离到 `runs/tmp/mock/topics/<topic_id>/multi_agent/` 下，
+    避免与正式结果混放。
     """
     base_run_id = str(project_cfg.get("run_id", "run"))
     run_id = base_run_id
-    run_root = str(paths_cfg.get("run_root", "runs"))
     if use_mock:
-        run_root = str(Path(run_root) / "_mock")
         if not run_id.endswith("__mock"):
             run_id = f"{run_id}__mock"
-    run_dir = _resolve_path(project_root, str(Path(run_root) / str(run_id)))
+    # 过渡兼容：保留 paths_cfg 形参给旧 helper 调用方，新目录解析统一由 run_paths 控制。
+    _ = paths_cfg
+    run_dir = resolve_multi_agent_run_dir(
+        project_root=project_root,
+        topic_id=topic_id,
+        run_id=base_run_id,
+        use_mock=use_mock,
+    )
     return run_id, run_dir
 
 

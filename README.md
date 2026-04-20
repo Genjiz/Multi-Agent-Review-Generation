@@ -79,7 +79,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 兼容性入口 `scripts/run_pipeline.py` 仍可用，但不再作为首选入口。
 
-每次主流程运行在进入第一个 agent 之前都会自动写 `runs/<run_id>/manifest.json`。`scripts/freeze_config.py` 现在只作为兼容 / 调试入口，不再是推荐的手动前置步骤。
+每次主流程运行在进入第一个 agent 之前都会自动写 `runs/topics/<topic_id>/multi_agent/<run_id>/manifest.json`。`scripts/freeze_config.py` 现在只作为兼容 / 调试入口，不再是推荐的手动前置步骤。
 
 ### 主流程实验组合覆盖
 
@@ -141,9 +141,9 @@ conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-c
 
 ```powershell
 conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs --mock
-conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --run-registry runs/experiment_run_registry.csv --experiment-root runs --mock
-conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --judge-scores runs/judge_absolute_scores.csv --experiment-root runs --mock
-conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --experiment-root runs
+conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --topic-id topic_001 --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --topic-id topic_001 --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --experiment-root runs --topic-id topic_001
 ```
 
 它们分别负责：
@@ -153,7 +153,13 @@ conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --ex
 3. 按专家模拟新协议批量生成 `36` 条 3 维、`1-10` 分制评价记录
 4. 导出 `experiment_summary.json` 与 `paper_tables/*.csv`
 
-自 `2026-04-20` 起，旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 不再与当前协议兼容，重跑前应先清理。
+自 `2026-04-20` 起，正式实验汇总默认写入 `runs/topics/<topic_id>/summaries/`，聚合结果默认写入 `runs/topics/<topic_id>/summaries/aggregated/`。旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 不再与当前协议兼容，重跑前应先清理。
+
+整理历史 `runs/` 目录可使用：
+
+```powershell
+conda run -n mac_auto_review python scripts/reorganize_runs_layout.py --topic-id topic_001
+```
 
 ### 运行前置
 
@@ -336,52 +342,61 @@ npm --prefix workbench_ui test -- --run
 
 ## 运行目录结构
 
-当前主流程运行目录已收口为按阶段分目录、按中间产物版本命名的结构，典型形态如下：
+当前 `runs/` 根目录已收口为 `topics/`、`archive/`、`tmp/` 三类入口。正式多智能体、正式单智能体、topic 级 summaries、归档与临时工件分别落在不同子树中：
 
 ```text
-runs/<run_id>/
-  manifest.json
-  run_index.json
-  task_history.json
-  logs/
-  00_prepare/
-  01_planner/
-  02_comparator/
-  03_sections/
-  04_intro_conclusion/
-  05_review_editor/
-  06_auditor/
-  final/
+runs/
+  topics/
+    <topic_id>/
+      multi_agent/
+        <run_id>/
+          manifest.json
+          run_index.json
+          task_history.json
+          logs/
+          00_prepare/
+          01_planner/
+          02_comparator/
+          03_sections/
+          04_intro_conclusion/
+          05_review_editor/
+          06_auditor/
+          final/
+      single_agent/
+        <base_run_id>__<representation>/
+      summaries/
+        experiment_run_registry.csv
+        judge_absolute_scores.csv
+        judge_absolute_scores.json
+        llm_expert_simulation_scores.csv
+        llm_expert_simulation_scores.json
+        aggregated/
+        logs/
+  archive/
+    <legacy_dev_or_live_run>/
+  tmp/
+    mock/
+      topics/
+        <topic_id>/
+    tests/
+    schema_runtime/
 ```
 
 其中：
 
-1. `run_index.json` 供 workbench 列表页和对比页读取 run 摘要
-2. `task_history.json` 供任务执行历史与运行时间线使用
-3. `04_intro_conclusion/review_structured_draft_v1.md` 是 runtime 基于标题、引言、正文和结论装配出的结构化成稿，供 `review_editor` 优先消费
-4. `final/review_final.md` 是 `review_editor` 编辑后的最终交付稿；`final/` 继续保留稳定交付路径，避免现有脚本和人工检查入口失效
-
-独立单智能体基线当前写入 `runs/single_agent/`，典型形态如下：
-
-```text
-runs/single_agent/<base_run_id>__<representation>[__mock]/
-  input_payload.json
-  prompt.txt
-  output_raw.txt
-  output_parsed.json
-  reference_registry.json
-  reference_citation_map.json
-  review_final.md
-  evaluation/deepseek_absolute/
-```
+1. 正式多智能体默认写入 `runs/topics/<topic_id>/multi_agent/<run_id>/`
+2. 正式单智能体默认写入 `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/`
+3. topic 级汇总默认写入 `runs/topics/<topic_id>/summaries/`
+4. mock 与测试目录只进入 `runs/tmp/`，不再混入正式统计树
+5. `archive/` 只保留历史 dev/live run，workbench 状态面板不会把它当作当前 topic 的正式 pipeline 结果
 
 其中：
 
-1. `input_payload.json` 固化单智能体输入包，便于后续 judge 与论文复盘
-2. `review_final.md` 已统一转换为顺序编码制引用与文末参考文献列表
-3. `reference_registry.json` 与 `reference_citation_map.json` 供后续 judge、论文复盘与引用排错使用
-4. `evaluation/deepseek_absolute/` 保存绝对评分请求、原始响应与聚合结果
-5. 目录名中的 `<representation>` 直接反映本次单智能体基线是否为 `none / r1 / r3 / r5`
+1. `run_index.json` 仍供 workbench 列表页和对比页读取 run 摘要
+2. `task_history.json` 仍供任务执行历史与运行时间线使用
+3. `04_intro_conclusion/review_structured_draft_v1.md` 仍是 runtime 装配出的结构化成稿，供 `review_editor` 优先消费
+4. `final/review_final.md` 仍是最终交付稿；`final/` 稳定交付路径没有变化
+5. 单智能体目录中的 `input_payload.json / prompt.txt / output_raw.txt / output_parsed.json / reference_registry.json / reference_citation_map.json / review_final.md` 仍保持不变，只是物理位置切到了 topic 作用域
 
 ## 仓库补充结构
 

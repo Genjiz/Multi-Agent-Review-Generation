@@ -20,6 +20,7 @@ from review_pipeline.llm.profiles import (
     build_llm_runtime_config,
     resolve_runtime_llm_config,
 )
+from review_pipeline.run_paths import resolve_single_agent_run_dir
 from review_pipeline.runtime_env import load_dotenv_if_exists
 
 
@@ -183,11 +184,17 @@ def _resolve_single_agent_run_dir(
     run_id: str | None = None,
 ) -> Path:
     project_cfg = resolved_config["raw"].get("project", {}) or {}
+    input_cfg = resolved_config.get("input", {}) or {}
     base_run_id = str(run_id or project_cfg.get("run_id", "run"))
-    run_id = f"{base_run_id}__{representation.lower()}"
-    if use_mock:
-        run_id = f"{run_id}__mock"
-    return (project_root / "runs" / "single_agent" / run_id).resolve()
+    topic_id = str(input_cfg.get("topic_id", "topic_001"))
+    # 过渡兼容：单智能体 run_id 仍保留历史 "__<representation>" 命名，但目录层级统一切到 topic 作用域。
+    return resolve_single_agent_run_dir(
+        project_root=project_root,
+        topic_id=topic_id,
+        run_id=base_run_id,
+        representation=representation,
+        use_mock=use_mock,
+    )
 
 
 def _mock_single_agent_response(input_payload: dict[str, Any]) -> dict[str, Any]:

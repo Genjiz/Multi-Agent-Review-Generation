@@ -46,7 +46,7 @@ class TestPipelineArtifacts(unittest.TestCase):
 
     def test_save_json_creates_parent_and_writes_utf8(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        target = root / "runs" / "tmp_artifacts" / "sample.json"
+        target = root / "runs" / "tmp" / "tests" / "pipeline_artifacts" / "sample.json"
         target.unlink(missing_ok=True)
         target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -59,7 +59,7 @@ class TestPipelineArtifacts(unittest.TestCase):
 
     def test_save_markdown_creates_parent_and_writes_text(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        target = root / "runs" / "tmp_artifacts" / "sample.md"
+        target = root / "runs" / "tmp" / "tests" / "pipeline_artifacts" / "sample.md"
         target.unlink(missing_ok=True)
         target.parent.mkdir(parents=True, exist_ok=True)
 

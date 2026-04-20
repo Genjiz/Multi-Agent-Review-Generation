@@ -32,6 +32,7 @@ from review_pipeline.llm.profiles import build_llm_runtime_config
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.highlight_representation.policy import build_agent_visibility
 from review_pipeline.run_layout import RunLayout, build_run_layout
+from review_pipeline.run_paths import resolve_multi_agent_run_dir
 from review_pipeline.run_manifest import write_run_manifest
 from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.validation.schema_runtime import load_schema_file
@@ -199,19 +200,23 @@ def normalize_planner_canonical_titles(payload: dict[str, Any]) -> dict[str, Any
 def _resolve_run_identity(
     project_root: Path,
     project_cfg: dict[str, Any],
-    paths_cfg: dict[str, Any],
+    topic_id: str,
     use_mock: bool,
     run_id_override: str | None = None,
 ) -> tuple[str, Path]:
     """解析本次运行的 run_id 与 run_dir。"""
     base_run_id = str(run_id_override or project_cfg.get("run_id", "run"))
     run_id = base_run_id
-    run_root = str(paths_cfg.get("run_root", "runs"))
     if use_mock:
-        run_root = str(Path(run_root) / "_mock")
         if not run_id.endswith("__mock"):
             run_id = f"{run_id}__mock"
-    run_dir = _resolve_path(project_root, str(Path(run_root) / run_id))
+    # 过渡兼容：run_id 字段仍沿用历史命名，但默认目录结构统一改由 run_paths 解析。
+    run_dir = resolve_multi_agent_run_dir(
+        project_root=project_root,
+        topic_id=topic_id,
+        run_id=base_run_id,
+        use_mock=use_mock,
+    )
     return run_id, run_dir
 
 
@@ -622,10 +627,11 @@ def build_agent_run_request(
     validation_cfg = (resolved_config["validation"] or {}).get("thresholds", {})
     experiment_cfg = (resolved_config["experiment"] or {}).get("highlight_strategy", {})
 
+    topic_id = str(input_cfg.get("topic_id", "topic_001"))
     run_id, run_dir = _resolve_run_identity(
         project_root=project_root,
         project_cfg=project,
-        paths_cfg=paths_cfg,
+        topic_id=topic_id,
         use_mock=use_mock,
         run_id_override=run_id_override,
     )
@@ -635,7 +641,6 @@ def build_agent_run_request(
     run_layout = build_run_layout(run_dir, outputs_cfg=outputs_cfg)
 
     highlight_strategy = _require_highlight_strategy(experiment_cfg)
-    topic_id = str(input_cfg.get("topic_id", "topic_001"))
     papers_file = _resolve_path(project_root, str(input_cfg.get("papers_file")))
     papers = _load_jsonl(papers_file)
     agent_papers = build_agent_papers(papers)

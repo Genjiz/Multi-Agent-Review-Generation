@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from review_pipeline.evaluation.expert_simulation import EXPERT_DIMENSION_KEYS, run_expert_simulation
+from review_pipeline.run_paths import infer_runs_root_from_summary_path, resolve_topic_summaries_dir_from_runs_root
 
 
 def select_representative_candidates(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -37,7 +38,13 @@ def run_expert_simulation_matrix(
     """选择代表样本并批量运行专家角色模拟评价。"""
     judge_rows = _read_csv_rows(judge_scores)
     selected_rows = select_representative_candidates(judge_rows)
-    root = Path(output_dir).resolve() if output_dir is not None else Path(judge_scores).resolve().parent
+    topic_id = _infer_single_topic_id(judge_rows)
+    if output_dir is not None:
+        root = Path(output_dir).resolve()
+    else:
+        # 过渡兼容：兼容旧 runs 根目录 summaries 输入，待迁移完成后删除。
+        runs_root = infer_runs_root_from_summary_path(judge_scores, topic_id)
+        root = resolve_topic_summaries_dir_from_runs_root(runs_root, topic_id)
     root.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict[str, Any]] = []
@@ -77,6 +84,19 @@ def run_expert_simulation_matrix(
 def _read_csv_rows(path: Path) -> list[dict[str, str]]:
     with Path(path).open("r", encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def _infer_single_topic_id(rows: list[dict[str, Any]]) -> str:
+    topic_ids = {
+        str(row.get("topic_id") or "").strip()
+        for row in rows
+        if str(row.get("topic_id") or "").strip()
+    }
+    if not topic_ids:
+        return "topic_001"
+    if len(topic_ids) > 1:
+        raise ValueError(f"expert simulation rows must share one topic_id, got: {sorted(topic_ids)}")
+    return next(iter(topic_ids))
 
 
 def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:

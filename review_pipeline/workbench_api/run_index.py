@@ -23,6 +23,32 @@ def _task_history_stub(task_history_path: Path) -> dict[str, Any]:
     }
 
 
+def _run_dir_parts(run_dir: object) -> list[str]:
+    return [part for part in str(run_dir or "").replace("\\", "/").strip("/").split("/") if part]
+
+
+def _parts_after_runs(run_dir: object) -> list[str]:
+    parts = _run_dir_parts(run_dir)
+    if "runs" not in parts:
+        return parts
+    runs_index = len(parts) - 1 - parts[::-1].index("runs")
+    return parts[runs_index + 1 :]
+
+
+def is_formal_pipeline_run_payload(payload: dict[str, Any]) -> bool:
+    """判断某条 run_index 是否属于正式 multi-agent pipeline 结果。"""
+    parts = _parts_after_runs(payload.get("run_dir"))
+    if not parts:
+        return False
+    if parts[0] == "topics":
+        return len(parts) >= 3 and parts[2] == "multi_agent"
+    if parts[0] in {"archive", "tmp", "_mock", "single_agent", "aggregated"}:
+        return False
+    if parts[0].startswith("_tmp"):
+        return False
+    return True
+
+
 def build_run_index_payload(request: "AgentRunRequest", task_history_path: Path) -> dict[str, Any]:
     runtime_cfg = request.resolved_config.get("runtime", {}) or {}
     llm_cfg = runtime_cfg.get("llm", {}) if isinstance(runtime_cfg, dict) else {}

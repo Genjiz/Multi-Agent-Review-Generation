@@ -12,6 +12,8 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
+from review_pipeline.run_paths import infer_runs_root_from_summary_path, resolve_topic_summaries_dir_from_runs_root
+
 
 PAIRWISE_COMPARISONS = [
     ("MA-H", "MA-A"),
@@ -43,6 +45,18 @@ def aggregate_experiment_results(
     if output_dir is not None:
         _write_aggregate_outputs(Path(output_dir).resolve(), summary)
     return summary
+
+
+def resolve_default_aggregate_output_dir(
+    *,
+    run_registry: Path,
+    run_rows: list[dict[str, Any]],
+) -> Path:
+    """解析聚合结果默认输出目录。"""
+    topic_id = _infer_single_topic_id(run_rows)
+    # 过渡兼容：兼容旧 runs 根目录 summaries 输入，待迁移完成后删除。
+    runs_root = infer_runs_root_from_summary_path(run_registry, topic_id)
+    return (resolve_topic_summaries_dir_from_runs_root(runs_root, topic_id) / "aggregated").resolve()
 
 
 def compute_condition_summary(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -243,6 +257,19 @@ def _read_csv_rows(path: Path | None) -> list[dict[str, str]]:
         return []
     with Path(path).open("r", encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def _infer_single_topic_id(rows: list[dict[str, Any]]) -> str:
+    topic_ids = {
+        str(row.get("topic_id") or "").strip()
+        for row in rows
+        if str(row.get("topic_id") or "").strip()
+    }
+    if not topic_ids:
+        return "topic_001"
+    if len(topic_ids) > 1:
+        raise ValueError(f"aggregate rows must share one topic_id, got: {sorted(topic_ids)}")
+    return next(iter(topic_ids))
 
 
 def _coerce_numeric_rows(rows: list[dict[str, str]]) -> list[dict[str, Any]]:

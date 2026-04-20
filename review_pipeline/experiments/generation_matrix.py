@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from review_pipeline.orchestrator import run_pipeline
+from review_pipeline.run_paths import resolve_topic_summary_file_from_runs_root
 from review_pipeline.single_agent_baseline import run_single_agent_baseline
 
 
@@ -155,7 +156,11 @@ def run_generation_matrix(
             }
         )
 
-    registry_path = root / "experiment_run_registry.csv"
+    registry_path = resolve_topic_summary_file_from_runs_root(
+        root,
+        topic_id,
+        "experiment_run_registry.csv",
+    )
     _write_rows(registry_path, rows)
     return {"registry_path": registry_path, "rows": rows}
 

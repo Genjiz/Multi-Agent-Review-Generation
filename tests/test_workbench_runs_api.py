@@ -22,7 +22,8 @@ class TestWorkbenchRunsApi(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertTrue(any(item["run_id"] == result["run_id"] for item in payload["runs"]))
+        matched = next(item for item in payload["runs"] if item["run_id"] == result["run_id"])
+        self.assertIn("/runs/tmp/mock/topics/topic_001/multi_agent/", matched["run_dir"])
 
 
 if __name__ == "__main__":

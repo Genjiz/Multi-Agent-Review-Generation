@@ -21,7 +21,7 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
         self.config_path = self.root / "configs" / "run.yaml"
         self.resolved_config = load_run_config(self.config_path)
 
-    def test_resolve_run_identity_uses_mock_root_and_suffix(self) -> None:
+    def test_resolve_run_identity_uses_topic_scoped_mock_root_and_suffix(self) -> None:
         run_id, run_dir = _resolve_run_identity(
             project_root=self.root,
             project_cfg=self.resolved_config["raw"].get("project", {}),
@@ -29,7 +29,44 @@ class TestPipelineOrchestratorHelpers(unittest.TestCase):
             use_mock=True,
         )
         self.assertEqual(run_id, "dev_topic001__mock")
-        self.assertIn("/runs/_mock/", run_dir.as_posix())
+        self.assertIn("/runs/tmp/mock/topics/topic_001/multi_agent/", run_dir.as_posix())
+
+    def test_resolve_multi_agent_run_dir_uses_topic_scoped_layout(self) -> None:
+        from review_pipeline.run_paths import resolve_multi_agent_run_dir
+
+        result = resolve_multi_agent_run_dir(
+            project_root=self.root,
+            topic_id="topic_001",
+            run_id="exp__deepseek__ma_a__run01",
+            use_mock=False,
+        )
+
+        self.assertEqual(
+            result,
+            self.root / "runs" / "topics" / "topic_001" / "multi_agent" / "exp__deepseek__ma_a__run01",
+        )
+
+    def test_resolve_multi_agent_run_dir_uses_topic_mock_layout(self) -> None:
+        from review_pipeline.run_paths import resolve_multi_agent_run_dir
+
+        result = resolve_multi_agent_run_dir(
+            project_root=self.root,
+            topic_id="topic_001",
+            run_id="exp__deepseek__ma_a__run01",
+            use_mock=True,
+        )
+
+        self.assertEqual(
+            result,
+            self.root
+            / "runs"
+            / "tmp"
+            / "mock"
+            / "topics"
+            / "topic_001"
+            / "multi_agent"
+            / "exp__deepseek__ma_a__run01__mock",
+        )
 
     def test_require_highlight_strategy_rejects_missing_required_keys(self) -> None:
         with self.assertRaises(ValueError):

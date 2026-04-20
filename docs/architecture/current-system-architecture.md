@@ -129,7 +129,7 @@
 | Schema 层 | `schemas/*.schema.json` | 由合同模型导出的兼容 schema 快照，供运行时校验链读取 |
 | 运行包层 | `review_pipeline/` | 当前主流程与可复用运行时逻辑 |
 | CLI / 兼容层 | `scripts/*.py` | 薄命令入口、兼容性 wrapper、少量未迁移脚本 |
-| 运行产物 | `runs/<run_id>/`、`runs/single_agent/`、`runs/*.csv`、`runs/aggregated/` | 单次运行工件、实验登记表、评价矩阵与聚合结果 |
+| 运行产物 | `runs/topics/<topic_id>/`、`runs/archive/`、`runs/tmp/` | 正式多智能体 / 单智能体运行工件、topic 级 summaries、历史归档与临时工件 |
 | 测试 | `tests/` | 单元测试与 mock 集成测试 |
 
 需要特别注意：
@@ -263,7 +263,7 @@ conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs
 9. shared runtime 将原始论文记录裁剪为不含 raw highlights 的 `agent_papers`
 10. shared runtime 根据 `highlight_strategy.injection_mode` 预先编译五个研究亮点消费者 agent 的 `highlight_payload` 可见性矩阵；`review_editor` 当前不默认消费 `highlight_payload`
 11. 调用 `review_pipeline.data.reference_registry.build_registry(...)` 生成 `reference_registry`
-12. 基于 `agents.*` 绑定加载 prompts 与输出 schema，并在模型初始化前自动写 `runs/<run_id>/manifest.json`
+12. 基于 `agents.*` 绑定加载 prompts 与输出 schema，并在模型初始化前自动写 `runs/topics/<topic_id>/multi_agent/<run_id>/manifest.json`
 13. 非 mock 模式下初始化 `review_pipeline.llm.adapter` 中的模型对象
 14. 当前仍按固定顺序调用 `planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor`
 15. `comparator` 阶段当前仍接收全量 `planner_outline + papers` 上下文，但运行时对模型可见 request view 已去掉顶层 `highlight_strategy`、`claim_bank_seed` 与 `planner_outline` 内嵌的高亮策略元数据
@@ -304,8 +304,8 @@ run.yaml + runtime experiment override + .env + prompts + schemas + papers.jsonl
 ```
 
 此外，共享运行时会为每次 agent 调用额外落盘一组调试日志：
-`runs/<run_id>/logs/<seq>_<agent>_request.txt` 与
-`runs/<run_id>/logs/<seq>_<agent>_response_raw.txt`。
+`runs/topics/<topic_id>/multi_agent/<run_id>/logs/<seq>_<agent>_request.txt` 与
+`runs/topics/<topic_id>/multi_agent/<run_id>/logs/<seq>_<agent>_response_raw.txt`。
 
 ### 7.4 单智能体基线独立执行流
 
@@ -554,44 +554,44 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 
 | 路径 | 当前生成者 | 用途 |
 |---|---|---|
-| `runs/<run_id>/01_planner/outline_v1.json` | Planner | 保存大纲、coverage plan 与规划约束 |
-| `runs/<run_id>/02_comparator/comparison_matrix_v1.json` | Comparator | 保存按章节组织的 `section_matrices`、`section_claim_seeds` 与共享 `evidence_bank` |
-| `runs/<run_id>/03_sections/section_draft_v1.json` | Section Writer | 保存全部正文章节草稿；全局 `claim_citation` 独立落盘 |
-| `runs/<run_id>/04_intro_conclusion/intro_conclusion_draft_v1.json` | Intro / Conclusion Writer | 保存标题、`global_storyline`、引言、结论与 `intro_conclusion_claim_links` |
-| `runs/<run_id>/04_intro_conclusion/review_structured_draft_v1.md` | runtime（由 `intro_conclusion_writer` 阶段装配并落盘） | 供 `review_editor` 优先消费的结构化成稿 |
-| `runs/<run_id>/05_review_editor/review_editor_draft_v1.json` | Review Editor | 保存表达层编辑结果与 `edit_notes` |
-| `runs/<run_id>/06_auditor/auditor_report_v1.json` | Auditor | 保存审计结果，包含结构化 `errors` / `warnings` 与细粒度 `details` |
-| `runs/<run_id>/logs/<seq>_<agent>_request.txt` | shared runtime | 保存每次 agent 调用的完整 request，便于调试 prompt、format instructions 与运行时输入 |
-| `runs/<run_id>/logs/<seq>_<agent>_response_raw.txt` | shared runtime | 保存每次 agent 调用返回的原始 response，便于排查 JSON 提取与合同校验问题 |
-| `runs/<run_id>/final/review_final.md` | `review_pipeline/agents/review_editor.py` | 最终综述文本 |
-| `runs/<run_id>/final/claim_citation_final.json` | `review_pipeline/agents/section_writer.py` | 最终 claim-citation 文件 |
-| `runs/<run_id>/final/reference_registry_final.json` | shared runtime | 最终引用注册表 |
-| `runs/<run_id>/final/reference_citation_map.json` | shared runtime | `paper_id -> [n]` 顺序编码映射与重排后的注册表快照 |
-| `runs/<run_id>/final/audit_summary.json` | `review_pipeline/agents/auditor.py` | 最终审计摘要，字段形状与 `auditor_report.json` 保持一致 |
-| `runs/<run_id>/evaluation/<judge_profile>_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 主 judge 请求、原始响应、逐轮结果与聚合结果 |
-| `runs/<run_id>/evaluation/<judge_profile>_expert_simulation/` | `review_pipeline/evaluation/expert_simulation.py` | LLM 专家角色模拟评价输入、原始响应与评分结果 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/01_planner/outline_v1.json` | Planner | 保存大纲、coverage plan 与规划约束 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/02_comparator/comparison_matrix_v1.json` | Comparator | 保存按章节组织的 `section_matrices`、`section_claim_seeds` 与共享 `evidence_bank` |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/03_sections/section_draft_v1.json` | Section Writer | 保存全部正文章节草稿；全局 `claim_citation` 独立落盘 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/04_intro_conclusion/intro_conclusion_draft_v1.json` | Intro / Conclusion Writer | 保存标题、`global_storyline`、引言、结论与 `intro_conclusion_claim_links` |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/04_intro_conclusion/review_structured_draft_v1.md` | runtime（由 `intro_conclusion_writer` 阶段装配并落盘） | 供 `review_editor` 优先消费的结构化成稿 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/05_review_editor/review_editor_draft_v1.json` | Review Editor | 保存表达层编辑结果与 `edit_notes` |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/06_auditor/auditor_report_v1.json` | Auditor | 保存审计结果，包含结构化 `errors` / `warnings` 与细粒度 `details` |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/logs/<seq>_<agent>_request.txt` | shared runtime | 保存每次 agent 调用的完整 request，便于调试 prompt、format instructions 与运行时输入 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/logs/<seq>_<agent>_response_raw.txt` | shared runtime | 保存每次 agent 调用返回的原始 response，便于排查 JSON 提取与合同校验问题 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/final/review_final.md` | `review_pipeline/agents/review_editor.py` | 最终综述文本 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/final/claim_citation_final.json` | `review_pipeline/agents/section_writer.py` | 最终 claim-citation 文件 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/final/reference_registry_final.json` | shared runtime | 最终引用注册表 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/final/reference_citation_map.json` | shared runtime | `paper_id -> [n]` 顺序编码映射与重排后的注册表快照 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/final/audit_summary.json` | `review_pipeline/agents/auditor.py` | 最终审计摘要，字段形状与 `auditor_report.json` 保持一致 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/evaluation/<judge_profile>_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 主 judge 请求、原始响应、逐轮结果与聚合结果 |
+| `runs/topics/<topic_id>/multi_agent/<run_id>/evaluation/<judge_profile>_expert_simulation/` | `review_pipeline/evaluation/expert_simulation.py` | LLM 专家角色模拟评价输入、原始响应与评分结果 |
 
 单智能体基线当前另有一组独立产物：
 
 | 路径 | 当前生成者 | 用途 |
 |---|---|---|
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/input_payload.json` | `review_pipeline/single_agent_baseline.py` | 固化单智能体输入包，供后续 judge 与论文复盘使用 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/prompt.txt` | `review_pipeline/single_agent_baseline.py` | 保存单次调用的最终 prompt |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/output_raw.txt` | `review_pipeline/single_agent_baseline.py` | 保存模型原始响应 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/output_parsed.json` | `review_pipeline/single_agent_baseline.py` | 保存经过最小合同校验的结构化输出 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/reference_registry.json` | `review_pipeline/single_agent_baseline.py` | 单智能体最终引用注册表 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/reference_citation_map.json` | `review_pipeline/single_agent_baseline.py` | 单智能体 `paper_id -> [n]` 顺序编码映射 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/review_final.md` | `review_pipeline/single_agent_baseline.py` | 保存可直接给 judge 或人工阅读的顺序编码制综述正文 |
-| `runs/single_agent/<base_run_id>__<representation>[__mock]/evaluation/<judge_profile>_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 单智能体主 judge 请求、原始响应与聚合结果 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/input_payload.json` | `review_pipeline/single_agent_baseline.py` | 固化单智能体输入包，供后续 judge 与论文复盘使用 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/prompt.txt` | `review_pipeline/single_agent_baseline.py` | 保存单次调用的最终 prompt |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/output_raw.txt` | `review_pipeline/single_agent_baseline.py` | 保存模型原始响应 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/output_parsed.json` | `review_pipeline/single_agent_baseline.py` | 保存经过最小合同校验的结构化输出 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/reference_registry.json` | `review_pipeline/single_agent_baseline.py` | 单智能体最终引用注册表 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/reference_citation_map.json` | `review_pipeline/single_agent_baseline.py` | 单智能体 `paper_id -> [n]` 顺序编码映射 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/review_final.md` | `review_pipeline/single_agent_baseline.py` | 保存可直接给 judge 或人工阅读的顺序编码制综述正文 |
+| `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/evaluation/<judge_profile>_absolute/` | `review_pipeline/evaluation/absolute_judge.py` | 单智能体主 judge 请求、原始响应与聚合结果 |
 
 当前还存在但未自动并入主流程的产物：
 
 1. `claim_citation_validation.json`
 2. `reference_consistency_report.json`
-3. `runs/experiment_run_registry.csv`
-4. `runs/judge_absolute_scores.csv`
-5. `runs/llm_expert_simulation_scores.csv`
-6. `runs/aggregated/experiment_summary.json`
+3. `runs/topics/<topic_id>/summaries/experiment_run_registry.csv`
+4. `runs/topics/<topic_id>/summaries/judge_absolute_scores.csv`
+5. `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.csv`
+6. `runs/topics/<topic_id>/summaries/aggregated/experiment_summary.json`
 
 ---
 
@@ -608,7 +608,7 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 | 运行配置语义 | `run.yaml v2`：`graph_profile + enabled_agents + revision_loops + execution` | 当前已切到 `v2` 字段结构，但仍通过最小规范化层消费，且依赖 `parse_simple_yaml` | 配置外形已对齐，图语义执行仍未落地 |
 | agent 调度 | 由 `graph_profile + enabled_agents + revision_loops` 编译出的图驱动 | 当前按 `graph.enabled_agents` 过滤后仍由 `review_pipeline/orchestrator.py` 固定顺序调度 | 已去掉 `agents.order` 依赖，但仍不是图编译调度 |
 | 局部循环 | 在 `run.yaml v2` 中声明，并由 `LangGraph` 路由执行 | 当前没有自动回路 | 无法支持完整修订实验 |
-| manifest 冻结 | 作为主流程阶段 0 标配 | shared runtime 已自动写 `runs/<run_id>/manifest.json`，`freeze_config.py` 仅保留兼容 wrapper | 该差异已收口，run 级复现链路与 artifact 索引已对齐 |
+| manifest 冻结 | 作为主流程阶段 0 标配 | shared runtime 已自动写 `runs/topics/<topic_id>/multi_agent/<run_id>/manifest.json`，`freeze_config.py` 仅保留兼容 wrapper | 该差异已收口，run 级复现链路与 artifact 索引已对齐 |
 | `claim_citation` 归属 | 由 Comparator 提供初始 seed，并由后续阶段回填最终 trace | 当前由 runtime 聚合各章 `section_claim_trace` 形成最终全局 `claim_citation` | 与目标边界已基本对齐，仍保留旧运行目录兼容层 |
 | 独立验证接入 | 自动并入主流程 | 当前仍是独立 CLI | 主流程完成后仍需额外显式验证 |
 | 运行目录结构 | 分 agent、带版本化目录 | 当前已使用 `00_prepare/` 到 `06_auditor/` 的分阶段版本化目录，并保留 `final/` 稳定交付路径 | 与目标态已经大体对齐，仍需继续收口 legacy 输出配置兼容层 |
@@ -797,36 +797,59 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 ### 当前运行目录结构
 
-当前真实运行目录不再以单层 `intermediate/` 作为主结构，而是：
+当前真实运行目录已经按 `topic_id` 收口，`runs/` 根目录只保留 `topics/`、`archive/`、`tmp/` 三类入口：
 
 ```text
-runs/<run_id>/
-  run_index.json
-  task_history.json
-  logs/
-  00_prepare/
-  01_planner/
-  02_comparator/
-  03_sections/
-  04_intro_conclusion/
-  05_review_editor/
-  06_auditor/
-  final/
+runs/
+  topics/
+    <topic_id>/
+      multi_agent/
+        <run_id>/
+          run_index.json
+          task_history.json
+          logs/
+          00_prepare/
+          01_planner/
+          02_comparator/
+          03_sections/
+          04_intro_conclusion/
+          05_review_editor/
+          06_auditor/
+          final/
+      single_agent/
+        <base_run_id>__<representation>/
+      summaries/
+        experiment_run_registry.csv
+        judge_absolute_scores.csv
+        llm_expert_simulation_scores.csv
+        aggregated/
+        logs/
+  archive/
+    <legacy_dev_or_live_run>/
+  tmp/
+    mock/
+      topics/
+        <topic_id>/
+    tests/
+    schema_runtime/
 ```
 
 其中：
 
-1. `run_index.json` 为 workbench 的 run 列表、对比和详情页提供机器可读摘要
-2. `task_history.json` 为任务历史和运行时间线提供统一入口
-3. 各阶段中间产物采用 `_v1` 命名
-4. `final/` 继续保留稳定最终交付路径
+1. 正式多智能体默认写入 `runs/topics/<topic_id>/multi_agent/<run_id>/`
+2. 正式单智能体默认写入 `runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/`
+3. topic 级实验汇总默认写入 `runs/topics/<topic_id>/summaries/`
+4. `run_index.json` 仍为 workbench 的 run 列表、对比和详情页提供机器可读摘要
+5. `task_history.json` 仍为任务历史和运行时间线提供统一入口
+6. 各阶段中间产物仍采用 `_v1` 命名
+7. `final/` 继续保留稳定最终交付路径
 
 ### 当前单智能体基线目录结构
 
-独立单智能体基线不写入 `runs/<run_id>/`，而是写到：
+独立单智能体基线不再写入旧的 `runs/single_agent/` 根目录，而是写到：
 
 ```text
-runs/single_agent/<base_run_id>__<representation>[__mock]/
+runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/
   input_payload.json
   prompt.txt
   output_raw.txt
@@ -838,7 +861,21 @@ runs/single_agent/<base_run_id>__<representation>[__mock]/
 
 1. `<base_run_id>` 默认取自 `runtime.run_id`
 2. `<representation>` 当前直接反映单智能体基线的 `none / r1 / r3 / r5` 选择
-3. `__mock` 后缀表示本次运行未调用真实模型
+3. mock 运行改为进入 `runs/tmp/mock/topics/<topic_id>/single_agent/<base_run_id>__<representation>__mock/`
+
+### 过渡兼容清单
+
+当前仍保留的最小兼容点如下：
+
+1. 如果 CLI 显式传入旧的 `runs/experiment_run_registry.csv`、`runs/judge_absolute_scores.csv`、`runs/llm_expert_simulation_scores.csv` 等旧路径，批处理脚本仍会读取。
+2. workbench 仍继续扫描 `runs/**/run_index.json`，因此能够同时列出旧 run 和新 run。
+3. topic 状态面板会优先选正式 multi-agent run；`runs/archive/` 与 `runs/tmp/` 不属于正式统计树。
+
+当前明确不再兼容的行为：
+
+1. 新运行不会再同时写新路径和旧根目录路径。
+2. 批处理脚本默认不会再把 summaries 写回 `runs/` 根目录。
+3. 旧 `_mock/`、`tmp_artifacts/`、`_tmp_*` 与旧 root summaries 只通过一次性迁移脚本处理，不再保留长期默认读取。
 
 ### 新增文档
 
@@ -870,7 +907,7 @@ runs/single_agent/<base_run_id>__<representation>[__mock]/
 1. `重建 papers.jsonl`：`source_table.xlsx -> papers.jsonl`
 2. `构建研究亮点工件`：`papers.jsonl -> highlight_representations/manifest.json`
 3. `生成 R3/R5 响应`：`papers.jsonl -> highlight_representations/<representation>_responses/`
-4. `运行主流程`：`papers.jsonl -> runs/<run_id>/run_index.json`
+4. `运行主流程`：`papers.jsonl -> runs/topics/<topic_id>/multi_agent/<run_id>/run_index.json`
 
 ## 2026-04-14 Planner / Highlight 收口结果补充
 
@@ -899,4 +936,4 @@ runs/single_agent/<base_run_id>__<representation>[__mock]/
 2. `review_pipeline/evaluation/expert_simulation.py` 已切换为 3 维、`1-10` 分制专家角色模拟评价协议，保留 `cross_paper_synthesis / grounding / scholarly_support_value`。
 3. `prompts/review_absolute_judge.md` 与 `prompts/review_expert_simulation.md` 当前都会直接向模型暴露维度定义、评分锚点与操作规则，不再只依赖仓库文档描述 rubric。
 4. `review_pipeline/experiments/judge_matrix.py`、`review_pipeline/experiments/expert_simulation_matrix.py` 与聚合测试口径已同步到新维度集合。
-5. 旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 当前应视为失效结果，必须清理后重跑，不能与新协议结果混用。
+5. 旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、旧根目录 `runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 当前应视为失效结果，必须清理后重跑，不能与新的 `runs/topics/<topic_id>/summaries/` 结果混用。
