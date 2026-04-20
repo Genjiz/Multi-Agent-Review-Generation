@@ -40,25 +40,31 @@ Keywords: automatic review generation; research highlights; multi-agent systems;
 
 ## 2 相关研究与研究背景
 
-### 2.1 自动综述生成与学术长文本生成
+自动综述生成既关系到学术文本生成能力，也关系到学术知识组织的可操作形式。围绕本文的研究问题，第二章不再泛泛回顾大模型写作或多智能体系统，而是聚焦三个层面：其一，自动综述生成这一任务本身如何从科学摘要走向相对独立的问题域；其二，摘要、贡献摘要与研究亮点这类论文信息单元各自适合支撑什么样的跨文献综合；其三，多阶段组织框架为什么更可能释放高密度贡献线索的价值。
 
-自动综述生成是科学文本生成研究中的重要分支，相关工作通常关注如何从给定文献集合中提炼主题、组织结构并生成具备概括性和可读性的综述文本。早期研究多从科学文献摘要切入，例如利用引用摘要网络生成论文摘要 [1]，或者结合 citation context 与篇章结构提升科学文章摘要质量 [2]。随着科学文本处理任务的扩展，研究进一步发展到基于 citance 的情境化科学论文摘要 [3]，说明自动综述与科学摘要生成已经从单篇压缩逐步走向面向跨文献关系的内容组织。
+### 2.1 自动综述生成与科学长文本生成任务演进
 
-近年来，大模型显著增强了长文本生成能力，也为自动综述生成提供了新的技术基础。Shao 等提出的 STORM 将“检索研究、多视角提问与大纲生成”作为长文写作前置阶段，以支持从零开始的长篇知识型文章生成 [7]；Wang 等提出的 AutoSurvey 通过检索、提纲生成、分节写作、整合与迭代来自动完成综述写作 [8]；Liu 等则将相关工作生成任务拆解为选择、阅读与写作等多个协同环节，强调全文阅读和跨论文关系建模 [9]。这些工作表明，多阶段组织已经成为自动综述与学术长文本生成的重要方向，但现有研究更多关注“如何生成”，对“哪些输入信息更适合作为综述生成的高密度线索”讨论仍不充分。
+自动综述生成的技术起点，与科学文本摘要和引文语境建模密切相关。早期研究主要围绕如何压缩单篇论文或利用引用信息重构论文要点展开，例如 Qazvinian 等利用 citation summary network 生成科学论文摘要 [1]，Cohan 等进一步结合 citation context 与篇章结构提升科学文章摘要质量 [2]。这一路线的共同特点是先解决“如何从科学论文中提取核心内容”，并逐步从单篇压缩走向结构化内容组织，为后续跨文献综合奠定基础。
 
-### 2.2 摘要与研究亮点作为论文信息单元
+随着任务目标从单篇摘要扩展到文献集合级组织，automatic literature review generation 开始形成相对独立的问题域。Kasanishi 等提出 SciReviewGen 数据集并系统化定义自动文献综述生成任务 [3]，说明该方向已经不再只是科学摘要任务的附属变体，而开始拥有专门的数据资源和评价场景。进入大模型阶段后，自动综述进一步呈现出显式的流程化特征。Shao 等提出的 STORM 将检索研究、多视角提问与大纲生成前置到长文写作流程中 [4]，Wang 等提出的 AutoSurvey 则通过检索、提纲生成、分节写作与整合迭代自动完成综述写作 [5]。这些工作表明，自动综述生成已经从“生成一段较长说明”演化为“围绕主题组织多阶段长文本生产”的系统性任务。
 
-摘要长期是学术信息检索、主题识别和文献理解中的关键载体，也是自动综述生成中最容易获得、最常被使用的输入信息。其优势在于格式相对稳定、包含研究目标与主要结果，并且在大规模处理场景中具有较好的可获取性。然而，摘要并不必然等同于最适合跨文献综合的输入单元。
+从图情语境看，生成式自动文摘研究也已积累出较为清晰的发展脉络。赵洪对生成式自动文摘深度学习方法的综述表明，学术文本压缩、信息抽取与自然语言生成正在持续融合 [6]。不过，现有自动综述与长文本生成研究的主要关注点，仍然集中在检索、规划、写作与整合等流程组织上；相较之下，对于“哪些输入信息更适合作为跨文献综合的高密度线索”，相关讨论还不充分。本文由此把问题进一步收束到输入信息层。
 
-已有研究指出，仅使用标题和摘要虽然可以降低长序列处理成本，但往往会遗漏论文中的重要方面。Kontoulis 等在科学文献关键词抽取研究中指出，标题与摘要虽然在关键词密度上较高，但经常遗漏论文的重要内容，因此需要借助其他信息弥补损失 [4]。Syed 等也指出，面向 abstracts 的科学论文摘要并不天然适合表达论文与其引用关系之间的对应信息 [3]。这意味着，在跨文献比较和贡献对齐任务中，摘要更像是论文内部的压缩表示，而不是直接面向跨论文综合的高密度贡献单元。
+### 2.2 摘要、贡献摘要与研究亮点作为论文信息单元
 
-研究亮点信息通常以项目符号方式提炼论文最重要的贡献、发现或创新点，更强调“这篇论文最值得被记住的内容”。与本文问题最接近的相关研究，主要来自贡献导向的科学文本表示。Hayashi 等提出 disentangled paper summarization，将 scientific paper summarization 拆分为 contribution 与 context 两类摘要，以更清晰地暴露论文的新发现和已有背景 [5]；ScienceIE 任务则通过关键短语与关系抽取理解科学文献中关于任务、过程和材料的结构化信息 [6]。这些工作说明，相比面向整篇论文的统一摘要，面向贡献单元的表达更适合后续知识组织。然而，现有研究更多关注自动抽取或自动生成贡献表示，较少直接考察作者原始提供的 research highlights 是否能够作为自动综述生成的有效辅助输入。本文正是在这一空缺上展开实验。
+摘要之所以长期成为自动综述生成的默认输入，一方面是因为其结构相对稳定、可获取性强，另一方面也因为它通常覆盖研究目标、方法与主要结果，能够为系统提供论文级压缩表示。然而，摘要服务的首先是单篇论文的整体概述，而不一定是跨文献比较所需的高密度贡献表达。对自动综述而言，输入信息不仅要帮助模型“知道一篇论文写了什么”，还要帮助模型“看清多篇论文之间最值得比较的差异与联系”。
 
-### 2.3 多智能体框架与学术写作支持
+已有研究显示，标题与摘要虽然信息密度较高，但并不天然足以支撑完整的跨文献综合。Kontoulis 等指出，仅依赖标题与摘要进行关键短语抽取时，经常会遗漏论文中的重要方面 [7]；Syed 等关于 citance-contextualized summarization 的研究也表明，面向 abstract 的论文压缩表示并不天然适合表达论文与外部引用语境之间的对应关系 [8]。这意味着，在综述生成场景中，摘要更像是面向单篇论文的压缩入口，而不是直接面向跨文献贡献对齐的最优信息单元。
 
-多智能体框架近年来被广泛用于复杂生成任务，通过将规划、分析、写作和审查拆分到不同节点，提高长文本任务的过程可控性和中间结果可审计性。在学术写作场景中，这种分工尤其适合处理“先规划、后比较、再分段写作、最后全局审校”的任务链路。前述 STORM、AutoSurvey 和 Select-Read-Write 虽然技术路径不同，但都呈现出同一个趋势：长文写作质量不仅取决于最终写作模型，还取决于前置检索、大纲组织、局部阅读和中间记忆更新等步骤 [7-9]。
+因此，越来越多研究开始转向 contribution-oriented representation。Hayashi 等提出将科学论文摘要拆分为 contribution 与 context 两类表示，以更清晰地暴露新发现与既有背景 [9]。在中文图情语境中，温浩对科技文摘创新点语义识别与分类的研究表明，摘要中的创新贡献可以被进一步显式识别 [12]；周海晨等则直接将学术创新贡献作为全文本中的识别对象 [13]；程齐凯等关于问题与方法抽取的研究进一步说明，学术文本中的高价值功能单元可以被自动定位 [14]。这些工作共同说明，相较于统一的论文摘要，围绕创新点、贡献点和问题方法单元建立更加细粒度的表示，更有利于后续的知识组织与跨文献综合。
 
-但需要指出的是，多智能体并非本文唯一的研究重点。本文引入单智能体基线，正是为了避免将所有性能变化都归因于多智能体结构本身，而是进一步回答：当输入中增加研究亮点信息时，这种信息增益是否在不同架构中都能表现出来，以及其增益是否更容易在多阶段组织框架中被释放。换言之，本文借鉴多智能体长文本生成的组织思想，但研究重点仍然收束于“输入信息层的有效性”这一问题。
+研究亮点信息则进一步把这一思路推进到作者原始提供的结果导向表达。Cagliero 和 La Quatra 指出，highlights 通常由作者以短句列表方式概括论文的主要发现，其目标与摘要并不完全相同，更强调结果导向与快速把握 [10]；后续基于 Transformer 的 highlights extraction 研究也说明，研究亮点已经形成相对稳定的方法积累 [11]。换言之，现有研究要么关注高价值贡献单元的自动抽取或自动生成，要么关注自动综述系统的整体流程设计，较少直接检验作者原始提供的 research highlights 能否作为自动综述生成的有效辅助输入。本文正是在这一空缺上展开实证分析。
+
+### 2.3 多阶段/多智能体学术写作框架及其对输入增强的启发
+
+长文本学术写作的另一条重要发展线索，是生成过程从单次生成转向显式的分阶段组织。无论是 STORM 对前写作研究与大纲规划的强调 [4]，还是 AutoSurvey 对检索、提纲、分节写作与整合流程的拆解 [5]，都说明长文本质量并不只由最终写作模型决定，而与中间步骤中的信息筛选、结构规划和局部整合密切相关。对于自动综述生成而言，这种组织方式的重要性在于，它为不同类型的信息提供了分阶段被消费和校验的机会。
+
+与本文问题最接近的是 Liu 等提出的 Select, Read, and Write 框架。该研究将 related work generation 明确拆解为选择、阅读和写作等协同环节，并强调全文阅读、跨论文关系建模与中间表示在结果质量中的作用 [15]。这为本文提供了直接启发：研究亮点信息这类高密度贡献线索，未必会在单次生成中自动转化为更优综述，但在多阶段组织框架中，它更有可能被逐步用于比较组织、章节写作和研究空白提炼。因此，本文引入多智能体并不是为了把多智能体本身作为唯一研究对象，而是为了检验研究亮点信息是否更容易在分阶段组织框架中释放价值。
 
 ## 3 研究设计与方法
 
@@ -241,23 +247,31 @@ Keywords: automatic review generation; research highlights; multi-agent systems;
 
 [2] COHAN A, GOHARIAN N. Scientific article summarization using citation-context and article's discourse structure[C]//Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing. Lisbon: Association for Computational Linguistics, 2015: 390-400.
 
-[3] SYED S, HAKIMI A D, AL-KHATIB K, et al. Citance-contextualized summarization of scientific papers[C]//Findings of the Association for Computational Linguistics: EMNLP 2023. Singapore: Association for Computational Linguistics, 2023: 8551-8568.
+[3] KASANISHI T, ISONUMA M, MORI J, et al. SciReviewGen: a large-scale dataset for automatic literature review generation[C]//Findings of the Association for Computational Linguistics: ACL 2023. Toronto: Association for Computational Linguistics, 2023: 6695-6715.
 
-[4] KONTOULIS C G, PAPAGIANNOPOULOU E, TSOUMAKAS G. Keyphrase extraction from scientific articles via extractive summarization[C]//Proceedings of the Second Workshop on Scholarly Document Processing. Online: Association for Computational Linguistics, 2021: 49-55.
+[4] SHAO Y, JIANG Y, KANELL T, et al. Assisting in writing Wikipedia-like articles from scratch with large language models[C]//Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers). Mexico City: Association for Computational Linguistics, 2024: 6252-6278.
 
-[5] HAYASHI H, KRYSCINSKI W, MCCANN B, et al. What's new? Summarizing contributions in scientific literature[C]//Proceedings of the 17th Conference of the European Chapter of the Association for Computational Linguistics. Dubrovnik: Association for Computational Linguistics, 2023: 1019-1031.
+[5] WANG Y, GUO Q, YAO W, et al. AutoSurvey: large language models can automatically write surveys[C]//Advances in Neural Information Processing Systems 37. Red Hook: Curran Associates, 2024.
 
-[6] AUGENSTEIN I, DAS M, RIEDEL S, et al. SemEval 2017 task 10: ScienceIE - extracting keyphrases and relations from scientific publications[C]//Proceedings of the 11th International Workshop on Semantic Evaluation. Vancouver: Association for Computational Linguistics, 2017: 546-555.
+[6] 赵洪. 生成式自动文摘的深度学习方法综述[J]. 情报学报, 2020, 39(3): 330-344.
 
-[7] SHAO Y, JIANG Y, KANELL T, et al. Assisting in writing Wikipedia-like articles from scratch with large language models[C]//Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers). Mexico City: Association for Computational Linguistics, 2024: 6252-6278.
+[7] KONTOULIS C G, PAPAGIANNOPOULOU E, TSOUMAKAS G. Keyphrase extraction from scientific articles via extractive summarization[C]//Proceedings of the Second Workshop on Scholarly Document Processing. Online: Association for Computational Linguistics, 2021: 49-55.
 
-[8] WANG Y, GUO Q, YAO W, et al. AutoSurvey: large language models can automatically write surveys[C]//Advances in Neural Information Processing Systems 37. Red Hook: Curran Associates, 2024.
+[8] SYED S, HAKIMI A D, AL-KHATIB K, et al. Citance-contextualized summarization of scientific papers[C]//Findings of the Association for Computational Linguistics: EMNLP 2023. Singapore: Association for Computational Linguistics, 2023: 8551-8568.
 
-[9] LIU X, SONG R, WANG X, et al. Select, read, and write: a multi-agent framework of full-text-based related work generation[C]//Findings of the Association for Computational Linguistics: ACL 2025. Vienna: Association for Computational Linguistics, 2025: 7009-7028.
+[9] HAYASHI H, KRYSCINSKI W, MCCANN B, et al. What's new? Summarizing contributions in scientific literature[C]//Proceedings of the 17th Conference of the European Chapter of the Association for Computational Linguistics. Dubrovnik: Association for Computational Linguistics, 2023: 1019-1031.
 
-[10] ZHENG L, CHIANG W L, SHENG Y, et al. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena[C]//Advances in Neural Information Processing Systems 36. Red Hook: Curran Associates, 2023.
+[10] CAGLIERO L, LA QUATRA M. Extracting highlights of scientific articles: a supervised summarization approach[J]. Expert Systems with Applications, 2020, 160: 113659.
 
-[11] STOLFO A. Groundedness in retrieval-augmented long-form generation: an empirical study[C]//Findings of the Association for Computational Linguistics: NAACL 2024. Mexico City: Association for Computational Linguistics, 2024: 1537-1552.
+[11] LA QUATRA M, CAGLIERO L, BARALIS E. Transformer-based highlights extraction from scientific papers[J]. Knowledge-Based Systems, 2022, 252: 109382.
+
+[12] 温浩. 科技文摘创新点语义识别与分类方法研究[J]. 情报学报, 2019, 38(3): 249-256.
+
+[13] 周海晨, 郑德俊, 郦天宇. 学术全文本的学术创新贡献识别探索[J]. 情报学报, 2020, 39(8): 845-851.
+
+[14] 程齐凯, 李鹏程, 张国标, 陆伟. 学术文本词汇功能识别——基于标题生成策略和注意力机制的问题方法抽取[J]. 情报学报, 2021, 40(1): 43-52.
+
+[15] LIU X, SONG R, WANG X, et al. Select, read, and write: a multi-agent framework of full-text-based related work generation[C]//Findings of the Association for Computational Linguistics: ACL 2025. Vienna: Association for Computational Linguistics, 2025: 7009-7028.
 
 ## 作者简介
 
