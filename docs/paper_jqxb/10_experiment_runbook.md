@@ -1,183 +1,106 @@
-# 实验运行手册
+# 正式实验执行手册
 
-## 1. 文档目的
+## 1. 文档定位
 
-本文档定义本轮“多模型生成 + 多模型主 judge + LLM 专家角色模拟评价 + 统计聚合”的正式执行顺序。
+本文档服务于当前论文主线：完成四组条件的生成实验，并汇总多模型评价器绝对评分结果，最终回填主稿第四、五章。
 
-目标是保证：
+当前口径说明：
 
-1. 生成、评价和聚合脚本使用统一口径
-2. 论文图表都能回溯到脚本导出的原始记录
-3. mock 演练与正式 live run 的命令路径保持一致
+1. 正文正式评价层只保留多模型评价器绝对评分。
+2. 引用审计、专家角色模拟评价等内容不再作为当前主稿必须完成的步骤。
+3. 本手册既说明“正式实验应该如何执行”，也说明“当前主稿需要哪些最小回填结果”。
 
-当前评价协议补充说明：
+## 2. 执行目标
 
-1. 主 judge 已切换为 6 维、`1-10` 分制。
-2. LLM 专家角色模拟评价已切换为 3 维、`1-10` 分制。
-3. 若 `runs/` 下仍保留旧协议生成的评价结果，必须先清理再重跑，不能与新协议结果混用。
+需要完成的最小结果集如下：
 
-## 2. 总体阶段
+1. 四组条件 × 三类生成模型 × 三次重复的综述生成结果
+2. `GLM / Kimi / Qwen` 三类评价器对全部候选综述的绝对评分结果
+3. 条件级总体均值、`95%` 置信区间和关键成对比较
+4. 至少 `1-2` 个代表性案例，用于第五章案例分析
 
-本轮正式实验建议拆成 5 个阶段：
+## 3. 推荐执行顺序
 
-1. 准备 `.env` 模型档案与输入数据
-2. 运行生成矩阵
-3. 运行主 judge 矩阵
-4. 运行 LLM 专家角色模拟评价
-5. 聚合统计并回填论文
+### 3.1 运行生成矩阵
 
-## 3. 阶段 1：准备模型档案与输入
+先完成四组条件的生成实验，确保下列信息落盘：
 
-### 3.1 必备输入
+1. `run_id`
+2. 条件标签
+3. 生成模型标签
+4. 最终综述文本路径
+5. 参考文献注册表路径
 
-正式开跑前需要确认：
+### 3.2 运行多模型绝对评分
 
-1. `configs/run.yaml`
-2. `papers.jsonl`
-3. `highlight_representations/`
-4. `.env` 中的三组模型档案
+对每篇综述分别使用 `GLM / Kimi / Qwen` 三个评价器打分，并统一输出：
 
-### 3.2 `.env` 档案字段
+1. 六个评分维度
+2. 总体均值
+3. 评价器标识
 
-本轮统一通过 `.env` 驱动模型 profile，不再在 `run.yaml` 中硬编码厂商模型。
+### 3.3 汇总统计结果
 
-至少需要配置：
+将评分结果聚合为：
 
-```dotenv
-DEEPSEEK_MODEL=...
-DEEPSEEK_BASE_URL=...
-DEEPSEEK_API_KEY=...
+1. 条件级总体结果
+2. 关键条件对比较结果
+3. 分维度均值结果
 
-MINIMAX_MODEL=...
-MINIMAX_BASE_URL=...
-MINIMAX_API_KEY=...
+### 3.4 回填论文正文
 
-GLM_MODEL=...
-GLM_BASE_URL=...
-GLM_API_KEY=...
-```
+优先回填：
 
-### 3.3 主题表述
+1. 表 3：条件级总体结果
+2. 表 4：关键成对比较
+3. 第五章中的总体结果分析段
+4. 第五章中的分维度分析段
+5. 第五章中的典型案例段
 
-论文与结果表统一使用：
+## 4. 第四章回填要求
 
-`自然语言处理关键任务与方法研究主题下的 50 篇论文`
+第四章当前应固定为以下三节：
 
-脚本内部仍可保留 `topic_id`，但正文与汇总表不再以 `topic_001` 呈现主题。
+1. `4.1 实验数据与样本来源`
+2. `4.2 实验矩阵与可比性控制`
+3. `4.3 多模型评价器绝对评分设计`
 
-## 4. 阶段 2：运行生成矩阵
+写作时要注意：
 
-### 4.1 mock 演练
+1. 不再写“分层评价体系”
+2. 不再写“引用审计与可追溯性分析”
+3. 不再写“专家角色模拟评价”
+4. 图 3 只说明实验矩阵与绝对评分流程
 
-正式 live run 前，建议先做一次 mock 演练：
+## 5. 第五章回填要求
 
-```powershell
-conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs --mock
-```
+第五章当前应固定为以下三节：
 
-### 4.2 正式生成
+1. `5.1 条件级总体结果`
+2. `5.2 分维度结果与生成架构差异分析`
+3. `5.3 典型案例与边界分析`
 
-```powershell
-conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs
-```
+写作时要注意：
 
-### 4.3 预期产物
+1. 主结论只能基于多模型绝对评分展开
+2. 案例分析只围绕代表性综述片段和对应评分维度解释
+3. 不再预留引用审计表和专家角色模拟评价表
 
-执行完成后应得到：
+## 6. 当前完成度判断标准
 
-1. `runs/experiment_run_registry.csv`
-2. 36 条生成运行记录
-3. 每条记录对应的 `run_id / review_file / reference_registry_file`
+可视为“满足当前论文主线”的最低条件是：
 
-## 5. 阶段 3：运行主 judge 矩阵
+1. 四组条件的正式生成结果已经齐全
+2. 三类评价器的绝对评分已经齐全
+3. 条件级表格和关键比较表可回填
+4. 第四、五章不再依赖未完成的补充评价模块
 
-### 5.1 mock 演练
+## 7. 当前不再纳入主线的任务
 
-```powershell
-conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --run-registry runs/experiment_run_registry.csv --experiment-root runs --mock
-```
+以下任务即使仓库仍保留代码，也不再是当前主稿完成的前置条件：
 
-### 5.2 正式评分
+1. 多智能体引用审计结果汇总
+2. 专家角色模拟评价结果汇总
+3. 与这些补充评价直接绑定的论文表格回填
 
-```powershell
-conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --run-registry runs/experiment_run_registry.csv --experiment-root runs
-```
-
-### 5.3 预期产物
-
-执行完成后应得到：
-
-1. `runs/judge_absolute_scores.csv`
-2. `runs/judge_absolute_scores.json`
-3. 共 `108` 条主评价记录
-4. 所有主 judge 记录均应符合 6 维、`1-10` 分制的新协议
-
-## 6. 阶段 4：运行 LLM 专家角色模拟评价
-
-### 6.1 抽样原则
-
-该阶段不对全部 36 篇综述打分，而是：
-
-1. 先读取主 judge 结果
-2. 按“生成模型 × 条件”分层
-3. 每层选总分居中的 1 篇
-4. 共抽样 12 篇
-
-### 6.2 mock 演练
-
-```powershell
-conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --judge-scores runs/judge_absolute_scores.csv --experiment-root runs --mock
-```
-
-### 6.3 正式运行
-
-```powershell
-conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --judge-scores runs/judge_absolute_scores.csv --experiment-root runs
-```
-
-### 6.4 预期产物
-
-执行完成后应得到：
-
-1. `runs/llm_expert_simulation_scores.csv`
-2. `runs/llm_expert_simulation_scores.json`
-3. 共 `36` 条模拟专家评价记录
-4. 所有模拟专家评价记录均应符合 3 维、`1-10` 分制的新协议
-
-## 7. 阶段 5：聚合统计与论文回填
-
-### 7.1 聚合命令
-
-```powershell
-conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --experiment-root runs
-```
-
-### 7.2 预期产物
-
-聚合脚本应导出：
-
-1. `runs/aggregated/experiment_summary.json`
-2. `runs/aggregated/paper_tables/condition_summary.csv`
-3. `runs/aggregated/paper_tables/pairwise_tests.csv`
-4. `runs/aggregated/paper_tables/audit_summary.csv`
-5. `runs/aggregated/paper_tables/expert_simulation_summary.csv`
-
-### 7.3 论文回填顺序
-
-建议按以下顺序回填稿件：
-
-1. 先回填 [09_result_table_templates.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/09_result_table_templates.md) 中的主表与附表
-2. 再更新 [03_manuscript_draft.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/03_manuscript_draft.md) 的方法、结果、讨论与结论
-3. 最后补案例分析图表与代表性 unsupported claim 案例
-
-## 8. 检查清单
-
-正式提交结果前，至少确认以下事项：
-
-1. `experiment_run_registry.csv` 中共有 36 条生成记录
-2. `judge_absolute_scores.csv` 中共有 108 条主评价记录
-3. `llm_expert_simulation_scores.csv` 中共有 36 条补充评价记录
-4. `judge_absolute_scores.csv` 不再包含旧维度字段，且总分按 6 维均值计算
-5. `llm_expert_simulation_scores.csv` 不再包含旧维度字段，且总分按 3 维均值计算
-6. 聚合结果中包含 `condition_summary / pairwise_tests / judge_icc / audit_summary / expert_simulation_summary`
-7. 论文正文不再使用 `topic_001`、`人工盲评`、`单一 DeepSeek judge` 等旧表述
+如后续继续推进，应作为下一轮扩展，而不是阻塞当前成稿。

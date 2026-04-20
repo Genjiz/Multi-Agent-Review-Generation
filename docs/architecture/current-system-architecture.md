@@ -97,7 +97,7 @@
 17. 独立单智能体基线 runner 已可在 `representation = none / r1 / r3 / r5` 条件下生成最小可评测综述工件
 18. 多智能体与单智能体最终综述都会在落盘前统一转成顺序编码制引文，并额外落盘 `reference_citation_map.json`
 19. 已新增 `.env` 驱动的 `review_pipeline/llm/profiles.py`，多智能体、单智能体与 judge 共享同一套模型档案解析逻辑
-20. 已新增 `review_pipeline/evaluation/absolute_judge.py` 与 `scripts/run_review_absolute_judge.py`，支持 `DeepSeek / MiniMax / GLM` 主 judge 绝对评分及聚合
+20. 已新增 `review_pipeline/evaluation/absolute_judge.py` 与 `scripts/run_review_absolute_judge.py`，支持 `DeepSeek / MiniMax / GLM / Qwen / Kimi` 主 judge 绝对评分及聚合
 21. 已新增 `review_pipeline/evaluation/expert_simulation.py`，支持 LLM 专家角色模拟评价的独立 prompt、结果解析与落盘
 22. 已新增 `review_pipeline/experiments/` 包与 `run_generation_matrix / run_judge_matrix / run_llm_expert_simulation / aggregate_experiment_results` 四个批处理脚本
 23. workbench 任务目录已接入 `review_absolute_judge`，可从已有 run 目录直接派生综述与引用注册表路径

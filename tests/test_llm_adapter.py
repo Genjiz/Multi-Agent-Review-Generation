@@ -55,6 +55,27 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
         self.assertEqual(payload["meta"]["n"], 2)
         self.assertEqual(payload["sections"][0]["section_id"], "sec_01")
 
+    def test_extract_json_repairs_unescaped_quote_inside_string_value(self) -> None:
+        text = (
+            "{"
+            "\"judge_model\": \"qwen3.5-plus\", "
+            "\"topic_id\": \"topic_001\", "
+            "\"candidate_id\": \"MA-A_run01\", "
+            "\"scores\": {\"coverage\": 10}, "
+            "\"dimension_reasons\": {"
+            "\"coverage\": \"语言规范，术语使用准确（如“宏观 F1\"、“变分自编码器”）。\""
+            "}, "
+            "\"overall_summary\": \"整体较好。\", "
+            "\"confidence\": 0.95"
+            "}"
+        )
+
+        payload = extract_json_object(text)
+
+        self.assertEqual(payload["judge_model"], "qwen3.5-plus")
+        self.assertEqual(payload["scores"]["coverage"], 10)
+        self.assertIn("宏观 F1", payload["dimension_reasons"]["coverage"])
+
     def test_extract_invalid_raises(self) -> None:
         with self.assertRaises(ValueError):
             extract_json_object("not json")
@@ -81,6 +102,50 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
             self.assertEqual(model.kwargs["extra_body"], {"enable_thinking": True})
             self.assertNotIn("temperature", model.kwargs)
             self.assertNotIn("max_tokens", model.kwargs)
+        finally:
+            sys.modules.pop("fake_adapter_mod", None)
+
+    def test_create_model_passes_timeout(self) -> None:
+        fake_mod = types.ModuleType("fake_adapter_mod")
+
+        class FakeModel:
+            def __init__(self, **kwargs) -> None:
+                self.kwargs = kwargs
+
+        fake_mod.FakeModel = FakeModel
+        sys.modules["fake_adapter_mod"] = fake_mod
+        try:
+            cfg = LLMRuntimeConfig(
+                adapter="fake_adapter_mod.FakeModel",
+                model="x-model",
+                temperature=None,
+                max_tokens=None,
+                timeout=45.0,
+            )
+            model = create_model(cfg)
+            self.assertEqual(model.kwargs["timeout"], 45.0)
+        finally:
+            sys.modules.pop("fake_adapter_mod", None)
+
+    def test_create_model_passes_max_retries(self) -> None:
+        fake_mod = types.ModuleType("fake_adapter_mod")
+
+        class FakeModel:
+            def __init__(self, **kwargs) -> None:
+                self.kwargs = kwargs
+
+        fake_mod.FakeModel = FakeModel
+        sys.modules["fake_adapter_mod"] = fake_mod
+        try:
+            cfg = LLMRuntimeConfig(
+                adapter="fake_adapter_mod.FakeModel",
+                model="x-model",
+                temperature=None,
+                max_tokens=None,
+                max_retries=0,
+            )
+            model = create_model(cfg)
+            self.assertEqual(model.kwargs["max_retries"], 0)
         finally:
             sys.modules.pop("fake_adapter_mod", None)
 
@@ -171,6 +236,23 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
 
         self.assertEqual(out["topic_id"], "topic_001")
         self.assertEqual(model.calls, 2)
+
+    def test_invoke_json_review_absolute_judge_rejects_nested_scores_fragment(self) -> None:
+        class FragmentModel:
+            def invoke(self, _request: str):
+                class Response:
+                    content = "<think>{\"coverage\": 10}</think>"
+
+                return Response()
+
+        with self.assertRaises(RuntimeError):
+            invoke_json(
+                model=FragmentModel(),
+                agent_name="review_absolute_judge",
+                prompt_text="prompt",
+                payload={"x": 1},
+                max_retries=0,
+            )
 
     def test_invoke_json_saves_request_and_raw_response(self) -> None:
         class CaptureModel:

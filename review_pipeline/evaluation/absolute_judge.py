@@ -37,6 +37,8 @@ LEGACY_DIMENSION_LABEL_ALIASES = {
 }
 JUDGE_PROMPT_VERSION = "v2"
 JUDGE_AGENT_NAME = "review_absolute_judge"
+DEFAULT_JUDGE_MAX_RETRIES = 0
+DEFAULT_JUDGE_TIMEOUT_SECONDS = 180.0
 
 
 def resolve_absolute_judge_output_dir(review_file: Path, judge_profile: str = "deepseek") -> Path:
@@ -197,6 +199,10 @@ def _build_runtime_model(config_path: Path, llm_profile: str | None = None) -> A
         profile_override=llm_profile,
     )
     runtime_cfg, resolved_llm_cfg = build_llm_runtime_config(llm_cfg)
+    if runtime_cfg.max_retries is None:
+        runtime_cfg.max_retries = DEFAULT_JUDGE_MAX_RETRIES
+    if runtime_cfg.timeout is None:
+        runtime_cfg.timeout = DEFAULT_JUDGE_TIMEOUT_SECONDS
     return create_model(runtime_cfg), str(resolved_llm_cfg.get("model")), str(resolved_llm_cfg.get("profile") or "deepseek")
 
 
@@ -332,8 +338,11 @@ def run_absolute_judge(
                 request_dump_path=request_dump_path,
                 response_dump_path=response_dump_path,
             )
-        raw_result["judge_family"] = str(raw_result.get("judge_family") or judge_profile)
-        raw_result["judge_model"] = str(raw_result.get("judge_model") or judge_model_name)
+        raw_result["judge_family"] = judge_profile
+        if use_mock:
+            raw_result["judge_model"] = str(raw_result.get("judge_model") or judge_model_name)
+        else:
+            raw_result["judge_model"] = judge_model_name
         raw_result["topic_id"] = str(raw_result.get("topic_id") or topic_id)
         raw_result["candidate_id"] = str(raw_result.get("candidate_id") or candidate_id)
         parsed_result = parse_absolute_judge_output(raw_result)
@@ -368,7 +377,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--candidate-id", required=True)
     parser.add_argument("--condition-id", required=True)
     parser.add_argument("--repeat-count", type=int, default=3)
-    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm"])
+    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm", "qwen", "kimi"])
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=None)
     return parser.parse_args(argv)

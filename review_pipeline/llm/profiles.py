@@ -12,6 +12,8 @@ PROFILE_ENV_MAP: dict[str, tuple[str, str, str]] = {
     "deepseek": ("DEEPSEEK_MODEL", "DEEPSEEK_BASE_URL", "DEEPSEEK_API_KEY"),
     "minimax": ("MINIMAX_MODEL", "MINIMAX_BASE_URL", "MINIMAX_API_KEY"),
     "glm": ("GLM_MODEL", "GLM_BASE_URL", "GLM_API_KEY"),
+    "qwen": ("QWEN_MODEL", "QWEN_BASE_URL", "QWEN_API_KEY"),
+    "kimi": ("KIMI_MODEL", "KIMI_BASE_URL", "KIMI_API_KEY"),
 }
 
 
@@ -110,6 +112,8 @@ def build_llm_runtime_config(
         api_key=api_key,
         temperature=float(resolved["temperature"]) if resolved.get("temperature") is not None else None,
         max_tokens=int(resolved["max_tokens"]) if resolved.get("max_tokens") is not None else None,
+        max_retries=int(resolved["max_retries"]) if resolved.get("max_retries") is not None else None,
+        timeout=float(resolved["timeout"]) if resolved.get("timeout") is not None else None,
         extra_body=dict(extra_body_raw) if isinstance(extra_body_raw, dict) else None,
     )
     return runtime_cfg, resolved

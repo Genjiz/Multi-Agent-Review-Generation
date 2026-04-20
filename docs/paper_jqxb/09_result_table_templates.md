@@ -5,8 +5,8 @@
 本文档用于统一多模型正式实验中的原始记录表、聚合表与论文主文表字段，避免后续出现：
 
 1. 运行完成后无法稳定聚合
-2. 主 judge、审计指标与补充性评价字段彼此混淆
-3. 论文表格与脚本导出字段不一致
+2. 多模型评价器绝对评分字段与论文表格口径不一致
+3. 论文主文仍保留已删除的补充评价表格
 
 ## 2. 原始运行登记表
 
@@ -30,15 +30,9 @@
 | `run_index` | 同层重复编号 |
 | `run_dir` | 运行目录 |
 | `review_file` | 最终综述路径 |
-| `reference_registry_file` | 引文注册表路径 |
-| `claim_citation_file` | claim trace 路径（单智能体可为空） |
-| `audit_summary_file` | 审计结果路径（单智能体可为空） |
-| `claim_level_citation_coverage` | 论断级引用覆盖率 |
-| `unsupported_claim_rate` | 弱支撑论断比例 |
-| `audit_passed` | 审计是否通过 |
-| `reference_registry_consistency` | 引文注册表一致性 |
+| `reference_registry_file` | 参考文献注册表路径 |
 
-## 3. 主 judge 评分记录表
+## 3. 多模型评价器绝对评分记录表
 
 建议文件名：
 
@@ -52,13 +46,12 @@
 | `candidate_id` | 候选综述编号 |
 | `topic_id` | 主题标识 |
 | `generator_profile` | 生成模型档案 |
-| `judge_profile` | judge 模型档案 |
+| `judge_profile` | 评价器模型档案 |
 | `condition_id` | 实验条件 |
 | `architecture` | 生成架构 |
 | `representation` | 输入表征 |
 | `review_file` | 被评分综述路径 |
-| `reference_registry_file` | 被评分注册表路径 |
-| `judge_model` | judge 实际模型名 |
+| `judge_model` | 评价器实际模型名 |
 | `coverage` | 关键信息覆盖度 |
 | `contribution_recognition` | 核心贡献识别准确性 |
 | `cross_paper_synthesis` | 跨文献综合与比较深度 |
@@ -66,61 +59,46 @@
 | `academic_writing` | 学术表达规范性 |
 | `grounding` | 事实依据充分性 |
 | `overall_mean` | 6 个维度均值 |
-| `confidence_mean` | judge 自报置信度 |
+| `confidence_mean` | 评价器自报置信度 |
 
-## 4. LLM 专家角色模拟评价记录表
-
-建议文件名：
-
-`llm_expert_simulation_scores.csv`
-
-建议字段：
-
-| 字段名 | 含义 |
-|---|---|
-| `run_id` | 对应生成运行标识 |
-| `candidate_id` | 候选综述编号 |
-| `topic_id` | 主题标识 |
-| `generator_profile` | 生成模型档案 |
-| `condition_id` | 实验条件 |
-| `judge_profile` | 模拟专家评价模型档案 |
-| `selection_reason` | 抽样原因，固定为 `median_overall` |
-| `cross_paper_synthesis` | 跨文献综合质量 |
-| `grounding` | 事实依据充分性 |
-| `scholarly_support_value` | 科研辅助价值 |
-| `overall_mean` | 3 个维度均值 |
-
-## 5. 聚合结果文件
+## 4. 聚合结果文件
 
 建议文件：
 
 1. `experiment_summary.json`
 2. `paper_tables/condition_summary.csv`
 3. `paper_tables/pairwise_tests.csv`
-4. `paper_tables/audit_summary.csv`
-5. `paper_tables/expert_simulation_summary.csv`
+4. `paper_tables/dimension_summary.csv`
 
 `experiment_summary.json` 至少应包含以下键：
 
 1. `condition_summary`
 2. `pairwise_tests`
-3. `judge_icc`
-4. `judge_stability`
-5. `audit_summary`
-6. `expert_simulation_summary`
+3. `dimension_summary`
 
-## 6. 论文主文表模板
+## 5. 论文主文表模板
 
 ### 表 1 正式实验矩阵
 
 | 条件 | 架构 | 输入信息 | 生成模型 | 重复次数 |
 |---|---|---|---|---:|
-| SA-A | 单智能体 | 摘要与基础元数据 | DeepSeek / MiniMax / GLM | 3 |
-| SA-H | 单智能体 | 摘要、基础元数据与研究亮点 | DeepSeek / MiniMax / GLM | 3 |
-| MA-A | 多智能体 | 摘要与基础元数据 | DeepSeek / MiniMax / GLM | 3 |
-| MA-H | 多智能体 | 摘要、基础元数据与研究亮点 | DeepSeek / MiniMax / GLM | 3 |
+| SA-A | 单智能体 | 摘要与基础元数据 | GLM / Kimi / Qwen | 3 |
+| SA-H | 单智能体 | 摘要、基础元数据与研究亮点 | GLM / Kimi / Qwen | 3 |
+| MA-A | 多智能体 | 摘要与基础元数据 | GLM / Kimi / Qwen | 3 |
+| MA-H | 多智能体 | 摘要、基础元数据与研究亮点 | GLM / Kimi / Qwen | 3 |
 
-### 表 2 主 judge 条件级结果表
+### 表 2 多模型绝对评分维度定义
+
+| 维度 | 核心含义 | 评分关注点 | 典型失分表现 |
+|---|---|---|---|
+| 关键信息覆盖度 | 是否覆盖主题下主要研究方向与代表性工作 | 是否遗漏关键类别、代表性论文与主要技术脉络 | 只罗列局部论文或忽略重要方向 |
+| 核心贡献识别准确性 | 是否准确概括各论文的主要贡献与差异 | 是否把背景叙述误当作贡献，是否存在贡献混淆 | 贡献错配、贡献泛化过度 |
+| 跨文献综合与比较深度 | 是否形成跨论文比较而非逐篇罗列 | 是否能概括共性、差异、演进关系与研究空白 | 只有串行摘要，缺少比较句 |
+| 结构逻辑与篇章连贯性 | 是否具备清晰章节组织与上下文衔接 | 是否存在结构跳跃、段落失衡或论述断裂 | 章节失衡、过渡生硬 |
+| 学术表达规范性 | 是否符合综述写作风格与学术语言要求 | 是否表述准确、克制、规范且避免口语化 | 口语化、主观化或模板化表达 |
+| 事实依据充分性 | 论述是否与输入论文内容保持一致 | 是否存在过度概括、事实漂移或支撑不足 | 超出原文信息、结论漂移 |
+
+### 表 3 多模型评价器绝对评分结果表
 
 | 条件 | n | Coverage | Contribution | Synthesis | Structure | Writing | Grounding | Overall | 95% CI |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -129,54 +107,26 @@
 | MA-A |  |  |  |  |  |  |  |  |  |
 | MA-H |  |  |  |  |  |  |  |  |  |
 
-### 表 3 关键成对比较结果
+### 表 4 关键成对比较结果
 
-| 条件对 | 方法 | n(A) | n(B) | Mean(A) | Mean(B) | Statistic | p 值 | Effect Size |
+| 条件对 | 比较重点 | n(A) | n(B) | Mean(A) | Mean(B) | Statistic | p 值 | Effect Size |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| MA-H vs MA-A |  |  |  |  |  |  |  |  |
-| SA-H vs SA-A |  |  |  |  |  |  |  |  |
-| MA-H vs SA-H |  |  |  |  |  |  |  |  |
-| MA-A vs SA-A |  |  |  |  |  |  |  |  |
+| MA-H vs MA-A | 研究亮点在多智能体中的增益 |  |  |  |  |  |  |  |
+| SA-H vs SA-A | 研究亮点在单智能体中的增益 |  |  |  |  |  |  |  |
+| MA-H vs SA-H | 架构差异在有研究亮点条件下的表现 |  |  |  |  |  |  |  |
+| MA-A vs SA-A | 架构差异在无研究亮点条件下的表现 |  |  |  |  |  |  |  |
 
-### 表 4 审计指标结果表
+### 表 5 代表性案例分析模板
 
-| 条件 | n | Claim-Level Citation Coverage | Unsupported Claim Rate | Audit Pass Rate |
-|---|---:|---:|---:|---:|
-| MA-A |  |  |  |  |
-| MA-H |  |  |  |  |
-
-注：单智能体条件当前不提供与多智能体对齐的 claim trace，因此不进入该表的严格对照。
-
-### 表 5 LLM 专家角色模拟评价结果表
-
-| 条件 | n | Cross-Paper Synthesis | Grounding | Scholarly Support Value | Overall |
-|---|---:|---:|---:|---:|---:|
-| SA-A |  |  |  |  |  |
-| SA-H |  |  |  |  |  |
-| MA-A |  |  |  |  |  |
-| MA-H |  |  |  |  |  |
-
-### 表 6 Judge 一致性与稳定性表
-
-| 指标 | 方法 | 数值 | 说明 |
-|---|---|---:|---|
-| 主评价总分一致性 | ICC(2,1) |  | DeepSeek / MiniMax / GLM 三类 judge |
-| Judge 稳定性 |  |  | 若无重复打分则明确写“本轮无额外重复” |
-
-## 7. 案例分析模板
-
-### 表 A1 弱支撑论断案例链路
-
-| 条件 | 生成模型 | 原始研究亮点 | 比较维度/比较陈述 | 最终研究空白句 | unsupported 标记 |
+| 条件 | 生成模型 | 原始研究亮点 | 代表性综述段落 | 对应评分维度 | 说明 |
 |---|---|---|---|---|---|
 | MA-H |  |  |  |  |  |
 
-## 8. 填表顺序建议
+## 6. 填表顺序建议
 
 建议按以下顺序回填：
 
 1. 先生成 `experiment_run_registry.csv`
 2. 再生成 `judge_absolute_scores.csv`
-3. 再生成 `llm_expert_simulation_scores.csv`
-4. 由聚合脚本导出 `experiment_summary.json` 与 `paper_tables/*.csv`
-5. 最后把论文主文表回填到稿件
+3. 由聚合脚本导出 `experiment_summary.json` 与 `paper_tables/*.csv`
+4. 最后按表 1 至表 5 的顺序回填论文主文

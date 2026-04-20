@@ -26,7 +26,7 @@
 
 输出 JSON 字段要求：
 {
-  "judge_model": "deepseek-reasoner",
+  "judge_model": "<实际使用的模型名>",
   "topic_id": "...",
   "candidate_id": "...",
   "scores": {

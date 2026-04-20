@@ -6,6 +6,44 @@ from unittest.mock import patch
 
 
 class TestLLMProfiles(unittest.TestCase):
+    def test_resolve_kimi_profile_from_env(self) -> None:
+        from review_pipeline.llm.profiles import resolve_llm_profile
+
+        with patch.dict(
+            os.environ,
+            {
+                "KIMI_MODEL": "kimi-k2.5",
+                "KIMI_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                "KIMI_API_KEY": "dummy",
+            },
+            clear=False,
+        ):
+            resolved = resolve_llm_profile("kimi")
+
+        self.assertEqual(resolved["profile"], "kimi")
+        self.assertEqual(resolved["model"], "kimi-k2.5")
+        self.assertEqual(resolved["base_url"], "https://dashscope.aliyuncs.com/compatible-mode/v1")
+        self.assertEqual(resolved["api_key_env"], "KIMI_API_KEY")
+
+    def test_resolve_qwen_profile_from_env(self) -> None:
+        from review_pipeline.llm.profiles import resolve_llm_profile
+
+        with patch.dict(
+            os.environ,
+            {
+                "QWEN_MODEL": "qwen3.5-plus",
+                "QWEN_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                "QWEN_API_KEY": "dummy",
+            },
+            clear=False,
+        ):
+            resolved = resolve_llm_profile("qwen")
+
+        self.assertEqual(resolved["profile"], "qwen")
+        self.assertEqual(resolved["model"], "qwen3.5-plus")
+        self.assertEqual(resolved["base_url"], "https://dashscope.aliyuncs.com/compatible-mode/v1")
+        self.assertEqual(resolved["api_key_env"], "QWEN_API_KEY")
+
     def test_resolve_deepseek_profile_from_env(self) -> None:
         from review_pipeline.llm.profiles import resolve_llm_profile
 

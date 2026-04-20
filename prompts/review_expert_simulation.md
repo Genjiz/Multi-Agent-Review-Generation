@@ -22,7 +22,7 @@
 
 输出 JSON 结构：
 {
-  "judge_model": "glm-4.5",
+  "judge_model": "<实际使用的模型名>",
   "topic_id": "...",
   "candidate_id": "...",
   "scores": {

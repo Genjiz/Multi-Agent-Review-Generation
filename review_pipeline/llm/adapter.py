@@ -18,6 +18,8 @@ class LLMRuntimeConfig:
     api_key: str | None = None
     temperature: float | None = None
     max_tokens: int | None = None
+    max_retries: int | None = None
+    timeout: float | None = None
     extra_body: dict[str, Any] | None = None
 
 
@@ -32,6 +34,15 @@ _MINIMUM_REQUIRED_KEYS_BY_AGENT: dict[str, set[str]] = {
     "intro_conclusion_writer": {"topic_id", "review_title", "intro_markdown", "conclusion_markdown"},
     "review_editor": {"topic_id", "edited_review_markdown", "edit_notes"},
     "single_agent_review": {"review_title", "review_markdown"},
+    "review_absolute_judge": {
+        "judge_model",
+        "topic_id",
+        "candidate_id",
+        "scores",
+        "dimension_reasons",
+        "overall_summary",
+        "confidence",
+    },
 }
 
 
@@ -51,6 +62,10 @@ def create_model(config: LLMRuntimeConfig) -> Any:
         kwargs["temperature"] = config.temperature
     if config.max_tokens is not None:
         kwargs["max_tokens"] = config.max_tokens
+    if config.max_retries is not None:
+        kwargs["max_retries"] = config.max_retries
+    if config.timeout is not None:
+        kwargs["timeout"] = config.timeout
     if config.base_url:
         kwargs["base_url"] = config.base_url
     if config.api_key:
@@ -72,20 +87,14 @@ def extract_json_object(text: str, required_keys: set[str] | None = None) -> dic
     fence_match = re.search(r"```(?:json)?\s*(\{[\s\S]*\})\s*```", text, flags=re.IGNORECASE)
     if fence_match:
         candidate = fence_match.group(1).strip()
-        try:
-            payload = _parse_json_object(candidate)
-            if _matches_required_keys(payload, required_keys):
-                return payload
-        except ValueError:
-            pass
+        payload = _parse_json_object_with_repairs(candidate)
+        if payload is not None and _matches_required_keys(payload, required_keys):
+            return payload
 
     if text.startswith("{") and text.endswith("}"):
-        try:
-            payload = _parse_json_object(text)
-            if _matches_required_keys(payload, required_keys):
-                return payload
-        except ValueError:
-            pass
+        payload = _parse_json_object_with_repairs(text)
+        if payload is not None and _matches_required_keys(payload, required_keys):
+            return payload
 
     payload = _extract_best_json_object(text, required_keys=required_keys)
     if payload is not None:
@@ -125,6 +134,63 @@ def _parse_json_object(candidate: str) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("Model output must be a JSON object")
     return payload
+
+
+def _parse_json_object_with_repairs(candidate: str) -> dict[str, Any] | None:
+    try:
+        return _parse_json_object(candidate)
+    except ValueError:
+        repaired_candidate = _repair_unescaped_quotes_in_json_strings(candidate)
+        if repaired_candidate == candidate:
+            return None
+        try:
+            return _parse_json_object(repaired_candidate)
+        except ValueError:
+            return None
+
+
+def _repair_unescaped_quotes_in_json_strings(text: str) -> str:
+    repaired: list[str] = []
+    in_string = False
+    escape = False
+    changed = False
+
+    for index, char in enumerate(text):
+        if in_string:
+            if escape:
+                repaired.append(char)
+                escape = False
+                continue
+            if char == "\\":
+                repaired.append(char)
+                escape = True
+                continue
+            if char == '"':
+                if _looks_like_string_terminator(text, index):
+                    repaired.append(char)
+                    in_string = False
+                else:
+                    # 兼容部分模型在字符串值里输出未转义英文引号的情况。
+                    repaired.append('\\"')
+                    changed = True
+                continue
+            repaired.append(char)
+            continue
+
+        repaired.append(char)
+        if char == '"':
+            in_string = True
+
+    return "".join(repaired) if changed else text
+
+
+def _looks_like_string_terminator(text: str, index: int) -> bool:
+    cursor = index + 1
+    while cursor < len(text) and text[cursor].isspace():
+        cursor += 1
+    if cursor >= len(text):
+        return True
+    return text[cursor] in {":", ",", "}", "]"}
 
 
 def _matches_required_keys(payload: dict[str, Any], required_keys: set[str] | None) -> bool:

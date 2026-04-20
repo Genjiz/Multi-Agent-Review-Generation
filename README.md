@@ -19,7 +19,7 @@
 7. `comparison_matrix` 已切换为按章节组织的 `section_matrices + section_claim_seeds + evidence_bank`；`section_writer` 单次调用只消费当前章节的 `section_task / section_matrix / section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
 8. 独立单智能体基线 runner 已可按 `representation = none / r1 / r3 / r5` 运行，并输出最小可评测综述工件。
 9. 多智能体与单智能体最终综述都会在落盘前统一转成《情报学报》常用的顺序编码制 `[1]` 引文，并自动追加“参考文献”列表与 `reference_citation_map.json`。
-10. 已提供基于 `.env` 模型档案的主 judge CLI，可在 `DeepSeek / MiniMax / GLM` 间切换，对单篇综述重复评测并聚合结果。
+10. 已提供基于 `.env` 模型档案的主 judge CLI，可在 `DeepSeek / MiniMax / GLM / Qwen / Kimi` 间切换，对单篇综述重复评测并聚合结果。
 11. 已补齐 `run_generation_matrix / run_judge_matrix / run_llm_expert_simulation / aggregate_experiment_results` 四个正式实验脚本，可批量生成 36 篇综述、108 条主评价记录与 36 条补充性评价记录。
 12. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
 
@@ -45,7 +45,7 @@ conda run -n mac_auto_review python --version
 
 ### `.env` 模型档案
 
-`configs/run.yaml` 现在允许通过 `runtime.llm.profile` 与运行时 `--llm-profile` 切换模型档案。正式实验前，需要在项目根目录 `.env` 中准备三组 OpenAI-compatible 档案：
+`configs/run.yaml` 现在允许通过 `runtime.llm.profile` 与运行时 `--llm-profile` 切换模型档案。正式实验前，需要在项目根目录 `.env` 中准备相应的 OpenAI-compatible 档案：
 
 ```dotenv
 DEEPSEEK_MODEL=...
@@ -59,9 +59,17 @@ MINIMAX_API_KEY=...
 GLM_MODEL=...
 GLM_BASE_URL=...
 GLM_API_KEY=...
+
+QWEN_MODEL=...
+QWEN_BASE_URL=...
+QWEN_API_KEY=...
+
+KIMI_MODEL=...
+KIMI_BASE_URL=...
+KIMI_API_KEY=...
 ```
 
-单次 runner、主 judge 与批量实验脚本都会复用同一套 profile 解析逻辑。
+单次 runner、主 judge 与批量实验脚本都会复用同一套 profile 解析逻辑；当前 `Qwen / Kimi` 已接入 judge / evaluation 链路。
 
 ### 主流程运行
 

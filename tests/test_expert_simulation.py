@@ -118,6 +118,45 @@ class TestExpertSimulation(unittest.TestCase):
         payload = json.loads(Path(result["artifacts"]["result_json"]).read_text(encoding="utf-8"))
         self.assertEqual(payload["judge_family"], "glm")
 
+    def test_run_expert_simulation_uses_runtime_model_name_and_default_timeout(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import DEFAULT_EXPERT_TIMEOUT_SECONDS, run_expert_simulation
+
+        captured: dict[str, object] = {}
+
+        def fake_create_model(config: object) -> object:
+            captured["timeout"] = getattr(config, "timeout")
+            captured["max_retries"] = getattr(config, "max_retries")
+            return object()
+
+        response_payload = mock_payload()
+        response_payload["judge_model"] = "deepseek-reasoner"
+
+        with patch.dict(
+            "os.environ",
+            {
+                "GLM_MODEL": "glm-4.5",
+                "GLM_BASE_URL": "https://open.bigmodel.cn/api/paas/v4",
+                "GLM_API_KEY": "dummy",
+            },
+            clear=False,
+        ):
+            with patch("review_pipeline.evaluation.expert_simulation.create_model", side_effect=fake_create_model):
+                with patch("review_pipeline.evaluation.expert_simulation.invoke_json", return_value=response_payload):
+                    result = run_expert_simulation(
+                        config_path=self.fixture.config_path,
+                        review_file=self.review_file,
+                        topic_id="topic_001",
+                        candidate_id="MA-H_run02",
+                        condition_id="MA-H",
+                        llm_profile="glm",
+                        output_dir=self.run_dir / "expert_runtime",
+                    )
+
+        self.assertEqual(captured["timeout"], DEFAULT_EXPERT_TIMEOUT_SECONDS)
+        self.assertEqual(captured["max_retries"], 0)
+        payload = json.loads(Path(result["artifacts"]["result_json"]).read_text(encoding="utf-8"))
+        self.assertEqual(payload["judge_model"], "glm-4.5")
+
 
 if __name__ == "__main__":
     unittest.main()

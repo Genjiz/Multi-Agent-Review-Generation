@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.run_review_absolute_judge import parse_args as script_parse_args
 from tests.highlight_runtime_test_helper import cleanup_highlight_runtime_fixture, create_highlight_runtime_fixture
 
 
@@ -174,6 +175,54 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
             self.root / "runs" / "demo_run" / "evaluation" / "glm_absolute",
         )
 
+    def test_parse_args_accepts_qwen_profile(self) -> None:
+        args = script_parse_args(
+            [
+                "--run-config",
+                "configs/run.yaml",
+                "--review-file",
+                "runs/topics/topic_001/multi_agent/exp__deepseek__ma_a__run01/final/review_final.md",
+                "--reference-registry",
+                "runs/topics/topic_001/multi_agent/exp__deepseek__ma_a__run01/final/reference_registry_final.json",
+                "--topic-id",
+                "topic_001",
+                "--candidate-id",
+                "MA-A_run01",
+                "--condition-id",
+                "MA-A",
+                "--repeat-count",
+                "1",
+                "--llm-profile",
+                "qwen",
+            ]
+        )
+
+        self.assertEqual(args.llm_profile, "qwen")
+
+    def test_parse_args_accepts_kimi_profile(self) -> None:
+        args = script_parse_args(
+            [
+                "--run-config",
+                "configs/run.yaml",
+                "--review-file",
+                "runs/topics/topic_001/multi_agent/exp__deepseek__ma_a__run01/final/review_final.md",
+                "--reference-registry",
+                "runs/topics/topic_001/multi_agent/exp__deepseek__ma_a__run01/final/reference_registry_final.json",
+                "--topic-id",
+                "topic_001",
+                "--candidate-id",
+                "MA-A_run01",
+                "--condition-id",
+                "MA-A",
+                "--repeat-count",
+                "1",
+                "--llm-profile",
+                "kimi",
+            ]
+        )
+
+        self.assertEqual(args.llm_profile, "kimi")
+
     def test_run_absolute_judge_writes_repeated_results_and_aggregate_files(self) -> None:
         from review_pipeline.evaluation.absolute_judge import run_absolute_judge
 
@@ -225,6 +274,60 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["candidate_id"], "MA-H_run01")
         self.assertEqual(rows[0]["condition_id"], "MA-H")
+
+    def test_run_absolute_judge_uses_runtime_model_name_and_default_timeout(self) -> None:
+        from review_pipeline.evaluation.absolute_judge import DEFAULT_JUDGE_TIMEOUT_SECONDS, run_absolute_judge
+
+        output_dir = self.run_dir / "evaluation" / "minimax_absolute"
+        captured: dict[str, object] = {}
+
+        def fake_create_model(config: object) -> object:
+            captured["timeout"] = getattr(config, "timeout")
+            captured["max_retries"] = getattr(config, "max_retries")
+            return object()
+
+        def fake_invoke_json(
+            model: object,
+            agent_name: str,
+            prompt_text: str,
+            payload: dict[str, object],
+            format_instructions: str | None = None,
+            **kwargs: object,
+        ) -> dict[str, object]:
+            response = _sample_judge_output()
+            response["judge_model"] = "deepseek-reasoner"
+            response["candidate_id"] = str(payload["candidate_id"])
+            response["topic_id"] = str(payload["topic_id"])
+            return response
+
+        with patch.dict(
+            "os.environ",
+            {
+                "MINIMAX_MODEL": "MiniMax-M2.7",
+                "MINIMAX_BASE_URL": "https://api.minimaxi.com/v1",
+                "MINIMAX_API_KEY": "test-key",
+            },
+            clear=False,
+        ):
+            with patch("review_pipeline.evaluation.absolute_judge.create_model", side_effect=fake_create_model):
+                with patch("review_pipeline.evaluation.absolute_judge.invoke_json", side_effect=fake_invoke_json):
+                    result = run_absolute_judge(
+                        config_path=self.fixture.config_path,
+                        review_file=self.review_file,
+                        reference_registry_file=self.reference_registry_file,
+                        topic_id="topic_001",
+                        candidate_id="MA-H_run01",
+                        condition_id="MA-H",
+                        repeat_count=1,
+                        llm_profile="minimax",
+                        output_dir=output_dir,
+                    )
+
+        self.assertEqual(captured["timeout"], DEFAULT_JUDGE_TIMEOUT_SECONDS)
+        self.assertEqual(captured["max_retries"], 0)
+        self.assertEqual(result["aggregate"]["judge_model"], "MiniMax-M2.7")
+        parsed = json.loads((output_dir / "judge_result_run01.json").read_text(encoding="utf-8"))
+        self.assertEqual(parsed["judge_model"], "MiniMax-M2.7")
 
 
 if __name__ == "__main__":

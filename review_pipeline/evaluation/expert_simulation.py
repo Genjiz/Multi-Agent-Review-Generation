@@ -34,6 +34,8 @@ LEGACY_EXPERT_DIMENSION_LABEL_ALIASES = {
 }
 EXPERT_PROMPT_VERSION = "v2"
 EXPERT_AGENT_NAME = "review_expert_simulation"
+DEFAULT_EXPERT_MAX_RETRIES = 0
+DEFAULT_EXPERT_TIMEOUT_SECONDS = 180.0
 
 
 def resolve_expert_simulation_output_dir(review_file: Path, judge_profile: str = "deepseek") -> Path:
@@ -130,6 +132,10 @@ def run_expert_simulation(
             profile_override=llm_profile,
         )
         runtime_cfg, resolved_llm_cfg = build_llm_runtime_config(llm_cfg)
+        if runtime_cfg.max_retries is None:
+            runtime_cfg.max_retries = DEFAULT_EXPERT_MAX_RETRIES
+        if runtime_cfg.timeout is None:
+            runtime_cfg.timeout = DEFAULT_EXPERT_TIMEOUT_SECONDS
         judge_profile = str(resolved_llm_cfg.get("profile") or "deepseek")
 
     resolved_output_dir = (
@@ -175,8 +181,11 @@ def run_expert_simulation(
             response_dump_path=resolved_output_dir / "expert_response_raw.txt",
         )
 
-    raw_result["judge_family"] = str(raw_result.get("judge_family") or judge_profile)
-    raw_result["judge_model"] = str(raw_result.get("judge_model") or resolved_llm_cfg.get("model"))
+    raw_result["judge_family"] = judge_profile
+    if use_mock:
+        raw_result["judge_model"] = str(raw_result.get("judge_model") or resolved_llm_cfg.get("model"))
+    else:
+        raw_result["judge_model"] = str(resolved_llm_cfg.get("model"))
     raw_result["topic_id"] = str(raw_result.get("topic_id") or topic_id)
     raw_result["candidate_id"] = str(raw_result.get("candidate_id") or candidate_id)
 
