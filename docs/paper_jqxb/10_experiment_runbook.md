@@ -10,6 +10,12 @@
 2. 论文图表都能回溯到脚本导出的原始记录
 3. mock 演练与正式 live run 的命令路径保持一致
 
+当前评价协议补充说明：
+
+1. 主 judge 已切换为 6 维、`1-10` 分制。
+2. LLM 专家角色模拟评价已切换为 3 维、`1-10` 分制。
+3. 若 `runs/` 下仍保留旧协议生成的评价结果，必须先清理再重跑，不能与新协议结果混用。
+
 ## 2. 总体阶段
 
 本轮正式实验建议拆成 5 个阶段：
@@ -104,6 +110,7 @@ conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config con
 1. `runs/judge_absolute_scores.csv`
 2. `runs/judge_absolute_scores.json`
 3. 共 `108` 条主评价记录
+4. 所有主 judge 记录均应符合 6 维、`1-10` 分制的新协议
 
 ## 6. 阶段 4：运行 LLM 专家角色模拟评价
 
@@ -135,6 +142,7 @@ conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-c
 1. `runs/llm_expert_simulation_scores.csv`
 2. `runs/llm_expert_simulation_scores.json`
 3. 共 `36` 条模拟专家评价记录
+4. 所有模拟专家评价记录均应符合 3 维、`1-10` 分制的新协议
 
 ## 7. 阶段 5：聚合统计与论文回填
 
@@ -169,5 +177,7 @@ conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --ex
 1. `experiment_run_registry.csv` 中共有 36 条生成记录
 2. `judge_absolute_scores.csv` 中共有 108 条主评价记录
 3. `llm_expert_simulation_scores.csv` 中共有 36 条补充评价记录
-4. 聚合结果中包含 `condition_summary / pairwise_tests / judge_icc / audit_summary / expert_simulation_summary`
-5. 论文正文不再使用 `topic_001`、`人工盲评`、`单一 DeepSeek judge` 等旧表述
+4. `judge_absolute_scores.csv` 不再包含旧维度字段，且总分按 6 维均值计算
+5. `llm_expert_simulation_scores.csv` 不再包含旧维度字段，且总分按 3 维均值计算
+6. 聚合结果中包含 `condition_summary / pairwise_tests / judge_icc / audit_summary / expert_simulation_summary`
+7. 论文正文不再使用 `topic_001`、`人工盲评`、`单一 DeepSeek judge` 等旧表述

@@ -8,6 +8,8 @@ from pathlib import Path
 
 
 def make_summary_rows() -> list[dict[str, object]]:
+    from review_pipeline.evaluation.absolute_judge import DIMENSION_KEYS
+
     rows: list[dict[str, object]] = []
     values = {
         "MA-H": [4.6, 4.7, 4.8, 4.5, 4.7, 4.8],
@@ -25,9 +27,7 @@ def make_summary_rows() -> list[dict[str, object]]:
                     "judge_profile": generators[(index - 1) % len(generators)],
                     "candidate_id": f"{condition_id}_run{index:02d}",
                     "overall_mean": overall_mean,
-                    "coverage": overall_mean,
-                    "cross_paper_synthesis": overall_mean,
-                    "research_gap_quality": overall_mean,
+                    **{dimension: overall_mean for dimension in DIMENSION_KEYS},
                 }
             )
     return rows
@@ -67,6 +67,10 @@ class TestExperimentAggregation(unittest.TestCase):
         self.assertIn("audit_summary", summary)
         self.assertIn("expert_simulation_summary", summary)
         self.assertTrue((self.tmp_dir / "aggregated" / "experiment_summary.json").exists())
+        self.assertNotIn(
+            "research_gap_quality",
+            json.loads((self.tmp_dir / "aggregated" / "experiment_summary.json").read_text(encoding="utf-8")),
+        )
 
     def test_pairwise_selection_keeps_mah_vs_maa(self) -> None:
         from review_pipeline.experiments.aggregation import compute_pairwise_tests

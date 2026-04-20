@@ -131,8 +131,9 @@ conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-c
 
 1. 多智能体条件通常传 `final/reference_registry_final.json`。
 2. 单智能体条件通常传运行根目录下的 `reference_registry.json`。
-3. 默认输出目录为 `<run_dir>/evaluation/<judge_profile>_absolute/`，其中包含每轮请求、原始响应、`judge_result_run*.json`、`aggregate.json` 与 `aggregate.csv`。
-4. workbench 任务操作台也已提供 `review_absolute_judge` 任务入口。
+3. 当前主 judge 协议固定为 6 维、`1-10` 分制：`coverage / contribution_recognition / cross_paper_synthesis / structure_coherence / academic_writing / grounding`。
+4. 默认输出目录为 `<run_dir>/evaluation/<judge_profile>_absolute/`，其中包含每轮请求、原始响应、`judge_result_run*.json`、`aggregate.json` 与 `aggregate.csv`。
+5. workbench 任务操作台也已提供 `review_absolute_judge` 任务入口。
 
 ### 正式实验矩阵脚本
 
@@ -148,9 +149,11 @@ conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --ex
 它们分别负责：
 
 1. 批量生成 `36` 篇综述
-2. 批量生成 `108` 条主评价记录
-3. 批量生成 `36` 条 LLM 专家角色模拟评价记录
+2. 按主 judge 新协议批量生成 `108` 条 6 维、`1-10` 分制评价记录
+3. 按专家模拟新协议批量生成 `36` 条 3 维、`1-10` 分制评价记录
 4. 导出 `experiment_summary.json` 与 `paper_tables/*.csv`
+
+自 `2026-04-20` 起，旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 不再与当前协议兼容，重跑前应先清理。
 
 ### 运行前置
 

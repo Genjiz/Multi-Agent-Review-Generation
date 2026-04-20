@@ -64,9 +64,8 @@
 | `cross_paper_synthesis` | 跨文献综合与比较深度 |
 | `structure_coherence` | 结构逻辑与篇章连贯性 |
 | `academic_writing` | 学术表达规范性 |
-| `research_gap_quality` | 研究空白提炼质量 |
 | `grounding` | 事实依据充分性 |
-| `overall_mean` | 7 个维度均值 |
+| `overall_mean` | 6 个维度均值 |
 | `confidence_mean` | judge 自报置信度 |
 
 ## 4. LLM 专家角色模拟评价记录表
@@ -87,10 +86,9 @@
 | `judge_profile` | 模拟专家评价模型档案 |
 | `selection_reason` | 抽样原因，固定为 `median_overall` |
 | `cross_paper_synthesis` | 跨文献综合质量 |
-| `research_gap_quality` | 研究空白提炼质量 |
 | `grounding` | 事实依据充分性 |
 | `scholarly_support_value` | 科研辅助价值 |
-| `overall_mean` | 4 个维度均值 |
+| `overall_mean` | 3 个维度均值 |
 
 ## 5. 聚合结果文件
 
@@ -124,12 +122,12 @@
 
 ### 表 2 主 judge 条件级结果表
 
-| 条件 | n | Coverage | Contribution | Synthesis | Structure | Writing | Gap | Grounding | Overall | 95% CI |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| SA-A |  |  |  |  |  |  |  |  |  |  |
-| SA-H |  |  |  |  |  |  |  |  |  |  |
-| MA-A |  |  |  |  |  |  |  |  |  |  |
-| MA-H |  |  |  |  |  |  |  |  |  |  |
+| 条件 | n | Coverage | Contribution | Synthesis | Structure | Writing | Grounding | Overall | 95% CI |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| SA-A |  |  |  |  |  |  |  |  |  |
+| SA-H |  |  |  |  |  |  |  |  |  |
+| MA-A |  |  |  |  |  |  |  |  |  |
+| MA-H |  |  |  |  |  |  |  |  |  |
 
 ### 表 3 关键成对比较结果
 
@@ -151,12 +149,12 @@
 
 ### 表 5 LLM 专家角色模拟评价结果表
 
-| 条件 | n | Cross-Paper Synthesis | Research Gap Quality | Grounding | Scholarly Support Value | Overall |
-|---|---:|---:|---:|---:|---:|---:|
-| SA-A |  |  |  |  |  |  |
-| SA-H |  |  |  |  |  |  |
-| MA-A |  |  |  |  |  |  |
-| MA-H |  |  |  |  |  |  |
+| 条件 | n | Cross-Paper Synthesis | Grounding | Scholarly Support Value | Overall |
+|---|---:|---:|---:|---:|---:|
+| SA-A |  |  |  |  |  |
+| SA-H |  |  |  |  |  |
+| MA-A |  |  |  |  |  |
+| MA-H |  |  |  |  |  |
 
 ### 表 6 Judge 一致性与稳定性表
 

@@ -21,7 +21,6 @@ DIMENSION_KEYS = (
     "cross_paper_synthesis",
     "structure_coherence",
     "academic_writing",
-    "research_gap_quality",
     "grounding",
 )
 DIMENSION_LABEL_ALIASES = {
@@ -30,10 +29,13 @@ DIMENSION_LABEL_ALIASES = {
     "跨文献综合与比较深度": "cross_paper_synthesis",
     "结构逻辑与篇章连贯性": "structure_coherence",
     "学术表达规范性": "academic_writing",
-    "研究空白提炼质量": "research_gap_quality",
     "事实依据充分性": "grounding",
 }
-JUDGE_PROMPT_VERSION = "v1"
+LEGACY_DIMENSION_KEYS = ("research_gap_quality",)
+LEGACY_DIMENSION_LABEL_ALIASES = {
+    "研究空白提炼质量": "research_gap_quality",
+}
+JUDGE_PROMPT_VERSION = "v2"
 JUDGE_AGENT_NAME = "review_absolute_judge"
 
 
@@ -64,15 +66,33 @@ def _resolve_dimension_key(raw_key: object) -> str | None:
     return None
 
 
+def _is_legacy_dimension_key(raw_key: object) -> bool:
+    normalized = str(raw_key).strip().replace("（", "(").replace("）", ")")
+    if normalized in LEGACY_DIMENSION_KEYS or normalized in LEGACY_DIMENSION_LABEL_ALIASES:
+        return True
+    if "(" in normalized and normalized.endswith(")"):
+        prefix, suffix = normalized[:-1].split("(", 1)
+        prefix = prefix.strip()
+        suffix = suffix.strip()
+        return suffix in LEGACY_DIMENSION_KEYS or prefix in LEGACY_DIMENSION_LABEL_ALIASES
+    return False
+
+
 def _normalize_dimension_mapping(raw_mapping: object, field_name: str) -> dict[str, Any]:
     if not isinstance(raw_mapping, dict):
         raise ValueError(f"Absolute judge output must contain {field_name} object")
 
     normalized: dict[str, Any] = {}
     for raw_key, value in raw_mapping.items():
+        if _is_legacy_dimension_key(raw_key):
+            raise ValueError(
+                "Absolute judge output contains legacy dimension research_gap_quality; rerun with rubric v2"
+            )
         canonical_key = _resolve_dimension_key(raw_key)
-        if canonical_key is None or canonical_key in normalized:
-            continue
+        if canonical_key is None:
+            raise ValueError(f"Absolute judge {field_name} contains unexpected dimension: {raw_key}")
+        if canonical_key in normalized:
+            raise ValueError(f"Absolute judge {field_name} contains duplicate dimension: {raw_key}")
         normalized[canonical_key] = value
     return normalized
 
@@ -99,8 +119,8 @@ def parse_absolute_judge_output(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(raw_score, (int, float)):
             raise ValueError(f"Absolute judge score for {key} must be numeric")
         score = float(raw_score)
-        if score < 1.0 or score > 5.0:
-            raise ValueError(f"Absolute judge score for {key} must be within 1-5")
+        if score < 1.0 or score > 10.0:
+            raise ValueError(f"Absolute judge score for {key} must be within 1-10")
         normalized_scores[key] = score
 
         reason = str(reasons[key]).strip()
@@ -139,10 +159,7 @@ def aggregate_absolute_judge_results(results: list[dict[str, Any]]) -> dict[str,
     if not results:
         raise ValueError("Cannot aggregate empty absolute judge results")
 
-    normalized_results = [
-        parse_absolute_judge_output(result) if "judge_family" not in result else dict(result)
-        for result in results
-    ]
+    normalized_results = [parse_absolute_judge_output(result) for result in results]
     first = normalized_results[0]
     repeat_count = len(results)
     scores_mean: dict[str, float] = {}
@@ -243,7 +260,7 @@ def _mock_absolute_judge_output(*, topic_id: str, candidate_id: str, judge_profi
         "judge_model": f"{judge_profile}-mock-model",
         "topic_id": topic_id,
         "candidate_id": candidate_id,
-        "scores": {key: 4 for key in DIMENSION_KEYS},
+        "scores": {key: 8 for key in DIMENSION_KEYS},
         "dimension_reasons": {key: "mock absolute judge output." for key in DIMENSION_KEYS},
         "overall_summary": "mock absolute judge output.",
         "confidence": 0.7,

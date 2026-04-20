@@ -20,17 +20,19 @@ from review_pipeline.runtime_env import load_dotenv_if_exists
 
 EXPERT_DIMENSION_KEYS = (
     "cross_paper_synthesis",
-    "research_gap_quality",
     "grounding",
     "scholarly_support_value",
 )
 EXPERT_DIMENSION_LABEL_ALIASES = {
     "跨文献综合质量": "cross_paper_synthesis",
-    "研究空白提炼质量": "research_gap_quality",
     "事实依据充分性": "grounding",
     "科研辅助价值": "scholarly_support_value",
 }
-EXPERT_PROMPT_VERSION = "v1"
+LEGACY_EXPERT_DIMENSION_KEYS = ("research_gap_quality",)
+LEGACY_EXPERT_DIMENSION_LABEL_ALIASES = {
+    "研究空白提炼质量": "research_gap_quality",
+}
+EXPERT_PROMPT_VERSION = "v2"
 EXPERT_AGENT_NAME = "review_expert_simulation"
 
 
@@ -64,8 +66,8 @@ def parse_expert_simulation_output(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(raw_score, (int, float)):
             raise ValueError(f"Expert simulation score for {key} must be numeric")
         score = float(raw_score)
-        if score < 1.0 or score > 5.0:
-            raise ValueError(f"Expert simulation score for {key} must be within 1-5")
+        if score < 1.0 or score > 10.0:
+            raise ValueError(f"Expert simulation score for {key} must be within 1-10")
         normalized_scores[key] = score
 
         reason = str(reasons[key]).strip()
@@ -202,9 +204,15 @@ def _normalize_dimension_mapping(raw_mapping: object, field_name: str) -> dict[s
 
     normalized: dict[str, Any] = {}
     for raw_key, value in raw_mapping.items():
+        if _is_legacy_dimension_key(raw_key):
+            raise ValueError(
+                "Expert simulation output contains legacy dimension research_gap_quality; rerun with rubric v2"
+            )
         key = _resolve_dimension_key(raw_key)
-        if key is None or key in normalized:
-            continue
+        if key is None:
+            raise ValueError(f"Expert simulation {field_name} contains unexpected dimension: {raw_key}")
+        if key in normalized:
+            raise ValueError(f"Expert simulation {field_name} contains duplicate dimension: {raw_key}")
         normalized[key] = value
     return normalized
 
@@ -224,6 +232,18 @@ def _resolve_dimension_key(raw_key: object) -> str | None:
         if prefix in EXPERT_DIMENSION_LABEL_ALIASES:
             return EXPERT_DIMENSION_LABEL_ALIASES[prefix]
     return None
+
+
+def _is_legacy_dimension_key(raw_key: object) -> bool:
+    normalized = str(raw_key).strip().replace("（", "(").replace("）", ")")
+    if normalized in LEGACY_EXPERT_DIMENSION_KEYS or normalized in LEGACY_EXPERT_DIMENSION_LABEL_ALIASES:
+        return True
+    if "(" in normalized and normalized.endswith(")"):
+        prefix, suffix = normalized[:-1].split("(", 1)
+        prefix = prefix.strip()
+        suffix = suffix.strip()
+        return suffix in LEGACY_EXPERT_DIMENSION_KEYS or prefix in LEGACY_EXPERT_DIMENSION_LABEL_ALIASES
+    return False
 
 
 def _write_result_csv(path: Path, result: dict[str, Any]) -> None:
@@ -263,14 +283,12 @@ def _mock_expert_simulation_output(*, topic_id: str, candidate_id: str, judge_pr
         "topic_id": topic_id,
         "candidate_id": candidate_id,
         "scores": {
-            "cross_paper_synthesis": 4,
-            "research_gap_quality": 4,
-            "grounding": 4,
-            "scholarly_support_value": 4,
+            "cross_paper_synthesis": 8,
+            "grounding": 8,
+            "scholarly_support_value": 8,
         },
         "dimension_reasons": {
             "cross_paper_synthesis": "mock 综合评价。",
-            "research_gap_quality": "mock 研究空白评价。",
             "grounding": "mock 依据充分性评价。",
             "scholarly_support_value": "mock 科研辅助价值评价。",
         },

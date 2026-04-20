@@ -16,13 +16,12 @@ def _sample_judge_output() -> dict[str, object]:
         "topic_id": "topic_001",
         "candidate_id": "MA-H_run01",
         "scores": {
-            "coverage": 4,
-            "contribution_recognition": 4,
-            "cross_paper_synthesis": 5,
-            "structure_coherence": 4,
-            "academic_writing": 4,
-            "research_gap_quality": 3,
-            "grounding": 4,
+            "coverage": 8,
+            "contribution_recognition": 8,
+            "cross_paper_synthesis": 9,
+            "structure_coherence": 8,
+            "academic_writing": 8,
+            "grounding": 7,
         },
         "dimension_reasons": {
             "coverage": "覆盖较充分。",
@@ -30,7 +29,6 @@ def _sample_judge_output() -> dict[str, object]:
             "cross_paper_synthesis": "跨文献综合较强。",
             "structure_coherence": "结构较清晰。",
             "academic_writing": "表达规范。",
-            "research_gap_quality": "研究空白尚可。",
             "grounding": "大部分论断有依据。",
         },
         "overall_summary": "整体质量较好。",
@@ -77,7 +75,7 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
         cleanup_highlight_runtime_fixture(self.fixture)
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
-    def test_parse_absolute_judge_output_requires_all_dimensions(self) -> None:
+    def test_parse_absolute_judge_output_requires_six_dimensions(self) -> None:
         from review_pipeline.evaluation.absolute_judge import parse_absolute_judge_output
 
         payload = _sample_judge_output()
@@ -96,7 +94,6 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
             "跨文献综合与比较深度（cross_paper_synthesis）": "跨文献综合较强。",
             "结构逻辑与篇章连贯性（structure_coherence）": "结构较清晰。",
             "学术表达规范性（academic_writing）": "表达规范。",
-            "研究空白提炼质量（research_gap_quality）": "研究空白尚可。",
             "事实依据充分性（grounding）": "大部分论断有依据。",
         }
 
@@ -104,6 +101,36 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
 
         self.assertEqual(normalized["dimension_reasons"]["cross_paper_synthesis"], "跨文献综合较强。")
         self.assertEqual(normalized["dimension_reasons"]["grounding"], "大部分论断有依据。")
+        self.assertEqual(
+            set(normalized["scores"].keys()),
+            {
+                "coverage",
+                "contribution_recognition",
+                "cross_paper_synthesis",
+                "structure_coherence",
+                "academic_writing",
+                "grounding",
+            },
+        )
+
+    def test_parse_absolute_judge_output_rejects_legacy_research_gap_dimension(self) -> None:
+        from review_pipeline.evaluation.absolute_judge import parse_absolute_judge_output
+
+        payload = _sample_judge_output()
+        payload["scores"]["research_gap_quality"] = 6
+        payload["dimension_reasons"]["research_gap_quality"] = "旧协议字段。"
+
+        with self.assertRaises(ValueError):
+            parse_absolute_judge_output(payload)
+
+    def test_parse_absolute_judge_output_rejects_scores_above_ten(self) -> None:
+        from review_pipeline.evaluation.absolute_judge import parse_absolute_judge_output
+
+        payload = _sample_judge_output()
+        payload["scores"]["coverage"] = 11
+
+        with self.assertRaises(ValueError):
+            parse_absolute_judge_output(payload)
 
     def test_aggregate_absolute_judge_results_computes_dimension_means(self) -> None:
         from review_pipeline.evaluation.absolute_judge import aggregate_absolute_judge_results
@@ -111,15 +138,15 @@ class TestReviewAbsoluteJudge(unittest.TestCase):
         first = _sample_judge_output()
         second = _sample_judge_output()
         second["scores"] = dict(second["scores"])
-        second["scores"]["coverage"] = 5
+        second["scores"]["coverage"] = 10
         second["confidence"] = 0.6
 
         aggregate = aggregate_absolute_judge_results([first, second])
 
         self.assertEqual(aggregate["repeat_count"], 2)
-        self.assertAlmostEqual(aggregate["scores_mean"]["coverage"], 4.5)
-        self.assertEqual(aggregate["scores_max"]["coverage"], 5.0)
-        self.assertEqual(aggregate["scores_min"]["coverage"], 4.0)
+        self.assertAlmostEqual(aggregate["scores_mean"]["coverage"], 9.0)
+        self.assertEqual(aggregate["scores_max"]["coverage"], 10.0)
+        self.assertEqual(aggregate["scores_min"]["coverage"], 8.0)
         self.assertAlmostEqual(aggregate["confidence_mean"], 0.7)
 
     def test_resolve_output_dir_places_results_under_evaluation_folder(self) -> None:

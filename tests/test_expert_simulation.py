@@ -16,14 +16,12 @@ def mock_payload() -> dict[str, object]:
         "topic_id": "topic_001",
         "candidate_id": "MA-H_run02",
         "scores": {
-            "cross_paper_synthesis": 4,
-            "research_gap_quality": 5,
-            "grounding": 4,
-            "scholarly_support_value": 5,
+            "cross_paper_synthesis": 8,
+            "grounding": 7,
+            "scholarly_support_value": 9,
         },
         "dimension_reasons": {
             "cross_paper_synthesis": "综合较强。",
-            "research_gap_quality": "研究空白提炼较好。",
             "grounding": "依据较充分。",
             "scholarly_support_value": "辅助价值较高。",
         },
@@ -46,7 +44,7 @@ class TestExpertSimulation(unittest.TestCase):
         cleanup_highlight_runtime_fixture(self.fixture)
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
-    def test_expert_simulation_parses_four_dimensions(self) -> None:
+    def test_expert_simulation_parses_three_dimensions(self) -> None:
         from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
 
         payload = parse_expert_simulation_output(mock_payload())
@@ -55,11 +53,29 @@ class TestExpertSimulation(unittest.TestCase):
             set(payload["scores"].keys()),
             {
                 "cross_paper_synthesis",
-                "research_gap_quality",
                 "grounding",
                 "scholarly_support_value",
             },
         )
+
+    def test_expert_simulation_rejects_legacy_research_gap_dimension(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
+
+        payload = mock_payload()
+        payload["scores"]["research_gap_quality"] = 6
+        payload["dimension_reasons"]["research_gap_quality"] = "旧协议字段。"
+
+        with self.assertRaises(ValueError):
+            parse_expert_simulation_output(payload)
+
+    def test_expert_simulation_rejects_scores_above_ten(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
+
+        payload = mock_payload()
+        payload["scores"]["grounding"] = 11
+
+        with self.assertRaises(ValueError):
+            parse_expert_simulation_output(payload)
 
     def test_run_expert_simulation_writes_json_and_csv(self) -> None:
         from review_pipeline.evaluation.expert_simulation import run_expert_simulation

@@ -890,3 +890,13 @@ runs/single_agent/<base_run_id>__<representation>[__mock]/
 2. `ComparatorOutput` 已统一为顶层 `section_matrices + section_claim_seeds + evidence_bank`；每个章节包内部独立维护 `dimensions / items / claim_bank`。
 3. runtime 会兼容旧版扁平 comparator 输出，并在合同校验前自动归一化为新的 section-scoped 结构，同时补齐章节级 `section_claim_seeds`。
 4. `section_writer` 单次调用不再从扁平 `items / claim_bank` 中按 `section_id` 做过滤，而是直接消费当前章节的 `section_task + section_matrix + section_claim_seed`，最终全局 `claim_citation` 由 runtime 聚合。
+
+## 2026-04-20 Judge Rubric 重构补充
+
+截至 2026-04-20，评价链路又完成了以下收口：
+
+1. `review_pipeline/evaluation/absolute_judge.py` 已切换为 6 维、`1-10` 分制主 judge 协议，删除旧的“研究空白”评分维度。
+2. `review_pipeline/evaluation/expert_simulation.py` 已切换为 3 维、`1-10` 分制专家角色模拟评价协议，保留 `cross_paper_synthesis / grounding / scholarly_support_value`。
+3. `prompts/review_absolute_judge.md` 与 `prompts/review_expert_simulation.md` 当前都会直接向模型暴露维度定义、评分锚点与操作规则，不再只依赖仓库文档描述 rubric。
+4. `review_pipeline/experiments/judge_matrix.py`、`review_pipeline/experiments/expert_simulation_matrix.py` 与聚合测试口径已同步到新维度集合。
+5. 旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 当前应视为失效结果，必须清理后重跑，不能与新协议结果混用。
