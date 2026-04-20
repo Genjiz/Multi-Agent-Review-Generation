@@ -689,6 +689,111 @@ class TestSectionWriterRuntime(unittest.TestCase):
         self.assertEqual(scoped_output["section_claim_trace"]["section_id"], "sec_1")
         self.assertNotIn("claim_citation", scoped_output)
 
+    def test_run_section_writer_agent_realigns_single_section_id_when_title_matches(self) -> None:
+        from review_pipeline.agents.runtime import build_agent_run_request
+        from review_pipeline.agents.section_writer import run_section_writer_agent
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        paper_one = request.papers[0]
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {
+                    "section_id": "sec_comparison_analysis",
+                    "title": "比较分析",
+                    "objective": "比较不同技术路径。",
+                    "subsections": [],
+                }
+            ],
+            "coverage_plan": [{"section_id": "sec_comparison_analysis", "paper_ids": [paper_one["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_body_sections": ["比较分析"],
+            },
+        }
+        request.stage_outputs["comparison_matrix"] = build_comparison_matrix(
+            request.topic_id,
+            request.highlight_strategy,
+            [
+                {
+                    "section_id": "sec_comparison_analysis",
+                    "dimensions": ["method_core"],
+                    "items": [
+                        {
+                            "item_id": "cmp_1",
+                            "normalized_statement": "比较分析条目。",
+                            "dimension_values": {"method_core": "comparison"},
+                            "supporting_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                        }
+                    ],
+                    "claim_bank": [
+                        {
+                            "claim_id": "cb_1",
+                            "claim_text": "比较分析论断。",
+                            "source_paper_ids": [paper_one["paper_id"]],
+                        }
+                    ],
+                }
+            ],
+            [
+                {
+                    "evidence_id": "ev_1",
+                    "paper_id": paper_one["paper_id"],
+                    "span": "abstract:1",
+                    "text": "Evidence one.",
+                }
+            ],
+        )
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "section_writer")
+            return {
+                "version": "1.0",
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "section_drafts": [
+                    {
+                        "section_id": "sec_comparison_分析",
+                        "title": "比较分析",
+                        "markdown": "## 比较分析\n\n比较分析正文。",
+                        "used_paper_ids": [paper_one["paper_id"]],
+                    }
+                ],
+                "claim_citation": {
+                    "version": "1.0",
+                    "topic_id": request.topic_id,
+                    "highlight_strategy": request.highlight_strategy,
+                    "claims": [
+                        {
+                            "claim_id": "comp_claim_1",
+                            "section_id": "sec_comparison_分析",
+                            "claim_text": "比较分析论断。",
+                            "cited_paper_ids": [paper_one["paper_id"]],
+                            "evidence_spans": [f"{paper_one['paper_id']}:abstract:1"],
+                            "support_level": "high",
+                            "status": "supported",
+                            "evidence_source": "highlight",
+                        }
+                    ],
+                },
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_section_writer_agent(request)
+
+        self.assertEqual(result.output["section_drafts"][0]["section_id"], "sec_comparison_analysis")
+        self.assertEqual(result.output["claim_citation"]["claims"][0]["section_id"], "sec_comparison_analysis")
+
     def test_run_section_writer_agent_normalizes_future_claim_status_llm_variants(self) -> None:
         from review_pipeline.agents.runtime import build_agent_run_request
         from review_pipeline.agents.section_writer import run_section_writer_agent

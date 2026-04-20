@@ -1,137 +1,200 @@
-# 相关工作补充方向
+# 第二章相关研究写作底稿
 
-本文件不直接替代正式文献综述，而是为后续补写第 1 节相关研究提供方向、检索词和需要支撑的论点。
+本文件直接服务 `docs/paper_jqxb/03_manuscript_draft.md` 第 2 章写作，不再只是“补充方向”清单。
 
-## 1. 自动综述生成与科学文本生成
+使用方式如下：
 
-### 1.1 需要支撑的正文论点
+1. 先按本文档的 `2.1 / 2.2 / 2.3` 结构重组主稿第二章。
+2. 优先使用“必引文献”，必要时再从“补强文献”中扩展。
+3. 对评价、judge 和 groundedness 相关文献，优先转移到第 4 章或第 5 章，不再占用第二章篇幅。
 
-1. 自动综述生成已经成为大模型与科学文本处理交叉研究中的重要问题。
-2. 现有工作多围绕输入信息组织、篇章结构生成和引用支撑展开。
-3. 多数系统仍然依赖标题、摘要、关键词或全文片段作为主要输入。
+## 1. 第二章推荐定位
 
-### 1.2 建议检索词
+第二章需要完成的不是泛泛而谈的背景回顾，而是把相关工作收束到本文的两个研究问题：
 
-1. `automatic literature review generation`
-2. `scholarly review generation`
-3. `scientific survey generation`
-4. `scientific document summarization review generation`
-5. `LLM academic review generation`
+1. 在摘要之外补充研究亮点信息，是否能够提升自动综述生成质量。
+2. 这种输入增益在单智能体与多阶段/多智能体框架下是否表现一致。
 
-### 1.3 代表性文献
+因此，第二章建议固定为三段式结构：
 
-1. [Kasanishi T, Isonuma M, Mori J, et al. SciReviewGen: A Large-scale Dataset for Automatic Literature Review Generation](https://aclanthology.org/2023.findings-acl.418/)
-   说明：给出自动文献综述生成的数据集、基线与误差类型，适合支撑“自动综述生成已成为独立研究任务”。
-2. [Wang Y, Guo Q, Yao W, et al. AutoSurvey: Large Language Models Can Automatically Write Surveys](https://proceedings.neurips.cc/paper_files/paper/2024/hash/d07a9fc7da2e2ec0574c38d5f504d105-Abstract-Conference.html)
-   说明：提出检索、大纲生成、分节写作与整合迭代的 survey generation 流程，适合支撑“大模型综述生成已进入系统化 pipeline 阶段”。
-3. [Bao T, Nayeem M T, Rafiei D, et al. SurveyGen: Quality-Aware Scientific Survey Generation with Large Language Models](https://aclanthology.org/2025.emnlp-main.136/)
-   说明：强调 survey generation 不仅要生成正文，还需要质量感知检索和评价基准，适合支撑“生成与评价共同演化”的论点。
+1. `2.1 自动综述生成与科学长文本生成任务演进`
+2. `2.2 摘要、贡献摘要与研究亮点作为论文信息单元`
+3. `2.3 多阶段/多智能体学术写作框架及其对输入增强的启发`
 
-## 2. 摘要信息在学术文本处理中的作用与局限
+对应关系应保持清楚：
 
-### 2.1 需要支撑的正文论点
+1. `2.1` 回答“自动综述生成发展到了什么阶段”。
+2. `2.2` 回答“为什么摘要不够，研究亮点为何值得单独研究”。
+3. `2.3` 回答“为何多阶段组织更可能释放这种输入增益”。
 
-1. 摘要是当前最常见、最标准的论文压缩表达。
-2. 摘要适合主题识别和粗粒度理解，但不一定最适合自动综述中的贡献对齐与跨文献比较。
-3. 摘要存在篇幅有限、写法异质、贡献聚焦不足等局限。
+## 2. 推荐文献数
 
-### 2.2 建议检索词
+建议第二章最终控制在 `15-16` 条唯一参考文献左右，最多不超过 `18` 条。
 
-1. `abstract-based scientific summarization`
-2. `using abstracts for review generation`
-3. `limitations of abstracts in scientific summarization`
-4. `academic abstract information extraction`
+更稳妥的全文分布是：
 
-### 2.3 代表性文献
+1. 第 1 章：`2-3` 条
+2. 第 2 章：`15-16` 条
+3. 第 3 章：`2-3` 条
+4. 第 4 章：`5-6` 条
+5. 第 5 章与第 6 章：`3-5` 条
 
-1. [Cohan A, Goharian N. Scientific Article Summarization Using Citation-Context and Article’s Discourse Structure](https://aclanthology.org/D15-1045/)
-   说明：代表了依赖摘要、引文上下文与篇章结构的科学文本摘要路线，可支撑“摘要及其近邻结构是常见输入来源”。
-2. [Chamorro-Padial J, Rodríguez-Sánchez R. The relevance of title, abstract, and keywords for scientific paper quality and potential impact](https://doi.org/10.1007/s11042-023-14451-9)
-   说明：表明标题、摘要与关键词已能支持研究者快速判断论文质量，适合支撑“摘要是学术信息组织中的高频压缩表达”。
-3. [Hayashi H, Kryscinski W, McCann B, et al. What’s New? Summarizing Contributions in Scientific Literature](https://aclanthology.org/2023.eacl-main.72/)
-   说明：明确指出直接把论文摘要当作科学摘要任务目标存在局限，适合支撑“摘要不一定最适合贡献对齐与跨文献比较”的论点。
+按这一分布，全文最终落在 `28-32` 条更自然；不建议把全文参考文献数全部压到第二章完成。
 
-## 3. 研究亮点、贡献摘要与结构化贡献表达
+## 3. 第二章推荐结构与文献配置
 
-### 3.1 需要支撑的正文论点
+### 3.1 `2.1 自动综述生成与科学长文本生成任务演进`
 
-1. 研究亮点是一种高密度的贡献表达方式。
-2. 与摘要相比，研究亮点更强调论文的关键创新、发现或应用价值。
-3. 研究亮点信息可能更适合作为自动综述生成的辅助输入。
+#### 章节职责
 
-### 3.2 建议检索词
+本节只做一件事：说明自动综述生成已经从“科学文摘/相关工作生成的局部任务”发展为相对独立的问题域，并在大模型条件下走向系统化长文本生成。
 
-1. `research highlights scientific papers`
-2. `author highlights Elsevier`
-3. `contribution statements scientific articles`
-4. `structured contribution representation scholarly papers`
-5. `key contribution extraction scientific literature`
+#### 建议段落推进
 
-### 3.3 代表性文献
+建议写成三段：
 
-1. [Cagliero L, La Quatra M. Extracting highlights of scientific articles: A supervised summarization approach](https://doi.org/10.1016/j.eswa.2020.113659)
-   说明：把 highlights 定义为由作者给出的结果导向短句，并区分其与 abstract 的作用差异，适合支撑“研究亮点是高密度贡献表达”。
-2. [La Quatra M, Cagliero L, Baralis E. Transformer-based highlights extraction from scientific papers](https://doi.org/10.1016/j.knosys.2022.109382)
-   说明：说明 highlights extraction 已形成独立研究问题，适合支撑“关键贡献抽取与结构化贡献表示存在方法积累”。
-3. [Hayashi H, Kryscinski W, McCann B, et al. What’s New? Summarizing Contributions in Scientific Literature](https://aclanthology.org/2023.eacl-main.72/)
-   说明：直接围绕 contribution/context disentanglement 建模，适合支撑“贡献摘要可被单独建模为不同于普通摘要的表示对象”。
+1. 从早期 scientific paper summarization 与 citation-based summarization 讲起，说明任务起点。
+2. 过渡到 literature review generation / survey generation，说明该方向已经出现专门数据集、基线和系统。
+3. 以中文图情语境文献作锚点，收束到“现有研究更关注如何生成，对输入信息单元的讨论相对不足”。
 
-## 4. 多智能体长文本生成与学术写作支持
+#### 必引文献
 
-### 4.1 需要支撑的正文论点
+1. [Qazvinian V, Radev D R. Scientific Paper Summarization Using Citation Summary Networks](https://aclanthology.org/C08-1087/)
+   用途：早期引文网络式科学论文摘要研究，适合放在本节开头。
+2. [Cohan A, Goharian N. Scientific Article Summarization Using Citation-Context and Article's Discourse Structure](https://aclanthology.org/D15-1045/)
+   用途：支撑“科学文本生成从单篇压缩走向结构化内容组织”。
+3. [Kasanishi T, Isonuma M, Mori J, et al. SciReviewGen: A Large-scale Dataset for Automatic Literature Review Generation](https://aclanthology.org/2023.findings-acl.418/)
+   用途：说明 automatic literature review generation 已成为专门任务。
+4. [Shao Y, Jiang Y, Kanell T, et al. Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models](https://aclanthology.org/2024.naacl-long.347/)
+   用途：说明长文本生成已进入显式前写作规划阶段。
+5. [Wang Y, Guo Q, Yao W, et al. AutoSurvey: Large Language Models Can Automatically Write Surveys](https://proceedings.neurips.cc/paper_files/paper/2024/hash/d07a9fc7da2e2ec0574c38d5f504d105-Abstract-Conference.html)
+   用途：支撑 survey generation pipeline 化。
+6. [赵洪. 生成式自动文摘的深度学习方法综述](https://qbxb.istic.ac.cn/CN/abstract/abstract279.shtml)
+   用途：为《情报学报》读者补入中文图情语境锚点。
 
-1. 多智能体框架适合处理规划、比较、写作和审校分阶段展开的长文本任务。
-2. 相比单智能体，多智能体在结构控制和过程可审计性方面具有潜在优势。
-3. 多智能体方法适合作为研究亮点信息的分阶段消费载体。
-
-### 4.2 建议检索词
-
-1. `multi-agent long-form generation`
-2. `multi-agent academic writing`
-3. `LLM multi-agent document generation`
-4. `planning writing reviewing agents`
-
-### 4.3 代表性文献
-
-1. [Shao Y, Jiang Y, Kanell T, et al. Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models](https://aclanthology.org/2024.naacl-long.347/)
-   说明：STORM 通过多视角检索、对话与大纲阶段支撑长文写作，适合支撑“长文本生成需要显式前写作规划”的论点。
-2. [Wang Y, Guo Q, Yao W, et al. AutoSurvey: Large Language Models Can Automatically Write Surveys](https://proceedings.neurips.cc/paper_files/paper/2024/hash/d07a9fc7da2e2ec0574c38d5f504d105-Abstract-Conference.html)
-   说明：展示多阶段 survey generation pipeline，适合支撑“学术写作支持可以被分解为检索、纲要、写作和整合多个阶段”。
-3. [Liu X, Song R, Wang X, et al. Select, Read, and Write: A Multi-Agent Framework of Full-Text-based Related Work Generation](https://aclanthology.org/2025.findings-acl.366/)
-   说明：直接采用 selector-reader-writer 多智能体结构处理相关工作生成，适合支撑“多智能体适合承载分阶段阅读、比较与写作”的论点。
-
-## 5. 自动综述质量评价与 LLM-as-a-Judge
-
-### 5.1 需要支撑的正文论点
-
-1. 自动综述质量评价需要同时关注覆盖、综合、结构和事实依据。
-2. 仅看表面流畅度无法代表综述质量。
-3. 大模型辅助评分可以作为评价工具，但不能成为唯一证据来源。
-
-### 5.2 建议检索词
-
-1. `survey quality evaluation`
-2. `scientific summarization evaluation`
-3. `LLM as a judge academic text`
-4. `multi-dimensional evaluation long-form generation`
-5. `citation grounding evaluation generated text`
-
-### 5.3 代表性文献
+#### 补强文献
 
 1. [Bao T, Nayeem M T, Rafiei D, et al. SurveyGen: Quality-Aware Scientific Survey Generation with Large Language Models](https://aclanthology.org/2025.emnlp-main.136/)
-   说明：给出 quality-aware survey generation 与配套评价资源，适合支撑“综述质量评价需要多维指标与基准”的论点。
+   用途：若本节想进一步强调“生成与评价共同演化”，可补入；若篇幅紧，也可转移到第 4 章。
+
+#### 本节结尾建议
+
+本节结尾建议显式落一句：
+
+`现有自动综述与长文本生成研究已经较充分回答了“如何组织生成流程”，但对“哪些输入信息更适合作为跨文献综合的高密度线索”讨论仍不充分。`
+
+### 3.2 `2.2 摘要、贡献摘要与研究亮点作为论文信息单元`
+
+#### 章节职责
+
+本节是第二章的核心。目标是说明：
+
+1. 摘要为何成为自动综述生成最常见输入。
+2. 摘要为何不一定是最适合跨文献综合的输入单元。
+3. contribution-oriented representation 与 research highlights 为何值得单独研究。
+
+#### 建议段落推进
+
+建议写成四段：
+
+1. 先承认摘要的标准化、可获取性与高频使用地位。
+2. 再指出摘要在贡献对齐、差异比较和研究空白提炼上的局限。
+3. 接着引入贡献摘要、创新点识别、研究方法抽取等“高价值语义单元”研究。
+4. 最后自然落到 research highlights：它是作者原始提供的高密度贡献表达，值得作为自动综述辅助输入单独检验。
+
+#### 必引文献
+
+1. [Kontoulis C G, Papagiannopoulou E, Tsoumakas G. Keyphrase Extraction from Scientific Articles via Extractive Summarization](https://aclanthology.org/2021.sdp-1.6/)
+   用途：支撑“标题与摘要虽密集，但会遗漏重要方面”。
+2. [Syed S, Hakimi A D, Al-Khatib K, et al. Citance-Contextualized Summarization of Scientific Papers](https://arxiv.org/abs/2311.02408)
+   用途：支撑“abstract 不天然表达论文与其引用关系之间的对应信息”。
+3. [Hayashi H, Kryscinski W, McCann B, et al. What's New? Summarizing Contributions in Scientific Literature](https://aclanthology.org/2023.eacl-main.72/)
+   用途：贡献摘要与背景摘要可分离，是本节关键桥梁文献。
+4. [Cagliero L, La Quatra M. Extracting Highlights of Scientific Articles: A Supervised Summarization Approach](https://doi.org/10.1016/j.eswa.2020.113659)
+   用途：直接支撑研究亮点作为结果导向短句的独特性。
+5. [La Quatra M, Cagliero L, Baralis E. Transformer-based Highlights Extraction from Scientific Papers](https://doi.org/10.1016/j.knosys.2022.109382)
+   用途：说明 highlights extraction 已形成独立问题域。
+6. [温浩. 科技文摘创新点语义识别与分类方法研究](https://qbxb.istic.ac.cn/fileup/HTML/2019-3-249.shtml)
+   用途：支撑中文图情语境下“摘要中创新点语义可以被识别与分类”。
+7. [学术全文本的学术创新贡献识别探索](https://qbxb.istic.ac.cn/CN/abstract/abstract325.shtml)
+   用途：支撑“学术创新贡献可以作为显式识别对象”。
+8. [程齐凯, 李鹏程, 张国标, 陆伟. 学术文本词汇功能识别——基于标题生成策略和注意力机制的问题方法抽取](https://qbxb.istic.ac.cn/CN/abstract/abstract378.shtml)
+   用途：支撑“问题/方法等核心功能单元可被显式抽取”。
+
+#### 补强文献
+
+1. [章成志, 张颖怡. 基于学术论文全文的研究方法实体自动识别研究](https://qbxb.istic.ac.cn/CN/10.3772/j.issn.1000-0135.2020.06.003)
+   用途：支撑“全文中的研究方法实体可以作为高价值语义单元被抽取”。
+2. [张颖怡, 章成志. 基于学术论文全文的研究方法句自动抽取研究](https://qbxb.istic.ac.cn/CN/10.3772/j.issn.1000-0135.2020.06.008)
+   用途：支撑“全文中的方法句可以作为句级知识单元被抽取”。
+3. [Chamorro-Padial J, Rodríguez-Sánchez R. The Relevance of Title, Abstract, and Keywords for Scientific Paper Quality and Potential Impact](https://doi.org/10.1007/s11042-023-14451-9)
+   用途：如果需要更温和地肯定摘要价值，可在本节第一段补入。
+
+#### 本节结尾建议
+
+本节结尾建议明确写出本文的研究空白：
+
+`现有研究要么关注学术文本中高价值贡献单元的自动抽取或自动生成，要么关注自动综述系统的整体生成流程，较少直接考察作者原始提供的 research highlights 能否作为自动综述生成的有效辅助输入。`
+
+### 3.3 `2.3 多阶段/多智能体学术写作框架及其对输入增强的启发`
+
+#### 章节职责
+
+本节只回答一个问题：为什么研究亮点这类高密度输入，更可能在多阶段组织框架中被稳定消费。
+
+#### 建议段落推进
+
+建议写成两段：
+
+1. 第一段回指 `STORM` 与 `AutoSurvey`，指出长文本写作正在从“单次生成”走向“检索、规划、分节写作、整合”的分阶段组织。
+2. 第二段突出与本文最接近的 related work generation / multi-agent 写作工作，说明多阶段框架的真正价值在于结构控制、过程可审计性和中间语义单元的逐步消费。
+
+#### 必引文献
+
+1. [Liu X, Song R, Wang X, et al. Select, Read, and Write: A Multi-Agent Framework of Full-Text-based Related Work Generation](https://aclanthology.org/2025.findings-acl.366/)
+   用途：本节最贴近本文问题的直接支撑文献，应作为核心文献保留。
+
+#### 使用说明
+
+1. `STORM` 与 `AutoSurvey` 在本节以“回指”方式出现即可，不需要再次展开为本节主文献堆。
+2. 本节不要把“多智能体很重要”写成全文主结论，而要落回“多阶段组织为输入增强提供了载体”。
+
+#### 本节结尾建议
+
+本节结尾建议用一句话收束：
+
+`因此，本文引入多智能体并不是为了把多智能体本身作为唯一研究对象，而是为了检验研究亮点信息这种高密度输入，是否更容易在分阶段组织框架中释放价值。`
+
+## 4. 建议从第二章移出的文献
+
+以下文献不建议占用第二章篇幅，应优先转移到第 4 章或第 5 章：
+
+1. [Bao T, Nayeem M T, Rafiei D, et al. SurveyGen: Quality-Aware Scientific Survey Generation with Large Language Models](https://aclanthology.org/2025.emnlp-main.136/)
+   原因：更适合支撑评价资源、quality-aware generation 和实验设计。
 2. [Zheng L, Chiang W-L, Sheng Y, et al. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://proceedings.neurips.cc/paper_files/paper/2023/hash/91f18a1287b398d378ef22505bf41832-Abstract-Conference.html)
-   说明：是 LLM-as-a-Judge 方向的代表工作，适合支撑“大模型辅助评分可以作为评价工具，但存在偏差与稳定性问题”。
+   原因：属于评价方法文献，更适合放第 4 章。
 3. [Stolfo A. Groundedness in Retrieval-augmented Long-form Generation: An Empirical Study](https://aclanthology.org/2024.findings-naacl.100/)
-   说明：直接讨论长文本生成的 groundedness 问题，适合支撑“引用或事实支撑不能只看表面流畅度”的论点。
+   原因：更适合放在第 4 章评价设计或第 5 章 groundedness 风险分析中使用。
 
-## 6. 建议最终写法
+## 5. 第二章到全文的参考文献分布建议
 
-相关研究部分建议不要写成简单的“文献堆砌”，而应围绕以下逻辑收束：
+若按本文件执行，第二章建议形成如下组合：
 
-1. 先说明自动综述生成的研究进展。
-2. 再指出摘要作为主输入的普遍性与局限性。
-3. 接着引入研究亮点信息作为更高密度的候选输入。
-4. 最后说明多智能体框架为何适合承载这种输入增强。
+1. 必引：`15` 条左右
+2. 补强：`3-4` 条
+3. 转移：`3` 条
 
-这样可以自然把文献回顾收束到本文的研究问题，而不是变成松散的背景介绍。
+全文建议分布如下：
+
+1. 第 1 章继续补 `2-3` 条中文图情或学术知识组织背景文献。
+2. 第 4 章补 `5-6` 条评价、judge、groundedness 和统计分析文献。
+3. 第 5 章和第 6 章补 `3-5` 条结果解释与科研辅助价值文献。
+
+这样可以让全文更自然地达到 `28-32` 条，而不是让第二章单独承担参考文献数量压力。
+
+## 6. 写作时的硬性提醒
+
+1. 不要让 `2.1` 和 `2.3` 再次共用同一套展开文献。
+2. 不要把第二章写成“多智能体系统综述”，研究主角仍然是研究亮点信息。
+3. 不要把评价文献塞进第二章凑数量，评价问题应优先留在第 4 章。
+4. 第二章每一节结尾都要显式回扣本文研究问题，而不是停留在背景介绍。

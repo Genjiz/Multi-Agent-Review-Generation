@@ -60,6 +60,37 @@ class TestValidateReferenceConsistency(unittest.TestCase):
         self.assertEqual(used, {"S0268401222000780", "S0000000000000001"})
         self.assertEqual(unknown, set())
 
+    def test_parenthesized_years_are_not_treated_as_numeric_citations(self) -> None:
+        valid_ids = {"S0268401222000780", "S0000000000000001"}
+        text = "Xiang (2022) and Liu (2024) discuss this issue without numeric citation tags."
+        used, unknown = extract_ids_from_text(text, valid_ids, reference_registry=self._sample_registry())
+        self.assertEqual(used, set())
+        self.assertEqual(unknown, set())
+
+    def test_highlight_anchor_ids_are_normalized_to_base_paper_ids(self) -> None:
+        valid_ids = {"S0268401222000780"}
+        text = "The claim is supported by [@S0268401222000780_h3]."
+        used, unknown = extract_ids_from_text(text, valid_ids, reference_registry=self._sample_registry())
+        self.assertEqual(used, {"S0268401222000780"})
+        self.assertEqual(unknown, set())
+
+    def test_close_paper_id_typos_are_normalized_when_unique(self) -> None:
+        valid_ids = {"S0306457322000681"}
+        text = "Graph contrastive learning improves robustness [@S0306457316300681]."
+        used, unknown = extract_ids_from_text(text, valid_ids)
+        self.assertEqual(used, {"S0306457322000681"})
+        self.assertEqual(unknown, set())
+
+    def test_metric_names_with_at_sign_digits_are_not_treated_as_citations(self) -> None:
+        valid_ids = {"S0306457324001122"}
+        text = (
+            "RGAI improves Hits@10 from 0.548 to 0.562 and Hits@3 from 0.561 to 0.582 "
+            "[@S0306457324001122]."
+        )
+        used, unknown = extract_ids_from_text(text, valid_ids)
+        self.assertEqual(used, {"S0306457324001122"})
+        self.assertEqual(unknown, set())
+
 
 if __name__ == "__main__":
     unittest.main()

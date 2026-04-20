@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -119,6 +120,17 @@ def build_single_agent_input(
     return payload
 
 
+def _normalize_required_section_headings(review_markdown: str) -> str:
+    normalized = str(review_markdown)
+    for section in REQUIRED_SECTIONS:
+        normalized = re.sub(
+            rf"(?m)^[ \t]*#+[ \t]*{re.escape(section)}[ \t]*$",
+            f"## {section}",
+            normalized,
+        )
+    return normalized
+
+
 def parse_single_agent_output(payload: dict[str, Any]) -> dict[str, Any]:
     """校验并规范化单智能体输出。"""
     if not isinstance(payload, dict):
@@ -129,21 +141,23 @@ def parse_single_agent_output(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Single-agent output must include non-empty review_title")
     if not isinstance(review_markdown, str) or not review_markdown.strip():
         raise ValueError("Single-agent output must include non-empty review_markdown")
+    normalized_payload = dict(payload)
+    normalized_payload["review_markdown"] = _normalize_required_section_headings(review_markdown)
     for section in REQUIRED_SECTIONS:
         heading = f"## {section}"
-        if heading not in review_markdown:
+        if heading not in normalized_payload["review_markdown"]:
             raise ValueError(f"Single-agent output is missing required section heading: {heading}")
 
-    section_order = payload.get("section_order")
+    section_order = normalized_payload.get("section_order")
     if not isinstance(section_order, list) or [str(item) for item in section_order] != REQUIRED_SECTIONS:
         raise ValueError("Single-agent output must include fixed section_order")
-    used_paper_ids = payload.get("global_used_paper_ids")
+    used_paper_ids = normalized_payload.get("global_used_paper_ids")
     if not isinstance(used_paper_ids, list):
         raise ValueError("Single-agent output must include global_used_paper_ids list")
-    notes = payload.get("generation_notes")
+    notes = normalized_payload.get("generation_notes")
     if not isinstance(notes, list):
         raise ValueError("Single-agent output must include generation_notes list")
-    return payload
+    return normalized_payload
 
 
 def ensure_review_title_heading(review_title: str, review_markdown: str) -> str:

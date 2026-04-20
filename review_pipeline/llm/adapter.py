@@ -25,6 +25,16 @@ class AdapterInitError(RuntimeError):
     """Raised when model adapter cannot be created."""
 
 
+_MINIMUM_REQUIRED_KEYS_BY_AGENT: dict[str, set[str]] = {
+    "planner": {"topic_id", "sections", "coverage_plan", "constraints"},
+    "comparator": {"topic_id", "section_matrices", "evidence_bank"},
+    "section_writer": {"topic_id", "section_drafts", "claim_citation"},
+    "intro_conclusion_writer": {"topic_id", "review_title", "intro_markdown", "conclusion_markdown"},
+    "review_editor": {"topic_id", "edited_review_markdown", "edit_notes"},
+    "single_agent_review": {"review_title", "review_markdown"},
+}
+
+
 def create_model(config: LLMRuntimeConfig) -> Any:
     if "." not in config.adapter:
         raise AdapterInitError(f"Invalid adapter path: {config.adapter}")
@@ -54,7 +64,7 @@ def create_model(config: LLMRuntimeConfig) -> Any:
         raise AdapterInitError(f"Cannot initialize adapter {config.adapter}: {exc}") from exc
 
 
-def extract_json_object(text: str) -> dict[str, Any]:
+def extract_json_object(text: str, required_keys: set[str] | None = None) -> dict[str, Any]:
     text = text.strip()
     if not text:
         raise ValueError("Empty model response")
@@ -62,18 +72,49 @@ def extract_json_object(text: str) -> dict[str, Any]:
     fence_match = re.search(r"```(?:json)?\s*(\{[\s\S]*\})\s*```", text, flags=re.IGNORECASE)
     if fence_match:
         candidate = fence_match.group(1).strip()
-        return _parse_json_object(candidate)
+        try:
+            payload = _parse_json_object(candidate)
+            if _matches_required_keys(payload, required_keys):
+                return payload
+        except ValueError:
+            pass
 
     if text.startswith("{") and text.endswith("}"):
-        return _parse_json_object(text)
+        try:
+            payload = _parse_json_object(text)
+            if _matches_required_keys(payload, required_keys):
+                return payload
+        except ValueError:
+            pass
 
-    start = text.find("{")
-    end = text.rfind("}")
-    if start >= 0 and end > start:
-        candidate = text[start : end + 1]
-        return _parse_json_object(candidate)
+    payload = _extract_best_json_object(text, required_keys=required_keys)
+    if payload is not None:
+        return payload
 
     raise ValueError("No JSON object found in model response")
+
+
+def _extract_best_json_object(text: str, required_keys: set[str] | None = None) -> dict[str, Any] | None:
+    decoder = json.JSONDecoder()
+    best_payload: dict[str, Any] | None = None
+    best_score: tuple[int, int, int] | None = None
+    for start, char in enumerate(text):
+        if char != "{":
+            continue
+        try:
+            payload, end = decoder.raw_decode(text[start:])
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        if not _matches_required_keys(payload, required_keys):
+            continue
+        absolute_end = start + end
+        score = (len(payload.keys()), absolute_end, -start)
+        if best_score is None or score > best_score:
+            best_payload = payload
+            best_score = score
+    return best_payload
 
 
 def _parse_json_object(candidate: str) -> dict[str, Any]:
@@ -84,6 +125,16 @@ def _parse_json_object(candidate: str) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("Model output must be a JSON object")
     return payload
+
+
+def _matches_required_keys(payload: dict[str, Any], required_keys: set[str] | None) -> bool:
+    if not required_keys:
+        return True
+    return required_keys.issubset(set(payload.keys()))
+
+
+def _required_keys_for_agent(agent_name: str) -> set[str] | None:
+    return _MINIMUM_REQUIRED_KEYS_BY_AGENT.get(str(agent_name).strip())
 
 
 def build_json_request(
@@ -139,7 +190,7 @@ def invoke_json(
                 response = model.invoke(request)
                 text = _response_to_text(response)
             _dump_text(response_dump_path, text)
-            return extract_json_object(text)
+            return extract_json_object(text, required_keys=_required_keys_for_agent(agent_name))
         except Exception as exc:  # pragma: no cover
             last_error = exc
     raise RuntimeError(f"{agent_name} failed to return valid JSON after retries: {last_error}")

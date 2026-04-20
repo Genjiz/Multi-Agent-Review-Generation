@@ -77,8 +77,16 @@ def _validate_review_editor_citations(
     """阻止 review_editor 引入新的引用标识。"""
     entries = reference_registry.get("entries")
     valid_ids = set(entries.keys()) if isinstance(entries, dict) else set()
-    original_ids, _ = extract_ids_from_text(original_review_markdown, valid_ids)
-    edited_ids, unknown_ids = extract_ids_from_text(edited_review_markdown, valid_ids)
+    original_ids, _ = extract_ids_from_text(
+        original_review_markdown,
+        valid_ids,
+        reference_registry=reference_registry,
+    )
+    edited_ids, unknown_ids = extract_ids_from_text(
+        edited_review_markdown,
+        valid_ids,
+        reference_registry=reference_registry,
+    )
     if unknown_ids:
         raise ValueError(f"review_editor introduced unknown paper_id(s): {sorted(unknown_ids)}")
 
@@ -186,6 +194,7 @@ def _validate_review_editor_claim_guardrails(
     original_review_markdown: str,
     edited_review_markdown: str,
     claim_guardrails: list[dict[str, Any]],
+    reference_registry: dict[str, Any],
 ) -> None:
     """确保正文 claim 所在章节仍保留原有证据引用。"""
     anchor_titles = [str(item.get("location") or "").strip() for item in claim_guardrails if isinstance(item, dict)]
@@ -221,12 +230,20 @@ def _validate_review_editor_claim_guardrails(
             continue
 
         original_section_body = original_section_bodies.get(location, "")
-        original_citation_ids, _ = extract_ids_from_text(original_section_body, set(cited_paper_ids))
+        original_citation_ids, _ = extract_ids_from_text(
+            original_section_body,
+            set(cited_paper_ids),
+            reference_registry=reference_registry,
+        )
         expected_citation_ids = [paper_id for paper_id in cited_paper_ids if paper_id in original_citation_ids]
         if not expected_citation_ids:
             continue
 
-        edited_citation_ids, _ = extract_ids_from_text(edited_section_body, set(expected_citation_ids))
+        edited_citation_ids, _ = extract_ids_from_text(
+            edited_section_body,
+            set(expected_citation_ids),
+            reference_registry=reference_registry,
+        )
         missing_ids = [paper_id for paper_id in expected_citation_ids if paper_id not in edited_citation_ids]
         if missing_ids:
             raise ValueError(
@@ -302,6 +319,7 @@ def run_review_editor_agent(request: AgentRunRequest) -> AgentRunResult:
             item.model_dump(mode="json", exclude_none=True)
             for item in editor_input.claim_guardrails
         ],
+        reference_registry=request.reference_registry,
     )
 
     review_editor_path = artifact_path_for(request, "review_editor_draft")

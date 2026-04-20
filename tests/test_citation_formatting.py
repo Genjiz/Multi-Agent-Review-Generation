@@ -68,6 +68,74 @@ class TestCitationFormatting(unittest.TestCase):
         self.assertIn("[1] 张三, 李四. 论文一[J]. 情报学报, 2024, 43(1): 1-10.", formatted_markdown)
         self.assertEqual(citation_map["citations"][0]["citation_index"], 1)
 
+    def test_format_review_markdown_skips_unknown_citations_without_aborting(self) -> None:
+        from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
+
+        formatted_markdown, citation_map = format_review_markdown_for_jqxb(
+            review_markdown=(
+                "# 测试综述\n\n"
+                "## 比较分析\n"
+                "合法引用 [@paper_001]；"
+                "混合引用 [@paper_002; @paper_404]；"
+                "非法单引文 [@paper_404]。\n"
+            ),
+            reference_registry=self._sample_registry(),
+        )
+
+        self.assertIn("合法引用 [1]", formatted_markdown)
+        self.assertIn("混合引用 [2]", formatted_markdown)
+        self.assertNotIn("@paper_404", formatted_markdown)
+        self.assertEqual(
+            [item["paper_id"] for item in citation_map["citations"]],
+            ["paper_001", "paper_002"],
+        )
+        self.assertIn(
+            "Skipped unknown cited paper_id during formatting: paper_404",
+            citation_map["reference_registry"]["warnings"],
+        )
+
+    def test_format_review_markdown_normalizes_highlight_anchor_and_close_typo_ids(self) -> None:
+        from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
+
+        registry = {
+            "ordered_paper_ids": ["S0268401222000780", "S0306457322000681"],
+            "entries": {
+                "S0268401222000780": {
+                    "paper_id": "S0268401222000780",
+                    "citation_index": 1,
+                    "citation_tag_numeric": "[1]",
+                    "citation_tag_id": "[@S0268401222000780]",
+                    "reference_entry": "甲. 论文甲[J].",
+                },
+                "S0306457322000681": {
+                    "paper_id": "S0306457322000681",
+                    "citation_index": 2,
+                    "citation_tag_numeric": "[2]",
+                    "citation_tag_id": "[@S0306457322000681]",
+                    "reference_entry": "乙. 论文乙[J].",
+                },
+            },
+        }
+
+        formatted_markdown, citation_map = format_review_markdown_for_jqxb(
+            review_markdown=(
+                "# 测试综述\n\n"
+                "## 比较分析\n"
+                "高亮锚点引用 [@S0268401222000780_h2]；"
+                "近邻错引 [@S0306457316300681]。\n"
+            ),
+            reference_registry=registry,
+        )
+
+        self.assertIn("高亮锚点引用 [1]", formatted_markdown)
+        self.assertIn("近邻错引 [2]", formatted_markdown)
+        self.assertNotIn("_h2", formatted_markdown)
+        self.assertNotIn("S0306457316300681", formatted_markdown)
+        self.assertEqual(
+            [item["paper_id"] for item in citation_map["citations"]],
+            ["S0268401222000780", "S0306457322000681"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

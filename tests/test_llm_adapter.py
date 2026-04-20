@@ -32,6 +32,29 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["n"], 2)
 
+    def test_extract_json_uses_last_valid_object_when_think_preface_contains_braces(self) -> None:
+        text = (
+            "<think>\n"
+            "先举一个示例对象：{\"draft\": true}\n"
+            "这个示例不是最终答案。\n"
+            "</think>\n"
+            "{\"ok\": true, \"n\": 2}"
+        )
+        payload = extract_json_object(text)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["n"], 2)
+
+    def test_extract_json_prefers_outer_object_over_nested_tail_object(self) -> None:
+        text = (
+            "<think>\n"
+            "中间可能会出现对象示例：{\"draft\": true}\n"
+            "</think>\n"
+            "{\"meta\": {\"n\": 2}, \"sections\": [{\"section_id\": \"sec_01\"}]}"
+        )
+        payload = extract_json_object(text)
+        self.assertEqual(payload["meta"]["n"], 2)
+        self.assertEqual(payload["sections"][0]["section_id"], "sec_01")
+
     def test_extract_invalid_raises(self) -> None:
         with self.assertRaises(ValueError):
             extract_json_object("not json")
@@ -74,7 +97,7 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
         streamed_parts: list[str] = []
         out = invoke_json(
             model=StreamModel(),
-            agent_name="planner",
+            agent_name="custom_json_agent",
             prompt_text="prompt",
             payload={"x": 1},
             stream=True,
@@ -99,7 +122,7 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
         model = CaptureModel()
         out = invoke_json(
             model=model,
-            agent_name="planner",
+            agent_name="custom_json_agent",
             prompt_text="prompt",
             payload={"x": 1},
             format_instructions="FORMAT BLOCK",
@@ -107,7 +130,47 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
 
         self.assertEqual(out, {"ok": True})
         self.assertIn("FORMAT BLOCK", model.request)
-        self.assertIn("# Runtime Input (planner)", model.request)
+        self.assertIn("# Runtime Input (custom_json_agent)", model.request)
+
+    def test_invoke_json_retries_when_planner_fragment_lacks_required_keys(self) -> None:
+        class RetryModel:
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def invoke(self, _request: str):
+                self.calls += 1
+
+                class Response:
+                    content = ""
+
+                response = Response()
+                if self.calls == 1:
+                    response.content = (
+                        "<think>\n"
+                        "这里只是思维链中的片段："
+                        "{\"representation\": \"r1\", \"source\": \"author_highlights\"}\n"
+                        "</think>"
+                    )
+                else:
+                    response.content = (
+                        "{\"topic_id\": \"topic_001\", "
+                        "\"sections\": [], "
+                        "\"coverage_plan\": [], "
+                        "\"constraints\": {}}"
+                    )
+                return response
+
+        model = RetryModel()
+        out = invoke_json(
+            model=model,
+            agent_name="planner",
+            prompt_text="prompt",
+            payload={"x": 1},
+            max_retries=1,
+        )
+
+        self.assertEqual(out["topic_id"], "topic_001")
+        self.assertEqual(model.calls, 2)
 
     def test_invoke_json_saves_request_and_raw_response(self) -> None:
         class CaptureModel:
@@ -129,7 +192,7 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
         try:
             out = invoke_json(
                 model=CaptureModel(),
-                agent_name="planner",
+                agent_name="custom_json_agent",
                 prompt_text="prompt",
                 payload={"x": 1},
                 format_instructions="FORMAT BLOCK",
@@ -141,7 +204,7 @@ class TestLLMAdapterJsonExtraction(unittest.TestCase):
             self.assertTrue(request_path.exists())
             self.assertTrue(response_path.exists())
             self.assertIn("FORMAT BLOCK", request_path.read_text(encoding="utf-8"))
-            self.assertIn("# Runtime Input (planner)", request_path.read_text(encoding="utf-8"))
+            self.assertIn("# Runtime Input (custom_json_agent)", request_path.read_text(encoding="utf-8"))
             self.assertEqual(response_path.read_text(encoding="utf-8"), '```json\n{"ok": true}\n```')
         finally:
             for child in tmpdir.iterdir():

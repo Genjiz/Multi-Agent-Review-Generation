@@ -11,6 +11,9 @@ from typing import Any
 from review_pipeline.validation.schema_runtime import load_schema_file, validate_payload
 
 
+_HIGHLIGHT_ANCHOR_SUFFIX_PATTERN = re.compile(r"^(?P<base>[A-Za-z0-9_.:\-]+)_h\d+$")
+
+
 def load_registry(path: Path, schema_path: Path) -> tuple[set[str], dict[str, Any]]:
     if not path.exists():
         raise FileNotFoundError(f"reference_registry not found: {path}")
@@ -59,6 +62,53 @@ def _build_numeric_index_map(reference_registry: dict[str, Any] | None) -> dict[
     return numeric_map
 
 
+def _hamming_distance(left: str, right: str) -> int | None:
+    if len(left) != len(right):
+        return None
+    return sum(1 for lhs, rhs in zip(left, right) if lhs != rhs)
+
+
+def _find_unique_close_paper_id(token: str, valid_ids: set[str]) -> str | None:
+    best_distance: int | None = None
+    best_match: str | None = None
+    has_tie = False
+
+    for candidate in valid_ids:
+        distance = _hamming_distance(token, candidate)
+        if distance is None or distance > 3:
+            continue
+        if best_distance is None or distance < best_distance:
+            best_distance = distance
+            best_match = candidate
+            has_tie = False
+            continue
+        if distance == best_distance:
+            has_tie = True
+
+    if best_distance is None or has_tie:
+        return None
+    return best_match
+
+
+def canonicalize_citation_paper_id(token: str, valid_ids: set[str]) -> str | None:
+    normalized = str(token).strip()
+    if not normalized:
+        return None
+    if normalized in valid_ids:
+        return normalized
+
+    highlight_match = _HIGHLIGHT_ANCHOR_SUFFIX_PATTERN.fullmatch(normalized)
+    if highlight_match is not None:
+        base_token = highlight_match.group("base").strip()
+        if base_token in valid_ids:
+            return base_token
+        normalized = base_token
+
+    if not looks_like_paper_id(normalized):
+        return None
+    return _find_unique_close_paper_id(normalized, valid_ids)
+
+
 def extract_ids_from_text(
     text: str,
     valid_ids: set[str],
@@ -69,26 +119,29 @@ def extract_ids_from_text(
     numeric_index_map = _build_numeric_index_map(reference_registry)
     body_text = _strip_reference_section(text)
 
-    for match in re.finditer(r"@([A-Za-z0-9_.:\-]+)", body_text):
+    for match in re.finditer(r"@([A-Za-z_][A-Za-z0-9_.:\-]*)", body_text):
         token = match.group(1).strip()
-        if token in valid_ids:
-            used.add(token)
+        normalized_token = canonicalize_citation_paper_id(token, valid_ids)
+        if normalized_token is not None:
+            used.add(normalized_token)
         else:
             unknown.add(token)
 
-    for match in re.finditer(r"[\[\(]([^\]\)]+)[\]\)]", body_text):
-        inside = match.group(1)
+    for match in re.finditer(r"(?P<opening>[\[\(])(?P<inside>[^\]\)]+)(?P<closing>[\]\)])", body_text):
+        inside = match.group("inside")
+        is_square_bracket_citation = match.group("opening") == "[" and match.group("closing") == "]"
         parts = re.split(r"[,\s;]+", inside)
         for raw in parts:
             raw = raw.strip()
             if not raw:
                 continue
-            if raw.isdigit() and numeric_index_map:
-                mapped_paper_id = numeric_index_map.get(raw)
-                if mapped_paper_id is not None:
-                    used.add(mapped_paper_id)
-                else:
-                    unknown.add(raw)
+            if raw.isdigit():
+                if is_square_bracket_citation and numeric_index_map:
+                    mapped_paper_id = numeric_index_map.get(raw)
+                    if mapped_paper_id is not None:
+                        used.add(mapped_paper_id)
+                    else:
+                        unknown.add(raw)
                 continue
             has_at_prefix = raw.startswith("@")
             token = raw.lstrip("@")
@@ -96,8 +149,9 @@ def extract_ids_from_text(
                 continue
             if not re.fullmatch(r"[A-Za-z0-9_.:\-]+", token):
                 continue
-            if token in valid_ids:
-                used.add(token)
+            normalized_token = canonicalize_citation_paper_id(token, valid_ids)
+            if normalized_token is not None:
+                used.add(normalized_token)
             elif has_at_prefix or looks_like_paper_id(token):
                 unknown.add(token)
 

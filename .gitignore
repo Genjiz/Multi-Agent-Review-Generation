@@ -41,6 +41,7 @@ runs/
 .idea/
 .DS_Store
 Thumbs.db
+~$*.docx
 workbench_ui/node_modules/
 
 # Local AI / tool metadata

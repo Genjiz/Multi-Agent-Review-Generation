@@ -239,6 +239,82 @@ class TestIntroConclusionWriterRuntime(unittest.TestCase):
         self.assertEqual(result.output["global_storyline"]["major_takeaways"], ["Direction one.", "Direction two."])
         self.assertEqual(result.output["intro_conclusion_claim_links"][0]["source_claim_ids"], ["claim_1"])
 
+    def test_run_intro_conclusion_writer_agent_coerces_storyline_strings_to_lists(self) -> None:
+        from review_pipeline.agents.intro_conclusion_writer import run_intro_conclusion_writer_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {"section_id": "comparison", "title": "Comparison", "objective": "Compare methods", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "comparison", "paper_ids": [request.papers[0]["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_sections": ["Comparison"],
+            },
+        }
+        request.stage_outputs["section_draft"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "highlight_strategy": request.highlight_strategy,
+            "section_drafts": [
+                {
+                    "section_id": "comparison",
+                    "title": "Comparison",
+                    "markdown": "Comparison draft",
+                    "used_paper_ids": [request.papers[0]["paper_id"]],
+                }
+            ],
+            "claim_citation": {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "claims": [],
+            },
+        }
+        request.stage_outputs["claim_citation"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "highlight_strategy": request.highlight_strategy,
+            "claims": [],
+        }
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "intro_conclusion_writer")
+            return {
+                "version": "1.0",
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "review_title": "面向主题的自动综述",
+                "global_storyline": {
+                    "scope_statement": "scope",
+                    "organizing_principle": "principle",
+                    "major_takeaways": "single takeaway",
+                    "open_tensions": "single tension",
+                },
+                "intro_markdown": "Intro",
+                "conclusion_markdown": "Conclusion",
+                "intro_conclusion_claim_links": [],
+                "used_paper_ids": [request.papers[0]["paper_id"]],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_intro_conclusion_writer_agent(request)
+
+        self.assertEqual(result.output["global_storyline"]["major_takeaways"], ["single takeaway"])
+        self.assertEqual(result.output["global_storyline"]["open_tensions"], ["single tension"])
+
     def test_run_intro_conclusion_writer_agent_normalizes_chinese_claim_link_locations(self) -> None:
         from review_pipeline.agents.intro_conclusion_writer import run_intro_conclusion_writer_agent
         from review_pipeline.agents.runtime import build_agent_run_request
@@ -320,6 +396,97 @@ class TestIntroConclusionWriterRuntime(unittest.TestCase):
         result = run_intro_conclusion_writer_agent(request)
 
         self.assertEqual(result.output["intro_conclusion_claim_links"][0]["location"], "conclusion")
+
+    def test_run_intro_conclusion_writer_agent_normalizes_markdown_claim_link_locations(self) -> None:
+        from review_pipeline.agents.intro_conclusion_writer import run_intro_conclusion_writer_agent
+        from review_pipeline.agents.runtime import build_agent_run_request
+
+        request = build_agent_run_request(
+            config_path=self.config_path,
+            use_mock=True,
+            run_dir_override=self.run_dir,
+        )
+        request.stage_outputs["planner_outline"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "generated_at_utc": "2026-01-01T00:00:00Z",
+            "highlight_strategy": request.highlight_strategy,
+            "sections": [
+                {"section_id": "comparison", "title": "Comparison", "objective": "Compare methods", "subsections": []}
+            ],
+            "coverage_plan": [{"section_id": "comparison", "paper_ids": [request.papers[0]["paper_id"]]}],
+            "constraints": {
+                "target_words_min": 3000,
+                "target_words_max": 5000,
+                "required_sections": ["Comparison"],
+            },
+        }
+        request.stage_outputs["section_draft"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "highlight_strategy": request.highlight_strategy,
+            "section_drafts": [
+                {
+                    "section_id": "comparison",
+                    "title": "Comparison",
+                    "markdown": "Comparison draft",
+                    "used_paper_ids": [request.papers[0]["paper_id"]],
+                }
+            ],
+            "claim_citation": {
+                "version": 1,
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "claims": [],
+            },
+        }
+        request.stage_outputs["claim_citation"] = {
+            "version": 1,
+            "topic_id": request.topic_id,
+            "highlight_strategy": request.highlight_strategy,
+            "claims": [],
+        }
+
+        def invoke_stage(agent_name: str, _payload: dict[str, object]) -> dict[str, object]:
+            self.assertEqual(agent_name, "intro_conclusion_writer")
+            return {
+                "version": "1.0",
+                "topic_id": request.topic_id,
+                "highlight_strategy": request.highlight_strategy,
+                "review_title": "面向主题的自动综述",
+                "global_storyline": {
+                    "scope_statement": "scope",
+                    "organizing_principle": "principle",
+                    "major_takeaways": ["takeaway"],
+                    "open_tensions": ["tension"],
+                },
+                "intro_markdown": "Intro",
+                "conclusion_markdown": "Conclusion",
+                "intro_conclusion_claim_links": [
+                    {
+                        "link_id": "link_001",
+                        "location": "intro_markdown",
+                        "claim_text": "Intro claim",
+                        "source_claim_ids": ["claim_1"],
+                    },
+                    {
+                        "link_id": "link_002",
+                        "location": "conclusion_markdown",
+                        "claim_text": "Conclusion claim",
+                        "source_claim_ids": ["claim_2"],
+                    },
+                ],
+                "used_paper_ids": [request.papers[0]["paper_id"]],
+            }
+
+        request.invoke_stage = invoke_stage
+
+        result = run_intro_conclusion_writer_agent(request)
+
+        self.assertEqual(
+            [link["location"] for link in result.output["intro_conclusion_claim_links"]],
+            ["intro", "conclusion"],
+        )
 
     def test_run_intro_conclusion_writer_agent_hides_highlight_payload(self) -> None:
         from review_pipeline.agents.intro_conclusion_writer import run_intro_conclusion_writer_agent

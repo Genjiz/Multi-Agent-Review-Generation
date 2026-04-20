@@ -118,6 +118,26 @@ class TestSingleAgentBaseline(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_single_agent_output(payload)
 
+    def test_parse_single_agent_output_accepts_h1_required_sections_and_normalizes_to_h2(self) -> None:
+        from review_pipeline.single_agent_baseline import parse_single_agent_output
+
+        payload = _sample_output()
+        payload["review_markdown"] = (
+            "# 引言\n内容 A [@paper_001]\n\n"
+            "# 比较分析\n内容 B [@paper_001][@paper_002]\n\n"
+            "# 研究空白\n内容 C [@paper_002]\n\n"
+            "# 未来方向\n内容 D [@paper_001]\n\n"
+            "# 结论\n内容 E [@paper_002]\n"
+        )
+
+        normalized = parse_single_agent_output(payload)
+
+        self.assertIn("## 引言", normalized["review_markdown"])
+        self.assertIn("## 比较分析", normalized["review_markdown"])
+        self.assertIn("## 研究空白", normalized["review_markdown"])
+        self.assertIn("## 未来方向", normalized["review_markdown"])
+        self.assertIn("## 结论", normalized["review_markdown"])
+
     def test_run_single_agent_baseline_writes_expected_artifacts(self) -> None:
         from review_pipeline.single_agent_baseline import run_single_agent_baseline
 
