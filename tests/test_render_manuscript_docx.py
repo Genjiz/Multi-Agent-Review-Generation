@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 from uuid import uuid4
 
 from docx import Document
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
 
 import tmp_render_manuscript_docx as renderer
 
@@ -119,3 +122,108 @@ class RenderManuscriptDocxTests(TestCase):
 
         self.assertEqual(author_heading.text, "作者简介")
         self.assertEqual(author_placeholder.text, "[待补]")
+
+    def test_render_markdown_to_docx_formats_chapter_headings_and_case_table(self) -> None:
+        markdown_text = """## 4 实验设计
+
+### 4.1 实验数据与样本来源
+
+这里是第四章正文。
+
+## 5 实验结果与分析
+
+### 5.3 典型案例与边界分析
+
+表 5 代表性案例分析
+
+| 条件 | 生成模型 | 原始研究亮点 | 代表性综述段落 | 说明 |
+|---|---|---|---|---|
+| SA-H | GLM | 第一条亮点<br>第二条亮点 | 第一段表述<br>第二段表述 | 这里是案例说明。 |
+"""
+
+        output_dir = Path.cwd() / "docs" / "paper_jqxb" / "output"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        suffix = uuid4().hex
+        template_path = output_dir / f"_tmp_template_{suffix}.docx"
+        output_path = output_dir / f"_tmp_output_{suffix}.docx"
+
+        try:
+            _make_template(template_path)
+
+            with patch.object(renderer, "TEMPLATE_PATH", template_path):
+                renderer.render_markdown_to_docx(markdown_text, output_path)
+
+            doc = Document(output_path)
+            paragraphs = _nonempty_paragraphs(doc)
+        finally:
+            for path in (template_path, output_path):
+                if path.exists():
+                    path.unlink()
+
+        chapter_heading = _find_paragraph(paragraphs, "4 实验设计")
+        section_heading = _find_paragraph(paragraphs, "5.3 典型案例与边界分析")
+        table_caption = _find_paragraph(paragraphs, "表 5 代表性案例分析")
+
+        self.assertEqual(chapter_heading.paragraph_format.space_before.pt, 10)
+        self.assertEqual(chapter_heading.paragraph_format.space_after.pt, 4)
+        self.assertTrue(chapter_heading.paragraph_format.keep_with_next)
+
+        self.assertEqual(section_heading.paragraph_format.space_before.pt, 6)
+        self.assertEqual(section_heading.paragraph_format.space_after.pt, 4)
+        self.assertTrue(section_heading.paragraph_format.keep_with_next)
+        self.assertTrue(table_caption.paragraph_format.keep_with_next)
+
+        self.assertEqual(len(doc.tables), 1)
+        case_table = doc.tables[0]
+        self.assertAlmostEqual(case_table.rows[0].cells[0].width.cm, 2.5, places=1)
+
+        highlights_cell = case_table.cell(1, 2)
+        excerpt_cell = case_table.cell(1, 3)
+        note_cell = case_table.cell(1, 4)
+
+        self.assertNotIn("<br>", highlights_cell.text)
+        self.assertEqual(highlights_cell.text, "第一条亮点\n第二条亮点")
+        self.assertEqual(excerpt_cell.text, "第一段表述\n第二段表述")
+        self.assertEqual(highlights_cell.paragraphs[0].alignment, WD_PARAGRAPH_ALIGNMENT.LEFT)
+        self.assertEqual(excerpt_cell.paragraphs[0].alignment, WD_PARAGRAPH_ALIGNMENT.LEFT)
+        self.assertEqual(note_cell.paragraphs[0].alignment, WD_PARAGRAPH_ALIGNMENT.LEFT)
+        self.assertEqual(highlights_cell.vertical_alignment, WD_CELL_VERTICAL_ALIGNMENT.TOP)
+
+    def test_render_markdown_to_docx_embeds_markdown_images(self) -> None:
+        markdown_text = """## 3 方法
+
+> ![图 1 研究框架总览](tiny.png)
+
+图 1 研究框架总览
+"""
+
+        output_dir = Path.cwd() / "docs" / "paper_jqxb" / "output"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        suffix = uuid4().hex
+        template_path = output_dir / f"_tmp_template_{suffix}.docx"
+        output_path = output_dir / f"_tmp_output_{suffix}.docx"
+        markdown_path = output_dir / f"_tmp_markdown_{suffix}.md"
+        image_path = output_dir / "tiny.png"
+
+        tiny_png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO2pW3QAAAAASUVORK5CYII="
+        )
+
+        try:
+            _make_template(template_path)
+            markdown_path.write_text(markdown_text, encoding="utf-8")
+            image_path.write_bytes(tiny_png)
+
+            with patch.object(renderer, "TEMPLATE_PATH", template_path), patch.object(renderer, "MARKDOWN_PATH", markdown_path):
+                renderer.render_markdown_to_docx(markdown_text, output_path)
+
+            doc = Document(output_path)
+            paragraphs = _nonempty_paragraphs(doc)
+        finally:
+            for path in (template_path, output_path, markdown_path, image_path):
+                if path.exists():
+                    path.unlink()
+
+        self.assertEqual(len(doc.inline_shapes), 1)
+        caption = _find_paragraph(paragraphs, "图 1 研究框架总览")
+        self.assertTrue(caption.paragraph_format.keep_with_next)

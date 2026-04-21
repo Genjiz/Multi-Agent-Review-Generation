@@ -6,6 +6,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_LINE_SPACING, WD_PARAGRAPH_ALIGNMENT
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
@@ -17,6 +18,7 @@ OUTPUT_PATH = PROJECT_ROOT / "docs" / "paper_jqxb" / "output" / "研究亮点信
 
 ORDERED_LIST_PATTERN = re.compile(r"^\d+\.\s+")
 CAPTION_PATTERN = re.compile(r"^(图|表)\s*\d+")
+IMAGE_PATTERN = re.compile(r"^!\[(?P<alt>.*?)\]\((?P<path>.+?)\)$")
 REFERENCE_ENTRY_PATTERN = re.compile(r"^\[\d+\]")
 METADATA_PREFIXES = (
     "中图分类号：",
@@ -27,6 +29,41 @@ METADATA_PREFIXES = (
     "关键词：",
     "Keywords:",
 )
+
+ALIGNMENT_MAP = {
+    "center": WD_PARAGRAPH_ALIGNMENT.CENTER,
+    "left": WD_PARAGRAPH_ALIGNMENT.LEFT,
+}
+
+# 按表头识别不同表格，分别控制列宽与对齐，避免第 4、5 章的大表在 Word 中挤压失衡。
+TABLE_LAYOUTS = {
+    ("条件", "架构", "输入信息", "生成模型", "重复次数"): {
+        "font_size": 10.0,
+        "column_widths_cm": [1.5, 1.8, 5.0, 4.2, 1.5],
+        "alignments": ["center", "center", "left", "center", "center"],
+    },
+    ("维度", "核心含义", "评分关注点", "典型失分表现"): {
+        "font_size": 9.5,
+        "column_widths_cm": [2.4, 3.6, 4.8, 4.0],
+        "alignments": ["center", "left", "left", "left"],
+    },
+    ("条件", "n", "覆盖度", "贡献识别", "跨文献综合", "结构连贯", "学术表达", "事实依据", "总体均值", "95% CI"): {
+        "font_size": 9.0,
+        "column_widths_cm": [1.2, 0.7, 1.1, 1.2, 1.3, 1.2, 1.2, 1.2, 1.2, 1.8],
+        "alignments": ["center"] * 10,
+    },
+    ("条件对", "比较重点", "Mean(A)", "Mean(B)", "差值", "统计量", "p 值", "效应量"): {
+        "font_size": 9.2,
+        "column_widths_cm": [2.4, 4.1, 1.3, 1.3, 1.2, 2.2, 1.0, 1.0],
+        "alignments": ["center", "left", "center", "center", "center", "center", "center", "center"],
+    },
+    ("条件", "生成模型", "原始研究亮点", "代表性综述段落", "说明"): {
+        "font_size": 9.0,
+        "column_widths_cm": [2.5, 1.4, 3.4, 3.8, 4.4],
+        "alignments": ["center", "center", "left", "left", "left"],
+        "data_vertical_alignment": WD_CELL_VERTICAL_ALIGNMENT.TOP,
+    },
+}
 
 
 def clear_document(doc: Document) -> None:
@@ -47,7 +84,15 @@ def set_doc_defaults(doc: Document) -> None:
 
 
 def clean_inline(text: str) -> str:
-    return text.replace("`", "").replace("\\|", "|").strip()
+    return (
+        text.replace("<br/>", "\n")
+        .replace("<br />", "\n")
+        .replace("<br>", "\n")
+        .replace("&nbsp;", " ")
+        .replace("`", "")
+        .replace("\\|", "|")
+        .strip()
+    )
 
 
 def set_run_font(
@@ -72,13 +117,18 @@ def format_paragraph(
     first_line_indent_cm: float = 0.74,
     left_indent_cm: float = 0,
     alignment: WD_PARAGRAPH_ALIGNMENT = WD_PARAGRAPH_ALIGNMENT.LEFT,
+    space_before_pt: float = 0,
+    space_after_pt: float = 0,
+    line_spacing_rule=WD_LINE_SPACING.ONE_POINT_FIVE,
+    keep_with_next: bool = False,
 ) -> None:
     fmt = paragraph.paragraph_format
-    fmt.space_before = Pt(0)
-    fmt.space_after = Pt(0)
-    fmt.line_spacing_rule = WD_LINE_SPACING.ONE_POINT_FIVE
+    fmt.space_before = Pt(space_before_pt)
+    fmt.space_after = Pt(space_after_pt)
+    fmt.line_spacing_rule = line_spacing_rule
     fmt.first_line_indent = Cm(first_line_indent_cm)
     fmt.left_indent = Cm(left_indent_cm)
+    fmt.keep_with_next = keep_with_next
     paragraph.alignment = alignment
 
 
@@ -115,6 +165,10 @@ def add_paragraph(
     first_line_indent_cm: float = 0.74,
     left_indent_cm: float = 0,
     alignment: WD_PARAGRAPH_ALIGNMENT = WD_PARAGRAPH_ALIGNMENT.LEFT,
+    space_before_pt: float = 0,
+    space_after_pt: float = 0,
+    line_spacing_rule=WD_LINE_SPACING.ONE_POINT_FIVE,
+    keep_with_next: bool = False,
 ) -> None:
     paragraph = doc.add_paragraph()
     add_text_run(
@@ -131,6 +185,10 @@ def add_paragraph(
         first_line_indent_cm=first_line_indent_cm,
         left_indent_cm=left_indent_cm,
         alignment=alignment,
+        space_before_pt=space_before_pt,
+        space_after_pt=space_after_pt,
+        line_spacing_rule=line_spacing_rule,
+        keep_with_next=keep_with_next,
     )
 
 
@@ -172,6 +230,9 @@ def add_heading(doc: Document, text: str, *, level: int) -> None:
         east_asia_font="黑体",
         bold=True,
         first_line_indent_cm=0,
+        space_before_pt=10 if level == 1 else 6,
+        space_after_pt=4,
+        keep_with_next=True,
     )
 
 
@@ -199,7 +260,32 @@ def add_caption(doc: Document, text: str) -> None:
         size_pt=10.5,
         first_line_indent_cm=0,
         alignment=WD_PARAGRAPH_ALIGNMENT.CENTER,
+        space_before_pt=4,
+        space_after_pt=4,
+        keep_with_next=True,
     )
+
+
+def resolve_markdown_asset_path(raw_path: str) -> Path:
+    return (MARKDOWN_PATH.parent / raw_path).resolve()
+
+
+def add_image(doc: Document, raw_path: str) -> None:
+    image_path = resolve_markdown_asset_path(raw_path)
+    if not image_path.exists():
+        add_placeholder_note(doc, f"【缺图】{raw_path}")
+        return
+
+    paragraph = doc.add_paragraph()
+    format_paragraph(
+        paragraph,
+        first_line_indent_cm=0,
+        alignment=WD_PARAGRAPH_ALIGNMENT.CENTER,
+        space_before_pt=4,
+        space_after_pt=4,
+        keep_with_next=True,
+    )
+    paragraph.add_run().add_picture(str(image_path), width=Cm(15.0))
 
 
 def add_placeholder_note(doc: Document, text: str) -> None:
@@ -222,22 +308,62 @@ def add_reference_entry(doc: Document, text: str) -> None:
     )
 
 
-def set_cell_text(cell, text: str, *, bold: bool = False) -> None:
+def shade_cell(cell, fill: str) -> None:
+    tc_pr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:fill"), fill)
+    tc_pr.append(shd)
+
+
+def set_repeat_table_header(row) -> None:
+    tr_pr = row._tr.get_or_add_trPr()
+    tbl_header = OxmlElement("w:tblHeader")
+    tbl_header.set(qn("w:val"), "true")
+    tr_pr.append(tbl_header)
+
+
+def apply_table_widths(table, widths_cm: list[float]) -> None:
+    if len(widths_cm) != len(table.columns):
+        return
+
+    table.autofit = False
+    for col_idx, width_cm in enumerate(widths_cm):
+        table.columns[col_idx].width = Cm(width_cm)
+        for cell in table.columns[col_idx].cells:
+            cell.width = Cm(width_cm)
+
+
+def resolve_table_layout(rows: list[list[str]]) -> dict[str, object]:
+    if not rows:
+        return {}
+    return TABLE_LAYOUTS.get(tuple(rows[0]), {})
+
+
+def set_cell_text(
+    cell,
+    text: str,
+    *,
+    bold: bool = False,
+    alignment: WD_PARAGRAPH_ALIGNMENT = WD_PARAGRAPH_ALIGNMENT.CENTER,
+    font_size: float = 10.5,
+    vertical_alignment: WD_CELL_VERTICAL_ALIGNMENT = WD_CELL_VERTICAL_ALIGNMENT.CENTER,
+) -> None:
     cell.text = ""
     paragraph = cell.paragraphs[0]
-    paragraph.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+    paragraph.alignment = alignment
     fmt = paragraph.paragraph_format
     fmt.first_line_indent = Cm(0)
     fmt.space_before = Pt(0)
     fmt.space_after = Pt(0)
-    fmt.line_spacing_rule = WD_LINE_SPACING.ONE_POINT_FIVE
+    fmt.line_spacing_rule = WD_LINE_SPACING.SINGLE
 
-    run = paragraph.add_run(clean_inline(text))
-    run.bold = bold
-    run.font.name = "Times New Roman"
-    run.font.size = Pt(10.5)
-    run._element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
-    cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    lines = clean_inline(text).splitlines() or [""]
+    for line_index, line in enumerate(lines):
+        if line_index:
+            paragraph.add_run().add_break()
+        run = paragraph.add_run(line)
+        set_run_font(run, size_pt=font_size, bold=bold)
+    cell.vertical_alignment = vertical_alignment
 
 
 def add_table(doc: Document, rows: list[list[str]]) -> None:
@@ -246,6 +372,10 @@ def add_table(doc: Document, rows: list[list[str]]) -> None:
         return
 
     col_count = max(len(row) for row in rows)
+    layout = resolve_table_layout(rows)
+    alignments = list(layout.get("alignments", ["center"] * col_count))
+    font_size = float(layout.get("font_size", 10.5))
+    data_vertical_alignment = layout.get("data_vertical_alignment", WD_CELL_VERTICAL_ALIGNMENT.CENTER)
     table = doc.add_table(rows=len(rows), cols=col_count)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     try:
@@ -256,7 +386,21 @@ def add_table(doc: Document, rows: list[list[str]]) -> None:
     for row_idx, row in enumerate(rows):
         normalized = row + [""] * (col_count - len(row))
         for col_idx, text in enumerate(normalized):
-            set_cell_text(table.cell(row_idx, col_idx), text, bold=(row_idx == 0))
+            cell = table.cell(row_idx, col_idx)
+            cell_alignment = ALIGNMENT_MAP.get(alignments[col_idx], WD_PARAGRAPH_ALIGNMENT.CENTER)
+            set_cell_text(
+                cell,
+                text,
+                bold=(row_idx == 0),
+                alignment=WD_PARAGRAPH_ALIGNMENT.CENTER if row_idx == 0 else cell_alignment,
+                font_size=font_size,
+                vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER if row_idx == 0 else data_vertical_alignment,
+            )
+            if row_idx == 0:
+                shade_cell(cell, "D9E2F3")
+
+    apply_table_widths(table, list(layout.get("column_widths_cm", [])))
+    set_repeat_table_header(table.rows[0])
 
     doc.add_paragraph()
 
@@ -298,6 +442,14 @@ def flush_buffer(doc: Document, buffer: list[str], *, context: str) -> None:
         add_paragraph(doc, text, first_line_indent_cm=0)
         return
     add_paragraph(doc, text)
+
+
+def try_add_markdown_image(doc: Document, text: str) -> bool:
+    image_match = IMAGE_PATTERN.match(text)
+    if image_match is None:
+        return False
+    add_image(doc, image_match.group("path"))
+    return True
 
 
 def render_markdown_to_docx(markdown_text: str, output_path: Path) -> None:
@@ -358,9 +510,17 @@ def render_markdown_to_docx(markdown_text: str, output_path: Path) -> None:
             index += 1
             continue
 
+        if IMAGE_PATTERN.match(stripped):
+            flush_buffer(doc, buffer, context=context)
+            try_add_markdown_image(doc, stripped)
+            index += 1
+            continue
+
         if stripped.startswith(">"):
             flush_buffer(doc, buffer, context=context)
-            add_placeholder_note(doc, stripped[1:].strip())
+            quoted_text = stripped[1:].strip()
+            if not try_add_markdown_image(doc, quoted_text):
+                add_placeholder_note(doc, quoted_text)
             index += 1
             continue
 
