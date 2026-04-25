@@ -69,7 +69,7 @@
 **Files:**
 - Move: `论文模板_中文.docx`
 - Create: `docs/paper_jqxb/templates/论文模板_中文.docx`
-- Create: `docs/paper_jqxb/output/研究亮点信息增强的自动综述生成方法研究_模板成稿.docx`
+- Create: `docs/paper_jqxb/output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx`
 
 **Step 1: 整理目录**
 

@@ -60,6 +60,55 @@ def make_three_runs_per_layer() -> list[dict[str, object]]:
     return rows
 
 
+def make_expert_sampling_rows() -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    conditions = ["SA-A", "SA-H", "MA-A", "MA-H"]
+    generators = ["deepseek", "minimax", "glm"]
+    judge_profiles = ["glm", "kimi", "qwen"]
+    base_means = {
+        "deepseek": [6.0, 7.0, 8.0],
+        "minimax": [6.1, 7.1, 8.1],
+        "glm": [6.2, 7.2, 8.2],
+    }
+
+    for condition in conditions:
+        for generator in generators:
+            for run_index, candidate_mean in enumerate(base_means[generator], start=1):
+                candidate_id = f"{condition}_run{generator}_{run_index:02d}"
+                run_id = f"exp__{generator}__{condition.lower().replace('-', '_')}__run{run_index:02d}"
+                if generator == "glm" and run_index == 3:
+                    judge_means = [candidate_mean - 1.2, candidate_mean, candidate_mean + 1.2]
+                    grounding_scores = [4.0, 5.0, 4.0]
+                    coverage_scores = [5.0, 6.0, 5.0]
+                else:
+                    judge_means = [candidate_mean, candidate_mean, candidate_mean]
+                    grounding_scores = [8.0, 8.0, 8.0]
+                    coverage_scores = [8.0, 8.0, 8.0]
+
+                for judge_profile, overall_mean, grounding, coverage in zip(
+                    judge_profiles,
+                    judge_means,
+                    grounding_scores,
+                    coverage_scores,
+                    strict=True,
+                ):
+                    rows.append(
+                        {
+                            "run_id": run_id,
+                            "candidate_id": candidate_id,
+                            "topic_id": "topic_001",
+                            "generator_profile": generator,
+                            "judge_profile": judge_profile,
+                            "condition_id": condition,
+                            "review_file": f"C:/tmp/{run_id}/review_final.md",
+                            "overall_mean": overall_mean,
+                            "grounding": grounding,
+                            "coverage": coverage,
+                        }
+                    )
+    return rows
+
+
 class TestJudgeMatrix(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(__file__).resolve().parents[1]
@@ -81,14 +130,39 @@ class TestJudgeMatrix(unittest.TestCase):
         self.assertEqual(len(jobs), 108)
         self.assertEqual({job["judge_profile"] for job in jobs}, {"deepseek", "minimax", "glm"})
 
-    def test_select_median_candidate_per_generator_condition(self) -> None:
+    def test_select_representative_candidates_returns_8_median_and_4_high_risk(self) -> None:
         from review_pipeline.experiments.expert_simulation_matrix import select_representative_candidates
 
-        selected = select_representative_candidates(make_three_runs_per_layer())
+        selected = select_representative_candidates(make_expert_sampling_rows())
 
         self.assertEqual(len(selected), 12)
-        self.assertTrue(all(row["selection_reason"] == "median_overall" for row in selected))
-        self.assertTrue(all(str(row["run_id"]).endswith("run02") for row in selected))
+        self.assertEqual(
+            {row["selection_reason"] for row in selected},
+            {"condition_median", "high_risk"},
+        )
+
+        reason_counts: dict[str, int] = {}
+        per_condition: dict[str, dict[str, list[dict[str, object]]]] = {}
+        for row in selected:
+            reason = str(row["selection_reason"])
+            condition = str(row["condition_id"])
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
+            per_condition.setdefault(condition, {}).setdefault(reason, []).append(row)
+
+        self.assertEqual(reason_counts["condition_median"], 8)
+        self.assertEqual(reason_counts["high_risk"], 4)
+
+        for condition in ["SA-A", "SA-H", "MA-A", "MA-H"]:
+            self.assertEqual(len(per_condition[condition]["condition_median"]), 2)
+            self.assertEqual(len(per_condition[condition]["high_risk"]), 1)
+            self.assertEqual(
+                len({str(row["generator_profile"]) for row in per_condition[condition]["condition_median"]}),
+                2,
+            )
+            self.assertEqual(
+                str(per_condition[condition]["high_risk"][0]["generator_profile"]),
+                "glm",
+            )
 
     def test_run_judge_matrix_writes_rows_without_legacy_dimension(self) -> None:
         from review_pipeline.evaluation.absolute_judge import DIMENSION_KEYS
@@ -269,18 +343,25 @@ class TestJudgeMatrix(unittest.TestCase):
                 output_dir=self.tmp_dir,
             )
 
-        self.assertEqual(len(result["rows"]), 1)
-        row = result["rows"][0]
-        self.assertNotIn("research_gap_quality", row)
-        self.assertEqual(
-            [key for key in EXPERT_DIMENSION_KEYS if key in row],
-            list(EXPERT_DIMENSION_KEYS),
-        )
-        self.assertEqual(row["overall_mean"], 8.0)
+        self.assertEqual(len(result["rows"]), 3)
+        for row in result["rows"]:
+            self.assertNotIn("research_gap_quality", row)
+            self.assertEqual(
+                [key for key in EXPERT_DIMENSION_KEYS if key in row],
+                list(EXPERT_DIMENSION_KEYS),
+            )
+            self.assertEqual(row["overall_mean"], 8.0)
 
         json_rows = json.loads(Path(result["json_path"]).read_text(encoding="utf-8"))
-        self.assertEqual(len(json_rows), 1)
-        self.assertNotIn("research_gap_quality", json_rows[0])
+        self.assertEqual(len(json_rows), 3)
+        self.assertTrue(all("research_gap_quality" not in row for row in json_rows))
+        self.assertTrue(Path(result["selection_csv_path"]).exists())
+        self.assertTrue(Path(result["selection_json_path"]).exists())
+
+        with Path(result["selection_csv_path"]).open("r", encoding="utf-8", newline="") as handle:
+            selection_rows = list(csv.DictReader(handle))
+        self.assertEqual(len(selection_rows), 3)
+        self.assertTrue(all("selection_reason" in row for row in selection_rows))
 
     def test_run_expert_simulation_matrix_defaults_to_topic_summaries_dir(self) -> None:
         from review_pipeline.experiments.expert_simulation_matrix import run_expert_simulation_matrix
@@ -330,6 +411,14 @@ class TestJudgeMatrix(unittest.TestCase):
         self.assertEqual(
             Path(result["json_path"]),
             self.tmp_dir / "topics" / "topic_001" / "summaries" / "llm_expert_simulation_scores.json",
+        )
+        self.assertEqual(
+            Path(result["selection_csv_path"]),
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "llm_expert_simulation_selected_candidates.csv",
+        )
+        self.assertEqual(
+            Path(result["selection_json_path"]),
+            self.tmp_dir / "topics" / "topic_001" / "summaries" / "llm_expert_simulation_selected_candidates.json",
         )
 
     def _write_rows(self, path: Path, rows: list[dict[str, object]]) -> None:

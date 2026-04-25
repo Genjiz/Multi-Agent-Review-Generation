@@ -92,16 +92,9 @@ def compute_pairwise_tests(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         values_b = grouped.get(condition_b)
         if not values_a or not values_b:
             continue
-        normal_a = _is_normal(values_a)
-        normal_b = _is_normal(values_b)
-        if normal_a and normal_b:
-            statistic, p_value = stats.ttest_ind(values_a, values_b, equal_var=False)
-            method = "welch_t_test"
-            effect_size = _cohen_d(values_a, values_b)
-        else:
-            statistic, p_value = stats.mannwhitneyu(values_a, values_b, alternative="two-sided")
-            method = "mann_whitney_u"
-            effect_size = _rank_biserial(values_a, values_b)
+        statistic, p_value = stats.ttest_ind(values_a, values_b, equal_var=False)
+        method = "welch_t_test"
+        effect_size = _cohen_d(values_a, values_b)
 
         results.append(
             {
@@ -307,15 +300,6 @@ def _descriptive_stats(values: list[float]) -> dict[str, float]:
     }
 
 
-def _is_normal(values: list[float]) -> bool:
-    if len(values) < 3:
-        return False
-    if len(set(values)) == 1:
-        return True
-    _statistic, p_value = stats.shapiro(values)
-    return bool(p_value >= 0.05)
-
-
 def _cohen_d(values_a: list[float], values_b: list[float]) -> float:
     if len(values_a) < 2 or len(values_b) < 2:
         return 0.0
@@ -328,8 +312,3 @@ def _cohen_d(values_a: list[float], values_b: list[float]) -> float:
     if pooled == 0:
         return 0.0
     return (mean(values_a) - mean(values_b)) / pooled
-
-
-def _rank_biserial(values_a: list[float], values_b: list[float]) -> float:
-    statistic, _ = stats.mannwhitneyu(values_a, values_b, alternative="two-sided")
-    return 1.0 - (2.0 * float(statistic) / (len(values_a) * len(values_b)))

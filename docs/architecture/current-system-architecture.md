@@ -590,8 +590,9 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 2. `reference_consistency_report.json`
 3. `runs/topics/<topic_id>/summaries/experiment_run_registry.csv`
 4. `runs/topics/<topic_id>/summaries/judge_absolute_scores.csv`
-5. `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.csv`
-6. `runs/topics/<topic_id>/summaries/aggregated/experiment_summary.json`
+5. `runs/topics/<topic_id>/summaries/llm_expert_simulation_selected_candidates.csv`
+6. `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.csv`
+7. `runs/topics/<topic_id>/summaries/aggregated/experiment_summary.json`
 
 ---
 
@@ -821,6 +822,7 @@ runs/
       summaries/
         experiment_run_registry.csv
         judge_absolute_scores.csv
+        llm_expert_simulation_selected_candidates.csv
         llm_expert_simulation_scores.csv
         aggregated/
         logs/

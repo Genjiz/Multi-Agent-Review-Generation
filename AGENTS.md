@@ -27,6 +27,16 @@ Out-File <file> -Encoding utf8
 ```
 
 - 如果命令行输入、输出或管道中包含中文内容，先显式把控制台输入输出编码设为 `UTF-8`，再执行后续命令，避免乱码影响判断或重试。
+- 在 Windows PowerShell 中，凡使用 `conda run` 执行且命令包含中文路径、中文输入、中文输出，或需要打印文档内容时，必须先显式切换控制台编码为 `UTF-8`。
+- 上述场景下优先使用以下命令模板：
+
+```powershell
+chcp 65001 > $null
+conda run --no-capture-output -n mac_auto_review python -X utf8 <script_or_args>
+```
+
+- 不要默认依赖 `conda run` 的输出捕获回显；涉及中文输出时优先使用 `--no-capture-output`。
+- 对包含较长逻辑或多行内容的 Python 校验，不要优先使用多行 `python -c`；应优先写成脚本文件再执行，避免 `conda run` 包装参数时报错。
 - Python 中读取/写入文本文件时必须显式写 `encoding=\"utf-8\"`；除非确有必要保留其他编码，否则不要省略。
 - 对 `json`、`md`、`txt`、`yaml`、`py`、`bat`、`ps1` 等文本产物，出现乱码风险时优先先检查编码，再判断是否是逻辑问题，避免把编码问题误判成内容问题。
 
@@ -100,6 +110,17 @@ conda run -n mac_auto_review pip install <package>
 4. 明确决定放弃、替换或新增某项目标能力。
 
 - 如果只是当前实现暂时未达到目标规范，或采用临时过渡方案，只更新 `docs/architecture/current-system-architecture.md`，不直接修改 `docs/plans/07-target-multi-agent-implementation-spec.md`。
+
+### 5.1 论文写作约束读取（强制）
+- 当任务涉及 `docs/paper_jqxb/` 下的论文主稿、论文说明文档、成稿 `.docx`、或其渲染脚本 `tmp_render_manuscript_docx.py` 时，动手前必须先读取：
+1. `docs/paper_jqxb/18_general_academic_writing_constraints.md`
+2. `docs/paper_jqxb/19_jqxb_paper_specific_constraints.md`
+
+- 若 `docs/paper_jqxb/` 下的历史工作底稿与上述两份约束冲突，以约束文档为准。
+- 修改论文相关内容后，必须评估是否需要同步更新：
+1. `docs/paper_jqxb/README.md`
+2. `docs/paper_jqxb/output/*.docx`
+3. `tmp_render_manuscript_docx.py` 及其测试
 
 ---
 

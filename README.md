@@ -149,8 +149,8 @@ conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-c
 
 ```powershell
 conda run -n mac_auto_review python scripts/run_generation_matrix.py --run-config configs/run.yaml --generator-profiles deepseek minimax glm --repeats 3 --topic-title "自然语言处理关键任务与方法研究" --experiment-root runs --mock
-conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --topic-id topic_001 --experiment-root runs --mock
-conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles deepseek minimax glm --topic-id topic_001 --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/run_judge_matrix.py --run-config configs/run.yaml --judge-profiles glm kimi qwen --topic-id topic_001 --experiment-root runs --mock
+conda run -n mac_auto_review python scripts/run_llm_expert_simulation.py --run-config configs/run.yaml --judge-profiles glm kimi qwen --topic-id topic_001 --experiment-root runs --mock
 conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --experiment-root runs --topic-id topic_001
 ```
 
@@ -161,7 +161,7 @@ conda run -n mac_auto_review python scripts/aggregate_experiment_results.py --ex
 3. 按专家模拟新协议批量生成 `36` 条 3 维、`1-10` 分制评价记录
 4. 导出 `experiment_summary.json` 与 `paper_tables/*.csv`
 
-自 `2026-04-20` 起，正式实验汇总默认写入 `runs/topics/<topic_id>/summaries/`，聚合结果默认写入 `runs/topics/<topic_id>/summaries/aggregated/`。旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 不再与当前协议兼容，重跑前应先清理。
+自 `2026-04-20` 起，正式实验汇总默认写入 `runs/topics/<topic_id>/summaries/`，聚合结果默认写入 `runs/topics/<topic_id>/summaries/aggregated/`。其中专家角色模拟评价会额外固定输出 `llm_expert_simulation_selected_candidates.csv/json`，用于冻结本轮抽样样本。旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、`runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 不再与当前协议兼容，重跑前应先清理。
 
 整理历史 `runs/` 目录可使用：
 
@@ -376,6 +376,8 @@ runs/
         experiment_run_registry.csv
         judge_absolute_scores.csv
         judge_absolute_scores.json
+        llm_expert_simulation_selected_candidates.csv
+        llm_expert_simulation_selected_candidates.json
         llm_expert_simulation_scores.csv
         llm_expert_simulation_scores.json
         aggregated/

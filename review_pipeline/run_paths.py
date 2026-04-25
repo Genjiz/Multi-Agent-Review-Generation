@@ -28,6 +28,13 @@ def resolve_runs_root(project_root: Path) -> Path:
     return (_resolve_project_root(project_root) / "runs").resolve()
 
 
+def resolve_experiment_runs_root(project_root: Path, use_mock: bool) -> Path:
+    """返回某次批处理应使用的 runs 根目录。"""
+    if use_mock:
+        return resolve_tmp_dir(project_root, "mock")
+    return resolve_runs_root(project_root)
+
+
 def resolve_topic_root_from_runs_root(runs_root: Path, topic_id: str) -> Path:
     """基于任意 runs 根目录返回某个 topic 的正式结果根目录。"""
     return (Path(runs_root).resolve() / "topics" / _normalize_token(topic_id, field_name="topic_id")).resolve()

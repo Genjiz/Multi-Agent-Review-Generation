@@ -93,7 +93,7 @@
 ### Task 3: 同步更新最终 `.docx` 成稿
 
 **Files:**
-- Modify: `docs/paper_jqxb/output/研究亮点信息增强的自动综述生成方法研究_模板成稿.docx`
+- Modify: `docs/paper_jqxb/output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx`
 - Create/Delete (temporary): `tmp_update_paper_docx.py`
 
 **Step 1: 编写最小脚本更新 `.docx` 段落**
@@ -130,7 +130,7 @@ Expected:
 - Verify: `docs/paper_jqxb/09_result_table_templates.md`
 - Verify: `docs/paper_jqxb/10_experiment_runbook.md`
 - Verify: `docs/paper_jqxb/README.md`
-- Verify: `docs/paper_jqxb/output/研究亮点信息增强的自动综述生成方法研究_模板成稿.docx`
+- Verify: `docs/paper_jqxb/output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx`
 
 **Step 1: 验证 Markdown 关键语句**
 

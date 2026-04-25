@@ -83,6 +83,23 @@ class TestExperimentAggregation(unittest.TestCase):
             {(row["condition_a"], row["condition_b"]) for row in stats},
         )
 
+    def test_pairwise_tests_use_welch_t_and_cohen_d(self) -> None:
+        from review_pipeline.experiments.aggregation import compute_pairwise_tests
+
+        stats = compute_pairwise_tests(make_summary_rows())
+
+        self.assertTrue(stats)
+        self.assertTrue(all(row["method"] == "welch_t_test" for row in stats))
+        self.assertTrue(all(isinstance(row["effect_size"], float) for row in stats))
+        self.assertGreater(
+            next(
+                row["effect_size"]
+                for row in stats
+                if row["condition_a"] == "MA-A" and row["condition_b"] == "SA-A"
+            ),
+            0.0,
+        )
+
     def test_aggregate_script_defaults_to_topic_summaries_aggregated_dir(self) -> None:
         from scripts.aggregate_experiment_results import main
 

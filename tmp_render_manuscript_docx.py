@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt
 PROJECT_ROOT = Path(__file__).resolve().parent
 MARKDOWN_PATH = PROJECT_ROOT / "docs" / "paper_jqxb" / "03_manuscript_draft.md"
 TEMPLATE_PATH = PROJECT_ROOT / "docs" / "paper_jqxb" / "templates" / "论文模板_中文.docx"
-OUTPUT_PATH = PROJECT_ROOT / "docs" / "paper_jqxb" / "output" / "研究亮点信息增强的自动综述生成方法研究_模板成稿.docx"
+OUTPUT_PATH = PROJECT_ROOT / "docs" / "paper_jqxb" / "output" / "多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx"
 
 ORDERED_LIST_PATTERN = re.compile(r"^\d+\.\s+")
 CAPTION_PATTERN = re.compile(r"^(图|表)\s*\d+")
@@ -42,6 +42,11 @@ TABLE_LAYOUTS = {
         "column_widths_cm": [1.5, 1.8, 5.0, 4.2, 1.5],
         "alignments": ["center", "center", "left", "center", "center"],
     },
+    ("实验组合", "架构", "输入信息", "生成模型", "重复次数"): {
+        "font_size": 10.0,
+        "column_widths_cm": [1.5, 1.8, 5.0, 4.2, 1.5],
+        "alignments": ["center", "center", "left", "center", "center"],
+    },
     ("维度", "核心含义", "评分关注点", "典型失分表现"): {
         "font_size": 9.5,
         "column_widths_cm": [2.4, 3.6, 4.8, 4.0],
@@ -52,14 +57,51 @@ TABLE_LAYOUTS = {
         "column_widths_cm": [1.2, 0.7, 1.1, 1.2, 1.3, 1.2, 1.2, 1.2, 1.2, 1.8],
         "alignments": ["center"] * 10,
     },
+    ("实验组合", "评分记录数", "覆盖度", "贡献识别", "跨文献综合", "结构连贯", "学术表达", "事实依据", "总体均值", "95% 置信区间"): {
+        "font_size": 8.8,
+        "column_widths_cm": [1.4, 1.2, 1.1, 1.2, 1.3, 1.2, 1.2, 1.2, 1.2, 2.1],
+        "alignments": ["center"] * 10,
+    },
     ("条件对", "比较重点", "Mean(A)", "Mean(B)", "差值", "统计量", "p 值", "效应量"): {
         "font_size": 9.2,
         "column_widths_cm": [2.4, 4.1, 1.3, 1.3, 1.2, 2.2, 1.0, 1.0],
         "alignments": ["center", "left", "center", "center", "center", "center", "center", "center"],
     },
+    ("实验组合对", "比较重点", "均值(A)", "均值(B)", "差值", "t 值", "p 值", "Cohen's d"): {
+        "font_size": 9.2,
+        "column_widths_cm": [2.6, 4.0, 1.3, 1.3, 1.2, 1.2, 1.0, 1.4],
+        "alignments": ["center", "left", "center", "center", "center", "center", "center", "center"],
+    },
+    ("实验组合对", "比较重点", "均值(A)", "均值(B)", "差值", "t 值", "p 值", "效应量(d)"): {
+        "font_size": 9.2,
+        "column_widths_cm": [2.6, 4.0, 1.3, 1.3, 1.2, 1.2, 1.0, 1.4],
+        "alignments": ["center", "left", "center", "center", "center", "center", "center", "center"],
+    },
+    ("条件", "n", "总体均值", "跨文献综合", "事实依据", "科研辅助价值"): {
+        "font_size": 9.4,
+        "column_widths_cm": [1.4, 0.8, 1.8, 2.2, 1.8, 2.3],
+        "alignments": ["center", "center", "center", "center", "center", "center"],
+    },
+    ("实验组合", "评分记录数", "总体均值", "跨文献综合", "事实依据", "科研辅助价值"): {
+        "font_size": 9.4,
+        "column_widths_cm": [1.4, 1.3, 1.7, 2.1, 1.8, 2.2],
+        "alignments": ["center", "center", "center", "center", "center", "center"],
+    },
     ("条件", "生成模型", "原始研究亮点", "代表性综述段落", "说明"): {
         "font_size": 9.0,
         "column_widths_cm": [2.5, 1.4, 3.4, 3.8, 4.4],
+        "alignments": ["center", "center", "left", "left", "left"],
+        "data_vertical_alignment": WD_CELL_VERTICAL_ALIGNMENT.TOP,
+    },
+    ("类型", "条件与样本", "代表性现象", "关键分数变化", "机制解释"): {
+        "font_size": 9.0,
+        "column_widths_cm": [1.7, 3.2, 4.3, 3.0, 4.0],
+        "alignments": ["center", "center", "left", "left", "left"],
+        "data_vertical_alignment": WD_CELL_VERTICAL_ALIGNMENT.TOP,
+    },
+    ("类型", "实验组合与样本", "代表性现象", "关键分数变化", "机制解释"): {
+        "font_size": 9.0,
+        "column_widths_cm": [1.7, 3.2, 4.3, 3.0, 4.0],
         "alignments": ["center", "center", "left", "left", "left"],
         "data_vertical_alignment": WD_CELL_VERTICAL_ALIGNMENT.TOP,
     },

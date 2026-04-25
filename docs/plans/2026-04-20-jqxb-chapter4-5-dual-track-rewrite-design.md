@@ -84,7 +84,7 @@
 
 适用文件：
 
-1. `docs/paper_jqxb/output/研究亮点信息增强的自动综述生成方法研究_模板成稿.docx`
+1. `docs/paper_jqxb/output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx`
 
 处理原则：
 

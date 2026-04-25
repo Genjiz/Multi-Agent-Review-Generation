@@ -13,6 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from review_pipeline.experiments.judge_matrix import run_judge_matrix  # noqa: E402
 from review_pipeline.run_paths import (  # noqa: E402
+    resolve_experiment_runs_root,
     resolve_topic_summaries_dir_from_runs_root,
     resolve_topic_summary_file_from_runs_root,
 )
@@ -25,14 +26,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--topic-id", default="topic_001")
     parser.add_argument("--run-registry", type=Path, default=None)
     parser.add_argument("--repeat-count", type=int, default=1)
-    parser.add_argument("--experiment-root", type=Path, default=Path("runs"))
+    parser.add_argument("--experiment-root", type=Path, default=None)
     parser.add_argument("--mock", action="store_true")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> dict[str, object]:
     args = parse_args(argv)
-    experiment_root = Path(args.experiment_root).resolve()
+    experiment_root = (
+        Path(args.experiment_root).resolve()
+        if args.experiment_root is not None
+        else resolve_experiment_runs_root(PROJECT_ROOT, use_mock=bool(args.mock))
+    )
     run_registry = args.run_registry or resolve_topic_summary_file_from_runs_root(
         experiment_root,
         str(args.topic_id),

@@ -15,11 +15,16 @@
 
 ## 2. 评价体系分层
 
-本轮正式评价分为三层：
+当前资料中的评价设计可分为一层主评价与两类补充材料：
 
 1. 主 judge 评价：覆盖全部 36 篇综述，用于主结果表与统计分析
-2. 审计指标：独立报告 `claim-level citation coverage`、`unsupported claim rate` 等可靠性指标
-3. LLM 专家角色模拟评价：覆盖 12 篇抽样综述，用于补充性证据
+2. 审计指标：独立报告 `claim-level citation coverage`、`unsupported claim rate` 等可靠性指标，但不进入当前主稿正式结果
+3. LLM 专家角色模拟评价：覆盖 12 篇抽样综述，仅作为可选补充性证据，不进入当前主稿正式结果
+
+两套文本评分的分工需要明确区分：
+
+1. 主 judge 负责回答“这篇综述整体写得是否更好”，因此覆盖面必须更宽，既看内容覆盖、贡献识别、综合深度，也看结构、表达与 grounding。
+2. LLM 专家角色模拟评价负责回答“这篇综述作为科研辅助材料是否更有用、哪些样本最值得进一步人工阅读”，因此只保留跨文献综合、grounding 与科研辅助价值三类高层判断，不再重复考察 coverage、结构或语言规范性。
 
 需要明确的是：
 
@@ -33,9 +38,9 @@
 
 主 judge 固定为以下三个模型家族：
 
-1. `DeepSeek`
-2. `MiniMax`
-3. `GLM`
+1. `glm-5`
+2. `kimi-k2.5`
+3. `qwen3.5-plus`
 
 三者共享同一套 rubric 与同一套 JSON 输出结构。
 
@@ -82,7 +87,7 @@ Judge 在打分时必须遵守以下规则：
 ```json
 {
   "judge_family": "glm",
-  "judge_model": "glm-4.5",
+  "judge_model": "glm-5",
   "topic_id": "自然语言处理关键任务与方法研究主题下的50篇论文",
   "candidate_id": "MA-H_run02",
   "scores": {
@@ -122,9 +127,51 @@ LLM 专家角色模拟评价的定位是：
 
 抽样原则：
 
-1. 按“生成模型 × 条件”分层
-2. 每层 3 篇候选中选择主评价总分居中的 1 篇
-3. 每篇入选样本再由 `DeepSeek / MiniMax / GLM` 各评价 1 次
+1. 以候选综述为抽样单元，先对 `glm-5 / kimi-k2.5 / qwen3.5-plus` 三个主 judge 的绝对评分求候选级均值与离散度。
+2. 按 `SA-A / SA-H / MA-A / MA-H` 四个条件分别抽样，每个条件固定抽取 `3` 篇，共 `12` 篇。
+3. 其中每个条件抽取 `2` 篇“中位样本”：
+   - 先按候选级总体均值排序；
+   - 以条件内中位数为中心，选择距离中位数最近的 `2` 篇；
+   - 优先保证这 `2` 篇来自不同生成模型，以避免同一条件下被单一生成模型垄断。
+4. 每个条件再抽取 `1` 篇“高风险样本”：
+   - 不再从已入选的中位样本中重复选择；
+   - 优先选择 `grounding` 均值较低、judge 间离散度较大、`coverage` 较低的候选；
+   - 该样本用于补充观察主题漂移、支撑不足或评价分歧较大的边界案例。
+5. 每篇入选样本再由 `glm-5 / kimi-k2.5 / qwen3.5-plus` 各评价 `1` 次。
+
+### 4.2.1 固定抽样的操作细则
+
+为避免后续“抽样口径变动导致结果不可复现”，本轮模拟专家评价的样本固定方式进一步收口为以下步骤：
+
+1. 输入表固定使用 `runs/topics/<topic_id>/summaries/judge_absolute_scores.csv`。
+2. 抽样唯一键固定为 `run_id`，也就是“单次生成得到的一篇候选综述”，而不是会跨生成模型重复的 `candidate_id`。
+3. 先在 `run_id` 层面对 `glm-5 / kimi-k2.5 / qwen3.5-plus` 三个主 judge 的绝对评分做候选级汇总，至少生成以下字段：
+   - `overall_mean`
+   - `judge_std`
+   - `grounding_mean`
+   - `coverage_mean`
+4. 对每个条件内的候选，按 `overall_mean` 升序排序，并取排序后中间位置的 `overall_mean` 作为该条件的“中位中心值”。
+5. 每个条件的 `2` 个中位样本按下列优先级排序后选取：
+   - `|overall_mean - 条件中位中心值|` 越小越优先；
+   - `judge_std` 越小越优先；
+   - `candidate_id` 字典序越靠前越优先。
+6. 选择中位样本时，若条件内仍存在未覆盖的生成模型，则优先保证这 `2` 篇来自不同 `generator_profile`；只有在无法满足时才允许重复生成模型。
+7. 每个条件的 `1` 个高风险样本只从未被选为中位样本的候选中产生，其风险分固定定义为：
+
+```text
+risk_score = (10 - grounding_mean) + judge_std + 0.5 * (10 - coverage_mean)
+```
+
+8. 高风险样本按以下优先级排序后选取：
+   - `risk_score` 越高越优先；
+   - `grounding_mean` 越低越优先；
+   - `judge_std` 越大越优先；
+   - `coverage_mean` 越低越优先；
+   - `candidate_id` 字典序越靠前越优先。
+9. 固定样本清单必须落盘到：
+   - `llm_expert_simulation_selected_candidates.csv`
+   - `llm_expert_simulation_selected_candidates.json`
+10. 一旦正式清单生成并用于真实流量评价，该清单即视为本轮冻结样本；除非重新声明实验口径变更，否则不得临时替换其中个别样本。
 
 ### 4.3 模拟评价维度
 
@@ -133,6 +180,13 @@ LLM 专家角色模拟评价的定位是：
 1. `cross_paper_synthesis`：跨文献综合质量
 2. `grounding`：事实依据充分性
 3. `scholarly_support_value`：科研辅助价值
+
+保留这 3 个维度的原因是：
+
+1. `cross_paper_synthesis` 对应专家阅读综述时最关注的“是否真的做了综述而不是串行摘要”。
+2. `grounding` 用于兜住补充性评价最容易失真的部分，避免“看起来像专家意见”却脱离给定材料。
+3. `scholarly_support_value` 直接回答该综述是否值得作为研究起点、选题参考或文献梳理辅助材料。
+4. `coverage`、`structure_coherence` 和 `academic_writing` 已在主 judge 中系统考察，模拟专家评价不再重复打分，避免把补充证据变成主评价的缩写版。
 
 ### 4.4 评分锚点
 
@@ -146,8 +200,8 @@ LLM 专家角色模拟评价的定位是：
 
 ```json
 {
-  "judge_family": "deepseek",
-  "judge_model": "deepseek-reasoner",
+  "judge_family": "kimi",
+  "judge_model": "kimi-k2.5",
   "topic_id": "自然语言处理关键任务与方法研究主题下的50篇论文",
   "candidate_id": "MA-H_run02",
   "scores": {
@@ -200,6 +254,6 @@ LLM 专家角色模拟评价的定位是：
 论文正文中关于评价体系的表述必须满足：
 
 1. 不再使用“人工盲评”描述 LLM 专家角色模拟评价
-2. 不再把主评价写成单一 `DeepSeek judge`
+2. 不再把主评价写成单一模型 judge
 3. 明确区分“主 judge 分数”“审计指标”“LLM 专家角色模拟评价”
 4. 说明单智能体在审计指标上的口径限制

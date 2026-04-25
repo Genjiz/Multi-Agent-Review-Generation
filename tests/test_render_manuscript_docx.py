@@ -43,7 +43,7 @@ class RenderManuscriptDocxTests(TestCase):
 
 这是中文摘要正文。
 
-关键词：自动综述生成；研究亮点
+关键词：综述自动生成；研究亮点
 
 ## 1 引言
 
@@ -96,7 +96,7 @@ class RenderManuscriptDocxTests(TestCase):
 
         abstract_heading = _find_paragraph(paragraphs, "摘 要")
         abstract_body = _find_paragraph(paragraphs, "这是中文摘要正文。")
-        keyword_line = _find_paragraph(paragraphs, "关键词：自动综述生成；研究亮点")
+        keyword_line = _find_paragraph(paragraphs, "关键词：综述自动生成；研究亮点")
         figure_caption = _find_paragraph(paragraphs, "图 1 研究框架总览（预留）")
         table_caption = _find_paragraph(paragraphs, "表 1 示例结果")
         references_heading = _find_paragraph(paragraphs, "参考文献")
@@ -188,6 +188,72 @@ class RenderManuscriptDocxTests(TestCase):
         self.assertEqual(excerpt_cell.paragraphs[0].alignment, WD_PARAGRAPH_ALIGNMENT.LEFT)
         self.assertEqual(note_cell.paragraphs[0].alignment, WD_PARAGRAPH_ALIGNMENT.LEFT)
         self.assertEqual(highlights_cell.vertical_alignment, WD_CELL_VERTICAL_ALIGNMENT.TOP)
+
+    def test_render_markdown_to_docx_formats_new_chapter5_tables(self) -> None:
+        markdown_text = """## 5 实验结果与分析
+
+### 5.2 分维度结果与生成架构差异分析
+
+表 5 关键成对比较结果
+
+| 实验组合对 | 比较重点 | 均值(A) | 均值(B) | 差值 | t 值 | p 值 | 效应量(d) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| MA-H vs MA-A | 研究亮点在多智能体中的增益 | 8.3210 | 8.3951 | -0.0741 | -0.3193 | 0.7508 | -0.0869 |
+
+### 5.3 模拟专家评价的补充结果
+
+表 6 固定样本模拟专家评价结果
+
+| 实验组合 | 评分记录数 | 总体均值 | 跨文献综合 | 事实依据 | 科研辅助价值 |
+|---|---:|---:|---:|---:|---:|
+| MA-A | 9 | 7.0000 | 6.3333 | 7.6667 | 7.0000 |
+
+### 5.4 典型案例与边界分析
+
+表 7 代表性案例与边界情形
+
+| 类型 | 实验组合与样本 | 代表性现象 | 关键分数变化 | 机制解释 |
+|---|---|---|---|---|
+| 中间态权衡 | `MA-H` vs `MA-A`（`deepseek/run03`） | 仍覆盖核心任务，但引入跨域议题。 | 总体均值由 `8.7778` 降至 `8.3333`。 | 先削弱贡献识别与依据锚定。 |
+"""
+
+        output_dir = Path.cwd() / "docs" / "paper_jqxb" / "output"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        suffix = uuid4().hex
+        template_path = output_dir / f"_tmp_template_{suffix}.docx"
+        output_path = output_dir / f"_tmp_output_{suffix}.docx"
+
+        try:
+            _make_template(template_path)
+
+            with patch.object(renderer, "TEMPLATE_PATH", template_path):
+                renderer.render_markdown_to_docx(markdown_text, output_path)
+
+            doc = Document(output_path)
+        finally:
+            for path in (template_path, output_path):
+                if path.exists():
+                    path.unlink()
+
+        self.assertEqual(len(doc.tables), 3)
+
+        pairwise_table = doc.tables[0]
+        expert_table = doc.tables[1]
+        case_table = doc.tables[2]
+
+        self.assertEqual(pairwise_table.cell(0, 0).text, "实验组合对")
+        self.assertAlmostEqual(pairwise_table.rows[0].cells[0].width.cm, 2.6, places=1)
+        self.assertEqual(pairwise_table.cell(1, 1).paragraphs[0].alignment, WD_PARAGRAPH_ALIGNMENT.LEFT)
+
+        self.assertEqual(expert_table.cell(0, 0).text, "实验组合")
+        self.assertAlmostEqual(expert_table.rows[0].cells[0].width.cm, 1.4, places=1)
+        self.assertEqual(expert_table.cell(0, 5).text, "科研辅助价值")
+        self.assertEqual(expert_table.cell(1, 0).text, "MA-A")
+
+        self.assertEqual(case_table.cell(0, 0).text, "类型")
+        self.assertAlmostEqual(case_table.rows[0].cells[1].width.cm, 3.2, places=1)
+        self.assertEqual(case_table.cell(1, 0).text, "中间态权衡")
+        self.assertEqual(case_table.rows[1].cells[2].vertical_alignment, WD_CELL_VERTICAL_ALIGNMENT.TOP)
 
     def test_render_markdown_to_docx_embeds_markdown_images(self) -> None:
         markdown_text = """## 3 方法
