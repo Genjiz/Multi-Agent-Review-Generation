@@ -73,10 +73,10 @@ workbench_ui/
 
 页面分区：
 
-1. `TaskWorkbenchPage`：任务操作台
-2. `ExperimentsPage`：实验对比台
-3. `RunDetailPage`：运行结果页
-4. `ConfigPage`：配置页
+1. `ConfigPage`：配置页
+2. `TaskWorkbenchPage`：预处理、综述生成、评测、维护与校验四个顶层任务入口复用的任务执行页
+3. `ExperimentsPage`：实验对比台
+4. `RunDetailPage`：运行结果页
 
 ---
 
@@ -140,7 +140,7 @@ workbench_ui/
 
 - `GET /api/tasks/status?topic_id=<id>`
 
-该接口用于给任务操作台返回 topic 维度的主入口任务状态，当前返回内容包括：
+该接口用于给四个顶层任务入口返回 topic 维度的主入口任务状态，当前返回内容包括：
 
 1. `xlsx_to_papers`
 2. `highlight_build`
@@ -149,7 +149,7 @@ workbench_ui/
 
 前端使用方式也同步调整：
 
-1. 任务页顶部先选择 `topic_id`
+1. 各顶层任务入口内部先选择 `topic_id`
 2. 切换 topic 时调用 `/api/topics/{topic_id}/activate`
 3. 再调用 `/api/tasks/status` 刷新左侧状态徽标和中间摘要面板
 4. 主入口任务的命令预览与启动请求统一携带 `topic_id`，由后端派生 topic 内部路径

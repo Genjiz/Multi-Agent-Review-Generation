@@ -165,6 +165,8 @@ def apply_runtime_experiment_overrides(
     *,
     llm_profile_override: str | None = None,
     run_id_override: str | None = None,
+    topic_id_override: str | None = None,
+    papers_file_override: str | None = None,
     highlight_representation_override: str | None = None,
     highlight_injection_mode_override: str | None = None,
     resolve_llm_profile: bool = True,
@@ -184,6 +186,16 @@ def apply_runtime_experiment_overrides(
     if run_id_override is not None:
         next_config["raw"].setdefault("project", {})
         next_config["raw"]["project"]["run_id"] = str(run_id_override)
+    if topic_id_override is not None:
+        topic_id = str(topic_id_override)
+        papers_file = str(papers_file_override or f"data/topics/{topic_id}/papers.jsonl")
+        # Workbench 的任务级 topic 选择只作用于本次运行，不能反向改写稳定 run.yaml。
+        next_config.setdefault("input", {})
+        next_config["input"]["topic_id"] = topic_id
+        next_config["input"]["papers_file"] = papers_file
+        next_config["raw"].setdefault("input", {})
+        next_config["raw"]["input"]["topic_id"] = topic_id
+        next_config["raw"]["input"]["papers_file"] = papers_file
     next_config["experiment"] = resolve_runtime_experiment_config(
         resolved_config.get("experiment"),
         highlight_representation_override=highlight_representation_override,

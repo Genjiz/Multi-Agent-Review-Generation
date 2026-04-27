@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -18,7 +17,8 @@ from review_pipeline.highlight_representation.generator import (
     HighlightGeneratableRepresentation,
     generate_highlight_responses,
 )
-from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model
+from review_pipeline.llm.adapter import create_model
+from review_pipeline.llm.profiles import PROFILE_ENV_MAP, build_llm_runtime_config
 from review_pipeline.runtime_env import load_dotenv_if_exists
 
 
@@ -38,7 +38,7 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate offline highlight responses")
     parser.add_argument(
         "--run-config",
@@ -50,6 +50,12 @@ def parse_args() -> argparse.Namespace:
         required=True,
         choices=("r3", "r5"),
         help="Highlight representation to generate",
+    )
+    parser.add_argument(
+        "--llm-profile",
+        default=None,
+        choices=sorted(PROFILE_ENV_MAP),
+        help="Optional LLM profile override resolved from .env",
     )
     parser.add_argument(
         "--output-dir",
@@ -78,7 +84,7 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Overwrite existing <paper_id>.json files instead of skipping them",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def main() -> None:
@@ -104,7 +110,8 @@ def main() -> None:
     )
 
     model, stream_enabled, stream_print = _create_runtime_model(
-        llm_cfg=resolved_config["runtime"].get("llm", {}) or {}
+        llm_cfg=resolved_config["runtime"].get("llm", {}) or {},
+        llm_profile=args.llm_profile,
     )
     summary = generate_highlight_responses(
         model=model,
@@ -169,34 +176,10 @@ def _resolve_path(path_str: str, config_path: Path) -> Path:
     return (config_path.parent.parent / path).resolve()
 
 
-def _create_runtime_model(llm_cfg: dict[str, Any]) -> tuple[Any, bool, bool]:
-    api_key_env = llm_cfg.get("api_key_env")
-    if not api_key_env:
-        raise ValueError("runtime.llm.api_key_env must be configured in run.yaml")
-    api_key = os.getenv(str(api_key_env))
-    if not api_key:
-        raise ValueError(
-            f"Missing API key for env var '{api_key_env}'. "
-            "Set it in system env or project .env file."
-        )
-
-    temperature_raw = llm_cfg.get("temperature")
-    max_tokens_raw = llm_cfg.get("max_tokens")
-    extra_body_raw = llm_cfg.get("extra_body")
-    stream_enabled = bool(llm_cfg.get("stream", False))
-    stream_print = bool(llm_cfg.get("stream_print", True))
-    if extra_body_raw is not None and not isinstance(extra_body_raw, dict):
-        raise ValueError("runtime.llm.extra_body must be an object in run.yaml")
-
-    runtime_cfg = LLMRuntimeConfig(
-        adapter=str(llm_cfg.get("adapter")),
-        model=str(llm_cfg.get("model")),
-        base_url=str(llm_cfg.get("base_url")) if llm_cfg.get("base_url") else None,
-        api_key=api_key,
-        temperature=float(temperature_raw) if temperature_raw is not None else None,
-        max_tokens=int(max_tokens_raw) if max_tokens_raw is not None else None,
-        extra_body=dict(extra_body_raw) if isinstance(extra_body_raw, dict) else None,
-    )
+def _create_runtime_model(llm_cfg: dict[str, Any], llm_profile: str | None = None) -> tuple[Any, bool, bool]:
+    runtime_cfg, resolved_llm_cfg = build_llm_runtime_config(llm_cfg, profile_override=llm_profile)
+    stream_enabled = bool(resolved_llm_cfg.get("stream", llm_cfg.get("stream", False)))
+    stream_print = bool(resolved_llm_cfg.get("stream_print", llm_cfg.get("stream_print", True)))
     return create_model(runtime_cfg), stream_enabled, stream_print
 
 

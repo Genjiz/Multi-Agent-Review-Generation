@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import App from "./App";
 
@@ -12,11 +12,44 @@ beforeEach(() => {
         return {
           ok: true,
           json: async () => ({
+            groups: [
+              {
+                id: "preprocessing",
+                title: "预处理",
+                description: "准备 topic 输入、研究亮点工件与离线 R3/R5 响应。",
+                order: 1
+              },
+              {
+                id: "generation",
+                title: "综述生成",
+                description: "运行多智能体主流程、单智能体基线或单 agent 回放。",
+                order: 2
+              },
+              {
+                id: "evaluation",
+                title: "评测",
+                description: "运行综述评分与模拟专家评价。",
+                order: 3
+              },
+              {
+                id: "maintenance",
+                title: "维护与校验",
+                description: "执行引用校验、schema 导出和 agent 合同文档导出。",
+                order: 4
+              }
+            ],
             tasks: [
+              {
+                id: "xlsx_to_papers",
+                title: "重建 papers.jsonl",
+                group: "preprocessing",
+                description: "基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
+                parameters: []
+              },
               {
                 id: "pipeline_run",
                 title: "Pipeline Run",
-                group: "strong_entry",
+                group: "generation",
                 description: "Run the main pipeline.",
                 parameters: [
                   {
@@ -27,6 +60,20 @@ beforeEach(() => {
                     description: ""
                   }
                 ]
+              },
+              {
+                id: "review_absolute_judge",
+                title: "运行综述绝对评分",
+                group: "evaluation",
+                description: "调用选定模型 profile 对单篇综述做绝对评分。",
+                parameters: []
+              },
+              {
+                id: "validate_claim_citation",
+                title: "校验 claim_citation",
+                group: "maintenance",
+                description: "校验 claim_citation 覆盖率。",
+                parameters: []
               }
             ]
           })
@@ -59,6 +106,7 @@ beforeEach(() => {
               project: { run_id: "demo-run" },
               runtime: {
                 llm: {
+                  profile: "deepseek",
                   model: "gpt-5.4",
                   base_url: "https://api.openai.com/v1",
                   api_key_env: "OPENAI_API_KEY"
@@ -121,6 +169,16 @@ beforeEach(() => {
         } as Response;
       }
 
+      if (url.includes("/api/tasks/status")) {
+        return {
+          ok: true,
+          json: async () => ({
+            topic_id: "topic_001",
+            tasks: {}
+          })
+        } as Response;
+      }
+
       if (url.endsWith("/api/tasks/preview") && init?.method === "POST") {
         return {
           ok: true,
@@ -136,9 +194,31 @@ beforeEach(() => {
   );
 });
 
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
 test("renders workbench shell with config as default panel", async () => {
   render(<App />);
 
   expect(await screen.findByRole("button", { name: /EFFECTIVE CONFIG/i })).toBeInTheDocument();
-  expect(screen.getByLabelText("runtime.llm.base_url")).toBeInTheDocument();
+  expect(screen.getByText("运行配置摘要")).toBeInTheDocument();
+  expect(screen.getByText("runtime.llm.profile")).toBeInTheDocument();
+  expect(screen.queryByLabelText("runtime.llm.base_url")).not.toBeInTheDocument();
+});
+
+test("renders task groups as top-level panels instead of one task console", async () => {
+  render(<App />);
+
+  expect(await screen.findByRole("button", { name: /预处理/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /综述生成/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /评测/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /维护与校验/i })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /任务操作台/i })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /评测/i }));
+
+  expect((await screen.findAllByText("运行综述绝对评分")).length).toBeGreaterThan(0);
+  expect(screen.queryByText("重建 papers.jsonl")).not.toBeInTheDocument();
 });

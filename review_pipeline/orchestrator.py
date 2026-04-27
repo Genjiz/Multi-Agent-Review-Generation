@@ -51,6 +51,7 @@ from review_pipeline.contracts import (
 from review_pipeline.citation_formatting import format_review_markdown_for_jqxb
 from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.llm.adapter import LLMRuntimeConfig, create_model, invoke_json, invoke_json_with_mock
+from review_pipeline.llm.profiles import PROFILE_ENV_MAP
 from review_pipeline.runtime_env import load_dotenv_if_exists
 from review_pipeline.run_paths import resolve_multi_agent_run_dir
 from review_pipeline.validation.schema_runtime import load_schema_file, validate_payload
@@ -634,6 +635,8 @@ def run_pipeline(
     use_mock: bool = False,
     llm_profile: str | None = None,
     run_id: str | None = None,
+    topic_id: str | None = None,
+    papers_file: str | None = None,
     highlight_representation_override: str | None = None,
     highlight_injection_mode_override: str | None = None,
 ) -> dict[str, Any]:
@@ -647,6 +650,8 @@ def run_pipeline(
         use_mock=use_mock,
         llm_profile_override=llm_profile,
         run_id_override=run_id,
+        topic_id_override=topic_id,
+        papers_file_override=papers_file,
         highlight_representation_override=highlight_representation_override,
         highlight_injection_mode_override=highlight_injection_mode_override,
     )
@@ -693,8 +698,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """解析包内 CLI 入口的命令行参数。"""
     parser = argparse.ArgumentParser(description="Run highlight-aware multi-agent pipeline")
     parser.add_argument("--run-config", default="configs/run.yaml", help="Path to run.yaml")
-    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm"])
+    parser.add_argument("--llm-profile", default=None, choices=sorted(PROFILE_ENV_MAP))
     parser.add_argument("--run-id", default=None)
+    parser.add_argument("--topic-id", default=None)
+    parser.add_argument("--papers-file", default=None)
     parser.add_argument(
         "--highlight-representation",
         default=None,
@@ -730,6 +737,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         use_mock=args.mock,
         llm_profile=args.llm_profile,
         run_id=args.run_id,
+        topic_id=args.topic_id,
+        papers_file=args.papers_file,
         highlight_representation_override=args.highlight_representation,
         highlight_injection_mode_override=args.highlight_injection_mode,
     )

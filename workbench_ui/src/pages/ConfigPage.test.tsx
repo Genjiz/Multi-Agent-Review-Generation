@@ -1,21 +1,26 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { ConfigPage } from "./ConfigPage";
 
+type TestTopic = {
+  topic_id: string;
+  source_file_name: string | null;
+  source_table_file: string | null;
+  papers_file: string | null;
+  paper_count: number | null;
+  skipped_blank_rows: number | null;
+  created_at_utc: string | null;
+  processed_at_utc: string | null;
+  status: string;
+  is_current: boolean;
+};
+
 beforeEach(() => {
   window.localStorage.clear();
-  window.localStorage.setItem(
-    "workbench.experimentSelection",
-    JSON.stringify({
-      architecture: "single_agent",
-      representation: "none",
-      injectionMode: null
-    })
-  );
 
   let currentTopicId = "topic_001";
-  let topics = [
+  let topics: TestTopic[] = [
     {
       topic_id: "topic_001",
       source_file_name: null,
@@ -170,25 +175,24 @@ beforeEach(() => {
   );
 });
 
-test("config page separates editable config from diagnostics", async () => {
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+test("config page shows read-only runtime summary and diagnostics", async () => {
   render(<ConfigPage />);
 
-  expect(await screen.findByText("生效配置")).toBeInTheDocument();
+  expect(await screen.findByText("运行配置摘要")).toBeInTheDocument();
   expect(screen.getByText("当前配置摘要")).toBeInTheDocument();
-  expect(screen.getByText("当前实验组合")).toBeInTheDocument();
   expect(screen.getByText("未启用配置")).toBeInTheDocument();
-  expect(screen.getByLabelText("runtime.llm.base_url")).toBeInTheDocument();
-  expect(screen.getByLabelText("runtime.llm.api_key_env")).toBeInTheDocument();
-  expect(screen.getByLabelText("experiment.architecture")).toBeInTheDocument();
-  expect(screen.getByLabelText("experiment.representation")).toBeInTheDocument();
-  expect(screen.getByRole("option", { name: "none" })).toBeInTheDocument();
-  expect(screen.queryByLabelText("experiment.injection_mode")).not.toBeInTheDocument();
-
-  fireEvent.change(screen.getByLabelText("experiment.architecture"), {
-    target: { value: "multi_agent" }
-  });
-
-  expect(await screen.findByLabelText("experiment.injection_mode")).toBeInTheDocument();
+  expect(screen.getByText("runtime.llm.model")).toBeInTheDocument();
+  expect(screen.queryByLabelText("runtime.llm.base_url")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("runtime.llm.api_key_env")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("experiment.architecture")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("experiment.representation")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("input.use_highlights")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "保存配置" })).not.toBeInTheDocument();
   expect(screen.queryByLabelText("experiment.highlight_strategy.strategy_id")).not.toBeInTheDocument();
   expect(screen.getByText("experiment.highlight_strategy.strategy_id")).toBeInTheDocument();
   expect(screen.queryByLabelText("graph.enabled_agents")).not.toBeInTheDocument();
@@ -217,6 +221,7 @@ test("config page shows topic library and can activate another topic", async () 
   fireEvent.click(screen.getAllByRole("button", { name: "将 topic_002 设为当前输入" })[0]);
 
   await waitFor(() => {
-    expect(screen.getByDisplayValue("topic_002")).toBeInTheDocument();
+    expect(screen.getAllByText("当前输入").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("data/topics/topic_002/papers.jsonl").length).toBeGreaterThan(0);
   });
 });

@@ -5,14 +5,6 @@ import { TaskWorkbenchPage } from "./TaskWorkbenchPage";
 
 beforeEach(() => {
   window.localStorage.clear();
-  window.localStorage.setItem(
-    "workbench.experimentSelection",
-    JSON.stringify({
-      architecture: "multi_agent",
-      representation: "r3",
-      injectionMode: "all_highlight_consumers"
-    })
-  );
 
   let currentTopicId = "topic_001";
 
@@ -176,11 +168,37 @@ beforeEach(() => {
         return {
           ok: true,
           json: async () => ({
+            groups: [
+              {
+                id: "preprocessing",
+                title: "预处理",
+                description: "准备 topic 输入、研究亮点工件与离线 R3/R5 响应。",
+                order: 1
+              },
+              {
+                id: "generation",
+                title: "综述生成",
+                description: "运行多智能体主流程、单智能体基线或单 agent 回放。",
+                order: 2
+              },
+              {
+                id: "evaluation",
+                title: "评测",
+                description: "运行综述评分与模拟专家评价。",
+                order: 3
+              },
+              {
+                id: "maintenance",
+                title: "维护与校验",
+                description: "执行引用校验、schema 导出和 agent 合同文档导出。",
+                order: 4
+              }
+            ],
             tasks: [
               {
                 id: "xlsx_to_papers",
                 title: "重建 papers.jsonl",
-                group: "strong_entry",
+                group: "preprocessing",
                 description: "基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
                 parameters: [
                   {
@@ -196,14 +214,14 @@ beforeEach(() => {
               {
                 id: "highlight_build",
                 title: "构建研究亮点工件",
-                group: "strong_entry",
+                group: "preprocessing",
                 description: "基于当前 topic 的 papers.jsonl 构建 highlight representations 工件。",
                 parameters: []
               },
               {
                 id: "highlight_response_generate",
                 title: "生成 R3/R5 研究亮点响应",
-                group: "strong_entry",
+                group: "preprocessing",
                 description: "基于当前 topic 的 papers.jsonl 生成离线 R3/R5 响应缓存。",
                 parameters: [
                   {
@@ -213,6 +231,14 @@ beforeEach(() => {
                     default: "configs/run.yaml",
                     description: "",
                     options: []
+                  },
+                  {
+                    name: "llm_profile",
+                    label: "llm_profile",
+                    required: true,
+                    default: "deepseek",
+                    description: "",
+                    options: ["deepseek", "glm", "kimi", "minimax", "qwen"]
                   },
                   {
                     name: "representation",
@@ -227,14 +253,46 @@ beforeEach(() => {
               {
                 id: "pipeline_run",
                 title: "运行主流程",
-                group: "strong_entry",
-                description: "执行当前 review_pipeline 主流程，可选 mock 或 live 模式。",
+                group: "generation",
+                description: "执行当前 review_pipeline 主流程，可选 mock 或 live 模式；topic、策略与模型均由任务参数决定。",
                 parameters: [
                   {
                     name: "run_config",
                     label: "run_config",
                     required: true,
                     default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "llm_profile",
+                    label: "llm_profile",
+                    required: true,
+                    default: "deepseek",
+                    description: "",
+                    options: ["deepseek", "glm", "kimi", "minimax", "qwen"]
+                  },
+                  {
+                    name: "representation",
+                    label: "representation",
+                    required: true,
+                    default: "r1",
+                    description: "",
+                    options: ["none", "r1", "r3", "r5"]
+                  },
+                  {
+                    name: "injection_mode",
+                    label: "injection_mode",
+                    required: true,
+                    default: "planner_and_section_writer",
+                    description: "",
+                    options: ["none", "planner_only", "section_writer_only", "planner_and_section_writer", "all_highlight_consumers"]
+                  },
+                  {
+                    name: "run_id",
+                    label: "run_id",
+                    required: false,
+                    default: "",
                     description: "",
                     options: []
                   },
@@ -251,14 +309,38 @@ beforeEach(() => {
               {
                 id: "single_agent_baseline_run",
                 title: "运行单智能体基线",
-                group: "strong_entry",
-                description: "独立运行单智能体基线；研究亮点表征来自当前实验组合。",
+                group: "generation",
+                description: "独立运行单智能体基线；topic、表征与模型均由任务参数决定。",
                 parameters: [
                   {
                     name: "run_config",
                     label: "run_config",
                     required: true,
                     default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "llm_profile",
+                    label: "llm_profile",
+                    required: true,
+                    default: "deepseek",
+                    description: "",
+                    options: ["deepseek", "glm", "kimi", "minimax", "qwen"]
+                  },
+                  {
+                    name: "representation",
+                    label: "representation",
+                    required: true,
+                    default: "r1",
+                    description: "",
+                    options: ["none", "r1", "r3", "r5"]
+                  },
+                  {
+                    name: "run_id",
+                    label: "run_id",
+                    required: false,
+                    default: "",
                     description: "",
                     options: []
                   },
@@ -275,7 +357,7 @@ beforeEach(() => {
               {
                 id: "single_agent_replay",
                 title: "Single agent replay",
-                group: "advanced_tool",
+                group: "generation",
                 description: "Replay one standalone agent with an existing run directory.",
                 parameters: [
                   {
@@ -302,11 +384,19 @@ beforeEach(() => {
                     options: []
                   },
                   {
+                    name: "llm_profile",
+                    label: "llm_profile",
+                    required: true,
+                    default: "deepseek",
+                    description: "",
+                    options: ["deepseek", "glm", "kimi", "minimax", "qwen"]
+                  },
+                  {
                     name: "run_dir",
                     label: "run_dir",
                     required: false,
-                    default: "runs/dev_topic001",
-                    description: "",
+                    default: "",
+                    description: "留空时不附加 run_dir；回放下游 agent 时应手动选择当前 topic 下的既有运行目录。",
                     options: []
                   },
                   {
@@ -322,8 +412,8 @@ beforeEach(() => {
               {
                 id: "review_absolute_judge",
                 title: "运行综述绝对评分",
-                group: "advanced_tool",
-                description: "高级工具：调用 DeepSeek 对单篇综述做绝对评分，并输出重复评测聚合结果。",
+                group: "evaluation",
+                description: "调用选定模型 profile 对单篇综述做绝对评分，并输出重复评测聚合结果。",
                 parameters: [
                   {
                     name: "run_config",
@@ -334,11 +424,19 @@ beforeEach(() => {
                     options: []
                   },
                   {
+                    name: "llm_profile",
+                    label: "llm_profile",
+                    required: true,
+                    default: "deepseek",
+                    description: "",
+                    options: ["deepseek", "glm", "kimi", "minimax", "qwen"]
+                  },
+                  {
                     name: "review_file",
                     label: "review_file",
-                    required: true,
-                    default: "runs/dev_topic001/final/review_final.md",
-                    description: "",
+                    required: false,
+                    default: "",
+                    description: "留空时使用当前 topic 下默认 workbench 多智能体运行的 final/review_final.md。",
                     options: []
                   },
                   {
@@ -346,6 +444,46 @@ beforeEach(() => {
                     label: "repeat_count",
                     required: true,
                     default: "3",
+                    description: "",
+                    options: []
+                  }
+                ]
+              },
+              {
+                id: "llm_expert_simulation",
+                title: "运行模拟专家评价",
+                group: "evaluation",
+                description: "基于综述绝对评分结果选择代表性候选，并调用选定模型 profile 模拟专家评价。",
+                parameters: [
+                  {
+                    name: "run_config",
+                    label: "run_config",
+                    required: true,
+                    default: "configs/run.yaml",
+                    description: "",
+                    options: []
+                  },
+                  {
+                    name: "llm_profile",
+                    label: "llm_profile",
+                    required: true,
+                    default: "deepseek",
+                    description: "",
+                    options: ["deepseek", "glm", "kimi", "minimax", "qwen"]
+                  },
+                  {
+                    name: "judge_scores",
+                    label: "judge_scores",
+                    required: false,
+                    default: "",
+                    description: "留空时使用 runs/topics/<topic_id>/summaries/judge_absolute_scores.csv。",
+                    options: []
+                  },
+                  {
+                    name: "mock",
+                    label: "mock",
+                    required: false,
+                    default: false,
                     description: "",
                     options: []
                   }
@@ -437,9 +575,13 @@ afterEach(() => {
 });
 
 test("renders topic selector, status badges, and constrained response parameters", async () => {
-  render(<TaskWorkbenchPage />);
+  render(<TaskWorkbenchPage groupId="preprocessing" />);
 
   expect(await screen.findByDisplayValue("topic_001")).toBeInTheDocument();
+  expect(screen.getByText("预处理")).toBeInTheDocument();
+  expect(screen.queryByText("综述生成")).not.toBeInTheDocument();
+  expect(screen.queryByText("评测")).not.toBeInTheDocument();
+  expect(screen.queryByText("维护与校验")).not.toBeInTheDocument();
   expect((await screen.findAllByText("已完成")).length).toBeGreaterThan(0);
   expect(screen.getByText("已过期")).toBeInTheDocument();
   expect(screen.getAllByText("未处理").length).toBeGreaterThan(0);
@@ -448,34 +590,37 @@ test("renders topic selector, status badges, and constrained response parameters
 
   const representationField = await screen.findByLabelText("representation");
   expect(representationField.tagName).toBe("SELECT");
+  expect(screen.getByLabelText("llm_profile")).toBeInTheDocument();
   expect(screen.queryByLabelText("papers_file")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("output_dir")).not.toBeInTheDocument();
   expect(screen.getByText("仍有研究亮点响应未生成完成。")).toBeInTheDocument();
   expect(screen.getByText("R3 响应已生成完成。")).toBeInTheDocument();
 });
 
-test("pipeline run preview includes experiment composition from local storage", async () => {
-  render(<TaskWorkbenchPage />);
+test("pipeline run preview includes task-level profile and highlight strategy", async () => {
+  render(<TaskWorkbenchPage groupId="generation" />);
 
   await screen.findByDisplayValue("topic_001");
   fireEvent.click(screen.getByRole("button", { name: /运行主流程/ }));
 
-  await waitFor(() => {
-    expect(screen.getByText("当前实验组合")).toBeInTheDocument();
-  });
-  expect(screen.getByText("multi_agent")).toBeInTheDocument();
-  expect(screen.getByText("r3")).toBeInTheDocument();
-  expect(screen.getByText("all_highlight_consumers")).toBeInTheDocument();
+  const profileField = await screen.findByLabelText("llm_profile");
+  const representationField = screen.getByLabelText("representation");
+  const injectionField = screen.getByLabelText("injection_mode");
+  expect(profileField.tagName).toBe("SELECT");
+  fireEvent.change(profileField, { target: { value: "glm" } });
+  fireEvent.change(representationField, { target: { value: "r5" } });
+  fireEvent.change(injectionField, { target: { value: "all_highlight_consumers" } });
 
   await waitFor(() => {
-    expect(screen.getByText(/"architecture":"multi_agent"/)).toBeInTheDocument();
-    expect(screen.getByText(/"representation":"r3"/)).toBeInTheDocument();
+    expect(screen.getByText(/"llm_profile":"glm"/)).toBeInTheDocument();
+    expect(screen.getByText(/"representation":"r5"/)).toBeInTheDocument();
     expect(screen.getByText(/"injection_mode":"all_highlight_consumers"/)).toBeInTheDocument();
+    expect(screen.getByText(/"topic_id":"topic_001"/)).toBeInTheDocument();
   });
 });
 
 test("switching topic activates it and refreshes task summary", async () => {
-  render(<TaskWorkbenchPage />);
+  render(<TaskWorkbenchPage groupId="preprocessing" />);
 
   const [topicSelect] = await screen.findAllByLabelText("topic_id");
   fireEvent.change(topicSelect, { target: { value: "topic_002" } });
@@ -487,8 +632,8 @@ test("switching topic activates it and refreshes task summary", async () => {
   expect(screen.getAllByText("data/topics/topic_002/source_table.xlsx").length).toBeGreaterThan(0);
 });
 
-test("single agent baseline stays distinct from replay and uses single-agent experiment view", async () => {
-  render(<TaskWorkbenchPage />);
+test("single agent baseline stays distinct from replay and uses task-level representation", async () => {
+  render(<TaskWorkbenchPage groupId="generation" />);
 
   await screen.findByDisplayValue("topic_001");
   expect(screen.getByRole("button", { name: /运行单智能体基线/ })).toBeInTheDocument();
@@ -496,19 +641,20 @@ test("single agent baseline stays distinct from replay and uses single-agent exp
   fireEvent.click(screen.getByRole("button", { name: /运行单智能体基线/ }));
 
   await waitFor(() => {
-    expect(screen.getAllByText("独立运行单智能体基线；研究亮点表征来自当前实验组合。").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("独立运行单智能体基线；topic、表征与模型均由任务参数决定。").length).toBeGreaterThan(0);
   });
-  expect(screen.getByText("当前实验组合")).toBeInTheDocument();
-  expect(screen.getByText("n/a_for_single_agent")).toBeInTheDocument();
+  expect(screen.getByLabelText("llm_profile")).toBeInTheDocument();
+  const representationField = screen.getByLabelText("representation");
+  fireEvent.change(representationField, { target: { value: "r3" } });
 
   await waitFor(() => {
-    expect(screen.getByText(/"architecture":"single_agent"/)).toBeInTheDocument();
     expect(screen.getByText(/"representation":"r3"/)).toBeInTheDocument();
+    expect(screen.getByText(/"llm_profile":"deepseek"/)).toBeInTheDocument();
   });
 });
 
 test("single agent replay uses an agent select and shows launch feedback", async () => {
-  render(<TaskWorkbenchPage />);
+  render(<TaskWorkbenchPage groupId="generation" />);
 
   await screen.findByDisplayValue("topic_001");
   fireEvent.click(screen.getByRole("button", { name: /single agent replay/i }));
@@ -532,7 +678,7 @@ test("single agent replay uses an agent select and shows launch feedback", async
 });
 
 test("absolute judge task exposes review-file form and preview payload", async () => {
-  render(<TaskWorkbenchPage />);
+  render(<TaskWorkbenchPage groupId="evaluation" />);
 
   await screen.findByDisplayValue("topic_001");
   fireEvent.click(screen.getByRole("button", { name: /运行综述绝对评分/ }));
@@ -547,12 +693,34 @@ test("absolute judge task exposes review-file form and preview payload", async (
 
   await waitFor(() => {
     expect(
-      screen.getAllByText("高级工具：调用 DeepSeek 对单篇综述做绝对评分，并输出重复评测聚合结果。").length
+      screen.getAllByText("调用选定模型 profile 对单篇综述做绝对评分，并输出重复评测聚合结果。").length
     ).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(/"review_file":"runs\/single_agent\/dev_topic001__sa-a__20260418_streamfix\/review_final.md"/)
     ).toBeInTheDocument();
     expect(screen.getByText(/"repeat_count":"3"/)).toBeInTheDocument();
+    expect(screen.getByText(/"topic_id":"topic_001"/)).toBeInTheDocument();
+    expect(screen.getByText(/"llm_profile":"deepseek"/)).toBeInTheDocument();
+  });
+});
+
+test("expert simulation task exposes model profile and judge scores", async () => {
+  render(<TaskWorkbenchPage groupId="evaluation" />);
+
+  await screen.findByDisplayValue("topic_001");
+  fireEvent.click(screen.getByRole("button", { name: /运行模拟专家评价/ }));
+
+  const profileField = await screen.findByLabelText("llm_profile");
+  const judgeScoresField = screen.getByLabelText("judge_scores");
+  fireEvent.change(profileField, { target: { value: "qwen" } });
+  fireEvent.change(judgeScoresField, {
+    target: { value: "runs/topics/topic_001/summaries/judge_absolute_scores.csv" }
+  });
+
+  await waitFor(() => {
+    expect(screen.getByText(/"task_id":"llm_expert_simulation"/)).toBeInTheDocument();
+    expect(screen.getByText(/"llm_profile":"qwen"/)).toBeInTheDocument();
+    expect(screen.getByText(/"judge_scores":"runs\/topics\/topic_001\/summaries\/judge_absolute_scores.csv"/)).toBeInTheDocument();
     expect(screen.getByText(/"topic_id":"topic_001"/)).toBeInTheDocument();
   });
 });

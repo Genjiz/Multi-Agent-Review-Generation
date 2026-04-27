@@ -30,6 +30,7 @@ from review_pipeline.contracts import (
     extract_strategy,
     normalize_intro_payload,
 )
+from review_pipeline.llm.profiles import PROFILE_ENV_MAP
 
 
 INTRO_CONCLUSION_LOCATION_ALIASES = {
@@ -240,6 +241,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run intro_conclusion_writer agent only")
     parser.add_argument("--run-config", default="configs/run.yaml", help="Path to run.yaml")
     parser.add_argument("--run-dir", required=True, help="Existing run directory to read upstream artifacts")
+    parser.add_argument("--topic-id", default=None)
+    parser.add_argument("--llm-profile", default=None, choices=sorted(PROFILE_ENV_MAP))
     parser.add_argument("--mock", action="store_true", help="Run with deterministic mock responder")
     return parser.parse_args()
 
@@ -251,6 +254,8 @@ def main() -> None:
         config_path=Path(args.run_config).resolve(),
         use_mock=args.mock,
         run_dir_override=Path(args.run_dir).resolve(),
+        topic_id_override=args.topic_id,
+        llm_profile_override=args.llm_profile,
     )
     result = run_intro_conclusion_writer_agent(request)
     print(

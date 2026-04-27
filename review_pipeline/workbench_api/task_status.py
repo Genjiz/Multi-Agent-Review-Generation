@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from review_pipeline.workbench_api.run_index import is_formal_pipeline_run_payload, list_run_indices
+from review_pipeline.workbench_api.task_catalog import build_task_catalog
 from review_pipeline.workbench_api.task_runner import InMemoryTaskRunner, TaskRunRecord
 from review_pipeline.workbench_api.topic_store import _read_current_input
 
@@ -377,6 +378,29 @@ def _pipeline_status(repo_root: Path, task_runner: InMemoryTaskRunner, paths: To
     }
 
 
+def _generic_task_status(task_runner: InMemoryTaskRunner, *, task_id: str, topic_id: str) -> dict[str, Any]:
+    record = _latest_task_record(task_runner, task_id=task_id, topic_id=topic_id)
+    record_payload = _record_status_payload(record) if record is not None else None
+    if record_payload is not None:
+        return {
+            "task_id": task_id,
+            **record_payload,
+        }
+    if record is not None and record.status == "succeeded":
+        return {
+            "task_id": task_id,
+            "status": "completed",
+            "summary": "最近一次执行已完成。",
+            "updated_at_utc": record.finished_at_utc or record.started_at_utc,
+        }
+    return {
+        "task_id": task_id,
+        "status": "pending",
+        "summary": "尚未在当前 topic 下执行。",
+        "updated_at_utc": None,
+    }
+
+
 def resolve_task_statuses(
     repo_root: Path,
     config_path: Path,
@@ -386,12 +410,18 @@ def resolve_task_statuses(
 ) -> dict[str, Any]:
     resolved_topic_id = topic_id or str(_read_current_input(config_path).get("topic_id") or "topic_001")
     paths = _topic_paths(repo_root, resolved_topic_id)
+    statuses = {
+        "xlsx_to_papers": _xlsx_status(repo_root, task_runner, paths),
+        "highlight_build": _highlight_build_status(repo_root, task_runner, paths),
+        "highlight_response_generate": _highlight_response_status(repo_root, task_runner, paths),
+        "pipeline_run": _pipeline_status(repo_root, task_runner, paths),
+    }
+    for task_id in build_task_catalog().ids():
+        statuses.setdefault(
+            task_id,
+            _generic_task_status(task_runner, task_id=task_id, topic_id=resolved_topic_id),
+        )
     return {
         "topic_id": resolved_topic_id,
-        "tasks": {
-            "xlsx_to_papers": _xlsx_status(repo_root, task_runner, paths),
-            "highlight_build": _highlight_build_status(repo_root, task_runner, paths),
-            "highlight_response_generate": _highlight_response_status(repo_root, task_runner, paths),
-            "pipeline_run": _pipeline_status(repo_root, task_runner, paths),
-        },
+        "tasks": statuses,
     }

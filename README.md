@@ -21,7 +21,7 @@
 9. 多智能体与单智能体最终综述都会在落盘前统一转成《情报学报》常用的顺序编码制 `[1]` 引文，并自动追加“参考文献”列表与 `reference_citation_map.json`。
 10. 已提供基于 `.env` 模型档案的主 judge CLI，可在 `DeepSeek / MiniMax / GLM / Qwen / Kimi` 间切换，对单篇综述重复评测并聚合结果。
 11. 已补齐 `run_generation_matrix / run_judge_matrix / run_llm_expert_simulation / aggregate_experiment_results` 四个正式实验脚本，可批量生成 36 篇综述、108 条主评价记录与 36 条补充性评价记录。
-12. workbench 配置页已拆分为“稳定配置写回 `run.yaml`”和“实验组合只影响任务命令与 manifest 快照”两条面。
+12. workbench 配置页已收口为只读运行配置摘要；topic、模型 profile、表征方式与注入方式改由预处理、综述生成、评测、维护与校验等顶层任务入口按任务选择。
 
 当前单次 runner 仍是“串行编排 + 可复现落盘”的实现形态，但仓库已经补齐正式实验批处理层，不再只是单 topic / 单次运行的工程原型。
 `configs/run.yaml` 已移除无实际执行语义的 `execution.seeds` 占位字段；多 seed 批处理仍属于后续能力，不在当前配置面中暴露。
@@ -91,7 +91,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 
 ### 主流程实验组合覆盖
 
-主流程支持在启动时显式覆盖实验组合；workbench 任务操作台就是基于这组 CLI 参数生成命令：
+主流程支持在启动时显式覆盖实验组合；workbench 的“综述生成”入口就是基于这组 CLI 参数生成命令：
 
 ```powershell
 conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --highlight-representation none --highlight-injection-mode none --mock
@@ -101,13 +101,15 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 其中：
 
 1. `representation = none` 且 `injection_mode = none` 表示多智能体无 highlight 基线。
-2. 当前 workbench 会把实验组合保存在本地界面状态里，并在任务启动时转成 CLI 覆盖；不会把这组高频实验轴回写到 `configs/run.yaml`。
+2. 当前 workbench 会在任务表单中选择 `topic_id / llm_profile / representation / injection_mode`，并在任务启动时转成 CLI 覆盖；不会把这组高频实验轴回写到 `configs/run.yaml`。
 3. 实际生效的组合仍会写入当次 run 的 `manifest.json` / resolved config，用于复现。
 
 同一入口现在还支持：
 
 1. `--llm-profile`：切换当前运行使用的模型档案
 2. `--run-id`：覆盖本次运行目录和 manifest 中的 `run_id`
+3. `--topic-id`：覆盖本次运行消费的 `data/topics/<topic_id>/papers.jsonl`
+4. `--papers-file`：在需要时覆盖当前 topic 的论文输入文件
 
 ### 单智能体基线运行
 
@@ -132,7 +134,7 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 当前已提供独立的绝对评分 CLI，可对单篇综述切换 judge profile 并聚合结果：
 
 ```powershell
-conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-config configs/run.yaml --review-file runs/dev_topic001__ma-a__20260418_live/final/review_final.md --reference-registry runs/dev_topic001__ma-a__20260418_live/final/reference_registry_final.json --topic-id topic_001 --candidate-id dev_topic001__ma-a__20260418_live --condition-id MA-A --repeat-count 3 --llm-profile glm
+conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-config configs/run.yaml --review-file runs/topics/topic_001/multi_agent/exp__deepseek__ma_a__run01/final/review_final.md --reference-registry runs/topics/topic_001/multi_agent/exp__deepseek__ma_a__run01/final/reference_registry_final.json --topic-id topic_001 --candidate-id exp__deepseek__ma_a__run01 --condition-id MA-A --repeat-count 3 --llm-profile glm
 ```
 
 说明：
@@ -141,7 +143,7 @@ conda run -n mac_auto_review python scripts/run_review_absolute_judge.py --run-c
 2. 单智能体条件通常传运行根目录下的 `reference_registry.json`。
 3. 当前主 judge 协议固定为 6 维、`1-10` 分制：`coverage / contribution_recognition / cross_paper_synthesis / structure_coherence / academic_writing / grounding`。
 4. 默认输出目录为 `<run_dir>/evaluation/<judge_profile>_absolute/`，其中包含每轮请求、原始响应、`judge_result_run*.json`、`aggregate.json` 与 `aggregate.csv`。
-5. workbench 任务操作台也已提供 `review_absolute_judge` 任务入口。
+5. workbench 的“评测”入口也已提供 `review_absolute_judge` 任务。
 
 ### 正式实验矩阵脚本
 
@@ -241,7 +243,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline.agent
 
 1. 后端：`review_pipeline/workbench_api/` 下的 FastAPI 本地 API
 2. 前端：`workbench_ui/` 下的 React + Vite + TypeScript 工作台界面
-3. 页面范围：任务操作台、实验对比台、运行结果、配置
+3. 页面范围：配置、预处理、综述生成、评测、维护与校验、实验对比台、运行结果
 
 ### 启动后端
 
@@ -271,6 +273,7 @@ npm --prefix workbench_ui run dev -- --host 127.0.0.1 --port 5173
 
 ```powershell
 npm --prefix workbench_ui test -- --run
+npm --prefix workbench_ui run build
 ```
 
 ### 一键启动（Windows）
@@ -290,33 +293,31 @@ npm --prefix workbench_ui test -- --run
 
 ### 配置页当前边界
 
-当前工作台默认首先进入“配置”页。默认可编辑字段收口为：
+当前工作台默认首先进入“配置”页，但该页不再承担运行配置编辑。它只保留：
 
-1. `project.run_id`
-2. `runtime.llm.model`
-3. `runtime.llm.base_url`
-4. `runtime.llm.api_key_env`
-5. `input.topic_id / papers_file / use_highlights / highlight_field`
-6. `validation.thresholds.*`
+1. “表格 Topic”面板：上传 `.xlsx`、创建新的 `topic_id`、托管 `source_table.xlsx`、生成 `papers.jsonl`，并可把某个 topic 设为当前输入。
+2. “运行配置摘要”：只读展示 `project.run_id`、`runtime.llm.profile/model`、`input.topic_id/papers_file` 与 `validation.thresholds.*`。
+3. “未启用配置”：只读诊断区，展示当前仍不作为 Workbench 主操作项的配置快照。
 
-同一页会额外提供两个只读摘要区：
+模型 `base_url / api_key` 继续通过 `.env` 中的模型档案配置，不在前端页面编辑。`experiment.architecture / representation / injection_mode` 也不再保存在配置页本地状态中，而是下放到具体任务表单。
 
-1. “当前配置摘要”：直接显示当前可编辑字段的实际值，避免保存后看不见当前配置。
-2. “当前实验组合”：显示 `experiment.architecture / representation / injection_mode`，用于说明任务操作台当前会生成什么实验命令。
+### 顶层任务入口
 
-实验组合编辑器当前暴露：
+工作台已将原任务操作台拆成四个顶层任务入口，和“配置”“实验对比台”“运行结果”平级；所有任务启动请求都会带上外层 `topic_id`：
 
-1. `experiment.architecture`
-2. `experiment.representation`
-3. `experiment.injection_mode`（仅 `multi_agent` 时显示）
+1. 预处理：`重建 papers.jsonl`、`构建研究亮点工件`、`生成 R3/R5 研究亮点响应`
+2. 综述生成：`运行主流程`、`运行单智能体基线`、`单 agent 回放`
+3. 评测：`运行综述绝对评分`、`运行模拟专家评价`
+4. 维护与校验：`校验 claim_citation`、`校验引用一致性`、`导出运行时 schema`、`导出 agent 合同文档`
 
-这些实验轴不会回写到 `configs/run.yaml`；它们只影响任务操作台生成的 CLI 覆盖与最终 `manifest` 快照。
+其中：
 
-同一页现在还包含“表格 Topic”面板，用于：
-1. 上传 `.xlsx` 表格并自动创建新的 `topic_id`
-2. 将上传文件托管到 `data/topics/<topic_id>/source_table.xlsx`
-3. 立即生成 `data/topics/<topic_id>/papers.jsonl`
-4. 在多个 topic 之间执行“设为当前输入”，把 `configs/run.yaml` 的 `input.topic_id` 与 `input.papers_file` 切换到目标 topic
+1. 会受研究亮点策略影响的任务在表单内选择 `representation` 和必要的 `injection_mode`。
+2. 会调用大模型的任务在表单内选择 `llm_profile`，模型 endpoint 与 key 仍从 `.env` 解析。
+3. `运行主流程` 会生成 `python -m review_pipeline ... --topic-id ... --llm-profile ... --highlight-representation ... --highlight-injection-mode ...`。
+4. `运行单智能体基线` 会生成 `scripts/run_single_agent_baseline.py ... --topic-id ... --llm-profile ... --representation ...`。
+5. `生成 R3/R5 研究亮点响应` 会生成 `scripts/generate_highlight_responses.py ... --llm-profile ...`。
+6. 评测汇总默认写入 `runs/topics/<topic_id>/summaries/`；维护校验默认路径也从当前 topic 下的 workbench 多智能体运行目录派生，不再使用 `runs/dev_topic001` 作为 Workbench 默认值。
 
 以下字段只在“未启用配置”只读诊断区展示：
 
@@ -328,25 +329,8 @@ npm --prefix workbench_ui test -- --run
 
 说明：
 1. `provider` 当前主要是标签字段，真实模型调用主要由 `adapter + model + base_url + api_key_env` 决定。
-2. 诊断区里的 `experiment.highlight_strategy.*` 当前是配置快照 / 兼容字段视角，不是配置页“当前实验组合”的真值来源。
+2. 诊断区里的 `experiment.highlight_strategy.*` 当前是配置快照 / 兼容字段视角，不是任务表单所选实验组合的真值来源。
 3. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
-
-### 2026-04-13 收口补充
-
-以下内容代表当前工作台的准确行为，可覆盖上方较早阶段的旧描述：
-
-1. 工作台默认首先进入“配置”页，然后再进入任务操作台、实验对比台和运行结果页。
-2. 配置页默认可编辑字段为：
-   `project.run_id`、`runtime.llm.model/base_url/api_key_env`、`input.topic_id/papers_file/use_highlights/highlight_field`、`validation.thresholds.*`
-3. 配置页新增“当前配置摘要”和“当前实验组合”两个只读区域；前者用于确认保存后的稳定配置，后者用于确认当前任务会采用的实验搭配。
-4. `experiment.architecture / representation / injection_mode` 当前只存在于 workbench 本地状态与任务级 CLI 覆盖，不会回写到 `configs/run.yaml`。
-5. `runtime.llm.provider / adapter / extra_body / stream / stream_print`、`runtime.orchestrator.*`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents / graph.revision_loops`、`outputs` 当前只在“未启用配置”只读诊断区展示。
-6. 任务操作台当前按“预处理 -> 主流程 -> 高级工具”组织已有 CLI 入口。
-7. 主入口任务包括：`xlsx -> papers.jsonl`、构建研究亮点工件、生成 `R3/R5` 研究亮点响应、运行主流程（mock / live）、运行单智能体基线（mock / live）。
-8. `运行主流程` 会强制使用 `multi_agent` 架构；`运行单智能体基线` 会强制使用 `single_agent` 架构；`单 agent 回放` 继续保留为高级调试工具。
-9. 工作台和配置界面统一使用“研究亮点”表达实验里的 highlight，不再翻译成“高亮”。
-10. `scripts/freeze_config.py` 仍保留为兼容 / 调试 CLI，不再作为 workbench 高级任务暴露。
-11. `graph.enabled_agents` 当前还不是稳定可用的执行图裁剪入口，主流程仍固定顺序执行 6 个 agent。
 
 ## 运行目录结构
 
@@ -464,19 +448,20 @@ tests/
 3. 独立验证脚本尚未自动并入主流程闭环。
 4. 截至 2026-04-16，`comparator` 的持久化输出虽已收口为 section-scoped `comparison_matrix`，但其模型输入仍是全量章节上下文；真实 live run 的剩余上下文上限仍需继续验证。
 
-## 2026-04-14 任务操作台补充
+## 2026-04-26 顶层任务入口补充
 
-当前任务操作台已经进一步收口为 `topic` 驱动，而不是让普通用户手填工作目录里的文件路径。
+当前四类任务入口已经进一步收口为 `topic` 驱动，而不是让普通用户手填工作目录里的文件路径。
 
-1. 任务页顶部会先选择当前 `topic_id`，切换后会同步调用 topic 激活接口，更新 `configs/run.yaml` 中的当前输入。
+1. 各任务入口内部会先选择当前 `topic_id`，切换后会同步调用 topic 激活接口，更新 `configs/run.yaml` 中的当前输入。
 2. `重建 papers.jsonl` 不再暴露 `input_xlsx / output_jsonl`，只针对 `data/topics/<topic_id>/source_table.xlsx -> papers.jsonl`。
 3. `构建研究亮点工件` 不再暴露 `papers_file / output_dir`，统一使用当前 topic 下的托管路径。
-4. `生成 R3/R5 研究亮点响应` 不再暴露 `papers_file / output_dir`，只保留 `run_config` 与 `representation` 选择。
-5. `review_absolute_judge` 已加入任务目录，可直接对某个多智能体 run 或单智能体 run 发起多 profile 主 judge 评分。
-5. `运行主流程` 与 `运行单智能体基线` 都会读取当前实验组合摘要；前者强制 `multi_agent`，后者强制 `single_agent`，并把对应 `representation / injection_mode` 编译进实际命令。
-6. `单 agent 回放` 继续保留为高级工具，不和单智能体基线共用入口。
-7. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。
-8. 中间摘要面板会显示当前任务的输入路径、输出路径、最近处理时间，以及 `R3/R5` 的分表征状态或主流程最近一次 `run_id`。
+4. `生成 R3/R5 研究亮点响应` 不再暴露 `papers_file / output_dir`，只保留 `run_config / llm_profile / representation`。
+5. `运行主流程` 与 `运行单智能体基线` 直接在任务表单选择 `llm_profile` 与研究亮点参数，并把 `topic_id`、profile 和策略覆盖写进实际命令。
+6. `review_absolute_judge` 与 `llm_expert_simulation` 已加入“评测”分组；专家模拟默认消费当前 topic summaries 下的 judge scores。
+7. `单 agent 回放` 继续保留为“综述生成”里的回放工具，不和单智能体基线共用入口。
+8. `校验 claim_citation`、`校验引用一致性`、`导出运行时 schema`、`导出 agent 合同文档` 统一放在“维护与校验”分组；校验任务默认路径从当前 topic 下的 workbench 多智能体运行目录派生。
+9. 任务目录左侧会按当前 topic 显示 `未处理 / 已完成 / 已过期 / 运行中 / 失败` 状态徽标。
+10. 中间摘要面板会显示当前任务的输入路径、输出路径、最近处理时间，以及 `R3/R5` 的分表征状态或主流程最近一次 `run_id`。
 
 状态判断当前按 topic 托管产物收口：
 

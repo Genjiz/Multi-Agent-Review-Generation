@@ -5,11 +5,19 @@ type TaskSummary = {
   description: string;
 };
 
+type TaskGroup = {
+  id: string;
+  title: string;
+  description: string;
+  order: number;
+};
+
 type TaskStatusSummary = {
   status: string;
 };
 
 type TaskCatalogNavProps = {
+  groups: TaskGroup[];
   tasks: TaskSummary[];
   activeTaskId: string | null;
   onSelect: (taskId: string) => void;
@@ -31,21 +39,14 @@ function statusLabel(status: string): string {
   }
 }
 
-export function TaskCatalogNav({ tasks, activeTaskId, onSelect, statuses }: TaskCatalogNavProps) {
-  const grouped = [
-    {
-      id: "strong_entry",
-      title: "主入口任务",
-      description: "按预处理到主流程的顺序组织当前可直接发起的任务。",
-      items: tasks.filter((task) => task.group === "strong_entry")
-    },
-    {
-      id: "advanced_tool",
-      title: "高级工具",
-      description: "用于回放、校验和导出，不自动并入主流程闭环。",
-      items: tasks.filter((task) => task.group === "advanced_tool")
-    }
-  ];
+export function TaskCatalogNav({ groups, tasks, activeTaskId, onSelect, statuses }: TaskCatalogNavProps) {
+  const grouped = groups
+    .slice()
+    .sort((left, right) => left.order - right.order)
+    .map((group) => ({
+      ...group,
+      items: tasks.filter((task) => task.group === group.id)
+    }));
 
   return (
     <section className="task-panel">

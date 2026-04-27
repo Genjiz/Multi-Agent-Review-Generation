@@ -87,6 +87,39 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         self.assertEqual(payload["tasks"]["highlight_response_generate"]["variants"]["r5"]["status"], "pending")
         self.assertEqual(payload["tasks"]["pipeline_run"]["status"], "completed")
         self.assertEqual(payload["tasks"]["pipeline_run"]["run_id"], "topic_001_run")
+        self.assertIn("single_agent_baseline_run", payload["tasks"])
+        self.assertIn("review_absolute_judge", payload["tasks"])
+        self.assertIn("llm_expert_simulation", payload["tasks"])
+        self.assertIn("export_agent_contract_docs", payload["tasks"])
+
+    def test_catalog_endpoint_reports_task_groups(self) -> None:
+        client = self._make_client()
+
+        response = client.get("/api/tasks/catalog")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(
+            [group["id"] for group in payload["groups"]],
+            ["preprocessing", "generation", "evaluation", "maintenance"],
+        )
+        self.assertEqual(
+            {task["id"]: task["group"] for task in payload["tasks"]},
+            {
+                "xlsx_to_papers": "preprocessing",
+                "highlight_build": "preprocessing",
+                "highlight_response_generate": "preprocessing",
+                "pipeline_run": "generation",
+                "single_agent_baseline_run": "generation",
+                "single_agent_replay": "generation",
+                "review_absolute_judge": "evaluation",
+                "llm_expert_simulation": "evaluation",
+                "validate_claim_citation": "maintenance",
+                "validate_reference_consistency": "maintenance",
+                "export_runtime_schemas": "maintenance",
+                "export_agent_contract_docs": "maintenance",
+            },
+        )
 
     def test_status_endpoint_prefers_latest_failed_task_record(self) -> None:
         client = self._make_client()
@@ -167,6 +200,7 @@ class TestWorkbenchTasksApi(unittest.TestCase):
                     "architecture": "multi_agent",
                     "representation": "none",
                     "injection_mode": "none",
+                    "llm_profile": "qwen",
                 },
             },
         )
@@ -176,6 +210,8 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         self.assertIn("--highlight-representation", payload["command_preview"])
         self.assertIn("none", payload["command_preview"])
         self.assertIn("--highlight-injection-mode", payload["command_preview"])
+        self.assertIn("--topic-id topic_001", payload["command_preview"])
+        self.assertIn("--llm-profile qwen", payload["command_preview"])
 
     def test_preview_endpoint_accepts_single_agent_baseline_representation(self) -> None:
         client = self._make_client()
@@ -190,6 +226,7 @@ class TestWorkbenchTasksApi(unittest.TestCase):
                     "mock": True,
                     "architecture": "single_agent",
                     "representation": "r3",
+                    "llm_profile": "kimi",
                 },
             },
         )
@@ -198,6 +235,8 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         payload = response.json()
         self.assertIn("scripts/run_single_agent_baseline.py", payload["command_preview"])
         self.assertIn("--representation r3", payload["command_preview"])
+        self.assertIn("--topic-id topic_001", payload["command_preview"])
+        self.assertIn("--llm-profile kimi", payload["command_preview"])
         self.assertNotIn("--condition", payload["command_preview"])
 
     def test_preview_endpoint_accepts_absolute_judge_review_file(self) -> None:
@@ -210,6 +249,7 @@ class TestWorkbenchTasksApi(unittest.TestCase):
                 "params": {
                     "topic_id": "topic_001",
                     "run_config": "configs/run.yaml",
+                    "llm_profile": "glm",
                     "review_file": "runs/topic_001_run/final/review_final.md",
                     "repeat_count": 3,
                 },
@@ -225,7 +265,33 @@ class TestWorkbenchTasksApi(unittest.TestCase):
             payload["command_preview"],
         )
         self.assertIn("--topic-id topic_001", payload["command_preview"])
+        self.assertIn("--llm-profile glm", payload["command_preview"])
         self.assertIn("--candidate-id topic_001_run", payload["command_preview"])
+
+    def test_preview_endpoint_accepts_expert_simulation_task(self) -> None:
+        client = self._make_client()
+
+        response = client.post(
+            "/api/tasks/preview",
+            json={
+                "task_id": "llm_expert_simulation",
+                "params": {
+                    "topic_id": "topic_001",
+                    "run_config": "configs/run.yaml",
+                    "llm_profile": "deepseek",
+                    "judge_scores": "runs/topics/topic_001/summaries/judge_absolute_scores.csv",
+                    "mock": True,
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("scripts/run_llm_expert_simulation.py", payload["command_preview"])
+        self.assertIn("--topic-id topic_001", payload["command_preview"])
+        self.assertIn("--judge-profiles deepseek", payload["command_preview"])
+        self.assertIn("--judge-scores runs/topics/topic_001/summaries/judge_absolute_scores.csv", payload["command_preview"])
+        self.assertIn("--mock", payload["command_preview"])
 
 
 if __name__ == "__main__":

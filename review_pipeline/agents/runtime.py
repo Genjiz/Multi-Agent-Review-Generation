@@ -601,6 +601,8 @@ def build_agent_run_request(
     run_dir_override: Path | None = None,
     llm_profile_override: str | None = None,
     run_id_override: str | None = None,
+    topic_id_override: str | None = None,
+    papers_file_override: str | None = None,
     highlight_representation_override: str | None = None,
     highlight_injection_mode_override: str | None = None,
 ) -> AgentRunRequest:
@@ -612,6 +614,8 @@ def build_agent_run_request(
         base_config,
         llm_profile_override=llm_profile_override,
         run_id_override=run_id_override,
+        topic_id_override=topic_id_override,
+        papers_file_override=papers_file_override,
         highlight_representation_override=highlight_representation_override,
         highlight_injection_mode_override=highlight_injection_mode_override,
         resolve_llm_profile=not use_mock,

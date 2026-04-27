@@ -26,9 +26,13 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
                 "--representation",
                 "r3",
                 "--llm-profile",
-                "minimax",
+                "kimi",
                 "--run-id",
                 "exp__minimax__sa_h__run02",
+                "--topic-id",
+                "topic_999",
+                "--papers-file",
+                "data/topics/topic_999/papers.jsonl",
                 "--mock",
                 "--run-dir",
                 "runs/_mock/test_cli",
@@ -37,8 +41,10 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
 
         self.assertEqual(args.run_config, Path("configs/run.yaml"))
         self.assertEqual(args.representation, "r3")
-        self.assertEqual(args.llm_profile, "minimax")
+        self.assertEqual(args.llm_profile, "kimi")
         self.assertEqual(args.run_id, "exp__minimax__sa_h__run02")
+        self.assertEqual(args.topic_id, "topic_999")
+        self.assertEqual(args.papers_file, "data/topics/topic_999/papers.jsonl")
         self.assertTrue(args.mock)
         self.assertEqual(args.run_dir, Path("runs/_mock/test_cli"))
 
@@ -64,6 +70,10 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
                         "glm",
                         "--run-id",
                         "exp__glm__sa_h__run01",
+                        "--topic-id",
+                        "topic_999",
+                        "--papers-file",
+                        "data/topics/topic_999/papers.jsonl",
                         "--mock",
                     ]
                 )
@@ -71,6 +81,8 @@ class TestSingleAgentBaselineCLI(unittest.TestCase):
         mocked.assert_called_once()
         self.assertEqual(mocked.call_args.kwargs["llm_profile"], "glm")
         self.assertEqual(mocked.call_args.kwargs["run_id"], "exp__glm__sa_h__run01")
+        self.assertEqual(mocked.call_args.kwargs["topic_id"], "topic_999")
+        self.assertEqual(mocked.call_args.kwargs["papers_file"], "data/topics/topic_999/papers.jsonl")
         output = stdout.getvalue()
         self.assertIn("output_parsed.json", output)
         self.assertIn("review_final.md", output)

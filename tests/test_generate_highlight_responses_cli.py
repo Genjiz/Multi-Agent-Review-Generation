@@ -31,6 +31,22 @@ class TestGenerateHighlightResponsesCli(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn("Generate offline highlight responses", result.stdout)
 
+    def test_parse_args_accepts_llm_profile_override(self) -> None:
+        from scripts.generate_highlight_responses import parse_args
+
+        args = parse_args(
+            [
+                "--run-config",
+                "configs/run.yaml",
+                "--representation",
+                "r5",
+                "--llm-profile",
+                "qwen",
+            ]
+        )
+
+        self.assertEqual(args.llm_profile, "qwen")
+
     def test_script_generates_r3_response_files_from_run_config_llm_settings(self) -> None:
         topic_dir = self.temp_root / "topic"
         output_dir = topic_dir / "r3_responses"

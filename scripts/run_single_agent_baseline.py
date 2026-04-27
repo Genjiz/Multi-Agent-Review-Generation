@@ -21,6 +21,8 @@ def main(argv: list[str] | None = None) -> None:
         run_dir_override=args.run_dir,
         llm_profile=args.llm_profile,
         run_id=args.run_id,
+        topic_id=args.topic_id,
+        papers_file=args.papers_file,
         topic_title=args.topic_title,
     )
     artifacts = result.get("_artifacts", {})

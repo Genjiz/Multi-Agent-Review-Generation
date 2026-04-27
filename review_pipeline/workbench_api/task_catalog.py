@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from review_pipeline.llm.profiles import PROFILE_ENV_MAP
 from review_pipeline.workbench_api.highlight_strategy import INJECTION_MODE_TOKENS, derive_strategy_id
 
 
@@ -25,6 +26,22 @@ class TaskParameterSpec:
             "default": self.default,
             "description": self.description,
             "options": list(self.options),
+        }
+
+
+@dataclass(frozen=True)
+class TaskGroupSpec:
+    id: str
+    title: str
+    description: str
+    order: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+            "order": self.order,
         }
 
 
@@ -61,6 +78,7 @@ class TaskSpec:
 
 @dataclass(frozen=True)
 class TaskCatalog:
+    groups: tuple[TaskGroupSpec, ...]
     tasks: dict[str, TaskSpec]
 
     def ids(self) -> list[str]:
@@ -72,7 +90,10 @@ class TaskCatalog:
         return self.tasks[task_id]
 
     def to_dict(self) -> dict[str, Any]:
-        return {"tasks": [task.to_dict() for task in self.tasks.values()]}
+        return {
+            "groups": [group.to_dict() for group in self.groups],
+            "tasks": [task.to_dict() for task in self.tasks.values()],
+        }
 
 
 def _repo_root() -> Path:
@@ -138,12 +159,50 @@ REPLAYABLE_AGENTS = (
 )
 SUPPORTED_HIGHLIGHT_REPRESENTATIONS = ("none", "r1", "r3", "r5")
 SUPPORTED_INJECTION_MODES = tuple(INJECTION_MODE_TOKENS.keys())
+SUPPORTED_LLM_PROFILES = tuple(sorted(PROFILE_ENV_MAP.keys()))
 MULTI_AGENT_ARCHITECTURE = "multi_agent"
 SINGLE_AGENT_ARCHITECTURE = "single_agent"
+DEFAULT_WORKBENCH_REPRESENTATION = "r1"
+DEFAULT_WORKBENCH_INJECTION_MODE = "planner_and_section_writer"
+DEFAULT_WORKBENCH_LLM_PROFILE = "deepseek"
+
+TASK_GROUPS = (
+    TaskGroupSpec(
+        id="preprocessing",
+        title="预处理",
+        description="准备 topic 输入、研究亮点工件与离线 R3/R5 响应。",
+        order=1,
+    ),
+    TaskGroupSpec(
+        id="generation",
+        title="综述生成",
+        description="运行多智能体主流程、单智能体基线或单 agent 回放。",
+        order=2,
+    ),
+    TaskGroupSpec(
+        id="evaluation",
+        title="评测",
+        description="运行综述评分与模拟专家评价。",
+        order=3,
+    ),
+    TaskGroupSpec(
+        id="maintenance",
+        title="维护与校验",
+        description="执行引用校验、schema 导出和 agent 合同文档导出。",
+        order=4,
+    ),
+)
 
 
 def _topic_id_param(params: dict[str, Any]) -> str:
     return _string_param(params, "topic_id", "topic_001")
+
+
+def _llm_profile_param(params: dict[str, Any], default: str = "deepseek") -> str:
+    profile = _string_param(params, "llm_profile", default).lower()
+    if profile not in SUPPORTED_LLM_PROFILES:
+        raise ValueError(f"Unsupported llm_profile: {profile}")
+    return profile
 
 
 def _topic_path(topic_id: str, *parts: str) -> str:
@@ -163,6 +222,32 @@ def _injection_mode_param(params: dict[str, Any], *, representation: str) -> str
     if injection_mode not in SUPPORTED_INJECTION_MODES:
         raise ValueError(f"Unsupported injection_mode: {injection_mode}")
     return injection_mode
+
+
+def _multi_agent_run_id(representation: str, injection_mode: str, llm_profile: str) -> str:
+    mode_token = INJECTION_MODE_TOKENS.get(injection_mode, injection_mode)
+    return f"workbench__ma__{representation}__{mode_token}__{llm_profile}"
+
+
+def _single_agent_run_id(llm_profile: str) -> str:
+    return f"workbench__sa__{llm_profile}"
+
+
+def _default_multi_agent_run_dir(topic_id: str) -> str:
+    run_id = _multi_agent_run_id(
+        DEFAULT_WORKBENCH_REPRESENTATION,
+        DEFAULT_WORKBENCH_INJECTION_MODE,
+        DEFAULT_WORKBENCH_LLM_PROFILE,
+    )
+    return str(Path("runs") / "topics" / topic_id / "multi_agent" / run_id).replace("\\", "/")
+
+
+def _default_final_artifact(topic_id: str, filename: str) -> str:
+    return str(Path(_default_multi_agent_run_dir(topic_id)) / "final" / filename).replace("\\", "/")
+
+
+def _default_validator_report(topic_id: str, filename: str) -> str:
+    return str(Path(_default_multi_agent_run_dir(topic_id)) / "tools" / "validators" / filename).replace("\\", "/")
 
 
 def _require_architecture(params: dict[str, Any], expected: str) -> None:
@@ -209,6 +294,7 @@ def _build_highlight_command(params: dict[str, Any]) -> list[str]:
 def _build_highlight_response_command(params: dict[str, Any]) -> list[str]:
     topic_id = _topic_id_param(params)
     representation = _string_param(params, "representation", "r3").lower()
+    llm_profile = _llm_profile_param(params)
     command = _base_python_command()
     command.extend(
         [
@@ -217,6 +303,8 @@ def _build_highlight_response_command(params: dict[str, Any]) -> list[str]:
             _string_param(params, "run_config", "configs/run.yaml"),
             "--representation",
             representation,
+            "--llm-profile",
+            llm_profile,
             "--output-dir",
             _topic_path(topic_id, "highlight_representations", f"{representation}_responses"),
             "--papers-file",
@@ -228,8 +316,15 @@ def _build_highlight_response_command(params: dict[str, Any]) -> list[str]:
 
 def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
     _require_architecture(params, MULTI_AGENT_ARCHITECTURE)
+    topic_id = _topic_id_param(params)
     representation = _representation_param(params)
     injection_mode = _injection_mode_param(params, representation=representation)
+    llm_profile = _llm_profile_param(params)
+    run_id = _optional_string_param(params, "run_id") or _multi_agent_run_id(
+        representation,
+        injection_mode,
+        llm_profile,
+    )
     command = _base_python_command(no_capture_output=True)
     command.extend(
         [
@@ -237,6 +332,12 @@ def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
             "review_pipeline",
             "--run-config",
             _string_param(params, "run_config", "configs/run.yaml"),
+            "--topic-id",
+            topic_id,
+            "--llm-profile",
+            llm_profile,
+            "--run-id",
+            run_id,
             "--highlight-representation",
             representation,
             "--highlight-injection-mode",
@@ -250,13 +351,22 @@ def _build_pipeline_run_command(params: dict[str, Any]) -> list[str]:
 
 def _build_single_agent_baseline_command(params: dict[str, Any]) -> list[str]:
     _require_architecture(params, SINGLE_AGENT_ARCHITECTURE)
+    topic_id = _topic_id_param(params)
     representation = _representation_param(params)
+    llm_profile = _llm_profile_param(params)
+    run_id = _optional_string_param(params, "run_id") or _single_agent_run_id(llm_profile)
     command = _base_python_command(no_capture_output=True)
     command.extend(
         [
             "scripts/run_single_agent_baseline.py",
             "--run-config",
             _string_param(params, "run_config", "configs/run.yaml"),
+            "--topic-id",
+            topic_id,
+            "--llm-profile",
+            llm_profile,
+            "--run-id",
+            run_id,
             "--representation",
             representation,
         ]
@@ -268,6 +378,8 @@ def _build_single_agent_baseline_command(params: dict[str, Any]) -> list[str]:
 
 def _build_single_agent_replay_command(params: dict[str, Any]) -> list[str]:
     agent = _string_param(params, "agent", "planner")
+    topic_id = _topic_id_param(params)
+    llm_profile = _llm_profile_param(params)
     command = _base_python_command(no_capture_output=True)
     command.extend(
         [
@@ -275,6 +387,10 @@ def _build_single_agent_replay_command(params: dict[str, Any]) -> list[str]:
             f"review_pipeline.agents.{agent}",
             "--run-config",
             _string_param(params, "run_config", "configs/run.yaml"),
+            "--topic-id",
+            topic_id,
+            "--llm-profile",
+            llm_profile,
         ]
     )
     run_dir = _optional_string_param(params, "run_dir")
@@ -302,7 +418,9 @@ def _derive_absolute_judge_artifacts(review_file: str) -> tuple[str, str, str]:
 
 
 def _build_absolute_judge_command(params: dict[str, Any]) -> list[str]:
-    review_file = _string_param(params, "review_file", "runs/dev_topic001/final/review_final.md")
+    topic_id = _topic_id_param(params)
+    review_file = _string_param(params, "review_file", _default_final_artifact(topic_id, "review_final.md"))
+    llm_profile = _llm_profile_param(params)
     repeat_count = _int_param(params, "repeat_count", 3)
     if repeat_count <= 0:
         raise ValueError("repeat_count must be >= 1")
@@ -316,12 +434,14 @@ def _build_absolute_judge_command(params: dict[str, Any]) -> list[str]:
             "scripts/run_review_absolute_judge.py",
             "--run-config",
             _string_param(params, "run_config", "configs/run.yaml"),
+            "--llm-profile",
+            llm_profile,
             "--review-file",
             normalized_review_file,
             "--reference-registry",
             _optional_string_param(params, "reference_registry") or derived_reference_registry,
             "--topic-id",
-            _topic_id_param(params),
+            topic_id,
             "--candidate-id",
             _optional_string_param(params, "candidate_id") or derived_run_id,
             "--condition-id",
@@ -336,7 +456,31 @@ def _build_absolute_judge_command(params: dict[str, Any]) -> list[str]:
     return command
 
 
+def _build_expert_simulation_command(params: dict[str, Any]) -> list[str]:
+    topic_id = _topic_id_param(params)
+    llm_profile = _llm_profile_param(params)
+    command = _base_python_command(no_capture_output=True)
+    command.extend(
+        [
+            "scripts/run_llm_expert_simulation.py",
+            "--run-config",
+            _string_param(params, "run_config", "configs/run.yaml"),
+            "--topic-id",
+            topic_id,
+            "--judge-profiles",
+            llm_profile,
+        ]
+    )
+    judge_scores = _optional_string_param(params, "judge_scores")
+    if judge_scores:
+        command.extend(["--judge-scores", judge_scores])
+    if _bool_param(params, "mock"):
+        command.append("--mock")
+    return command
+
+
 def _build_claim_validator_command(params: dict[str, Any]) -> list[str]:
+    topic_id = _topic_id_param(params)
     representation = _string_param(params, "representation", "r1")
     injection_mode = _string_param(params, "injection_mode", "planner_and_section_writer")
     strategy_id = derive_strategy_id(representation, injection_mode) or "hs_r1_psw_v1"
@@ -346,11 +490,11 @@ def _build_claim_validator_command(params: dict[str, Any]) -> list[str]:
         [
             "scripts/validate_claim_citation.py",
             "--claim-citation-file",
-            _string_param(params, "claim_citation_file", "runs/dev_topic001/final/claim_citation_final.json"),
+            _string_param(params, "claim_citation_file", _default_final_artifact(topic_id, "claim_citation_final.json")),
             "--reference-registry",
-            _string_param(params, "reference_registry", "runs/dev_topic001/final/reference_registry_final.json"),
+            _string_param(params, "reference_registry", _default_final_artifact(topic_id, "reference_registry_final.json")),
             "--output-report",
-            _string_param(params, "output_report", "runs/dev_topic001/tools/validators/claim_citation_validation.json"),
+            _string_param(params, "output_report", _default_validator_report(topic_id, "claim_citation_validation.json")),
             "--min-coverage",
             _string_param(params, "min_coverage", "0.90"),
             "--max-unsupported-rate",
@@ -369,6 +513,7 @@ def _build_claim_validator_command(params: dict[str, Any]) -> list[str]:
 
 
 def _build_reference_validator_command(params: dict[str, Any]) -> list[str]:
+    topic_id = _topic_id_param(params)
     representation = _string_param(params, "representation", "r1")
     injection_mode = _string_param(params, "injection_mode", "planner_and_section_writer")
     strategy_id = derive_strategy_id(representation, injection_mode) or "hs_r1_psw_v1"
@@ -378,16 +523,16 @@ def _build_reference_validator_command(params: dict[str, Any]) -> list[str]:
         [
             "scripts/validate_reference_consistency.py",
             "--review-file",
-            _string_param(params, "review_file", "runs/dev_topic001/final/review_final.md"),
+            _string_param(params, "review_file", _default_final_artifact(topic_id, "review_final.md")),
             "--reference-registry",
-            _string_param(params, "reference_registry", "runs/dev_topic001/final/reference_registry_final.json"),
+            _string_param(params, "reference_registry", _default_final_artifact(topic_id, "reference_registry_final.json")),
             "--claim-citation-file",
-            _string_param(params, "claim_citation_file", "runs/dev_topic001/final/claim_citation_final.json"),
+            _string_param(params, "claim_citation_file", _default_final_artifact(topic_id, "claim_citation_final.json")),
             "--output-report",
             _string_param(
                 params,
                 "output_report",
-                "runs/dev_topic001/tools/validators/reference_consistency_report.json",
+                _default_validator_report(topic_id, "reference_consistency_report.json"),
             ),
             "--strategy-id",
             strategy_id,
@@ -434,7 +579,7 @@ def build_task_catalog() -> TaskCatalog:
         "xlsx_to_papers": TaskSpec(
             id="xlsx_to_papers",
             title="重建 papers.jsonl",
-            group="strong_entry",
+            group="preprocessing",
             description="基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
             cwd=repo_root,
             parameters=(
@@ -445,7 +590,7 @@ def build_task_catalog() -> TaskCatalog:
         "highlight_build": TaskSpec(
             id="highlight_build",
             title="构建研究亮点工件",
-            group="strong_entry",
+            group="preprocessing",
             description="基于当前 topic 的 papers.jsonl 构建 highlight representations 工件。",
             cwd=repo_root,
             parameters=(),
@@ -454,11 +599,18 @@ def build_task_catalog() -> TaskCatalog:
         "highlight_response_generate": TaskSpec(
             id="highlight_response_generate",
             title="生成 R3/R5 研究亮点响应",
-            group="strong_entry",
+            group="preprocessing",
             description="基于当前 topic 的 papers.jsonl 生成离线 R3/R5 响应缓存。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec(
+                    "llm_profile",
+                    "llm_profile",
+                    required=True,
+                    default="deepseek",
+                    options=SUPPORTED_LLM_PROFILES,
+                ),
                 TaskParameterSpec(
                     "representation",
                     "representation",
@@ -472,11 +624,33 @@ def build_task_catalog() -> TaskCatalog:
         "pipeline_run": TaskSpec(
             id="pipeline_run",
             title="运行主流程",
-            group="strong_entry",
-            description="执行当前 review_pipeline 主流程，可选 mock 或 live 模式。",
+            group="generation",
+            description="执行当前 review_pipeline 主流程，可选 mock 或 live 模式；topic、策略与模型均由任务参数决定。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec(
+                    "llm_profile",
+                    "llm_profile",
+                    required=True,
+                    default="deepseek",
+                    options=SUPPORTED_LLM_PROFILES,
+                ),
+                TaskParameterSpec(
+                    "representation",
+                    "representation",
+                    required=True,
+                    default="r1",
+                    options=SUPPORTED_HIGHLIGHT_REPRESENTATIONS,
+                ),
+                TaskParameterSpec(
+                    "injection_mode",
+                    "injection_mode",
+                    required=True,
+                    default="planner_and_section_writer",
+                    options=SUPPORTED_INJECTION_MODES,
+                ),
+                TaskParameterSpec("run_id", "run_id", required=False, default=""),
                 TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
             command_builder=_build_pipeline_run_command,
@@ -484,11 +658,26 @@ def build_task_catalog() -> TaskCatalog:
         "single_agent_baseline_run": TaskSpec(
             id="single_agent_baseline_run",
             title="运行单智能体基线",
-            group="strong_entry",
-            description="独立运行单智能体基线；研究亮点表征来自当前实验组合。",
+            group="generation",
+            description="独立运行单智能体基线；topic、表征与模型均由任务参数决定。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec(
+                    "llm_profile",
+                    "llm_profile",
+                    required=True,
+                    default="deepseek",
+                    options=SUPPORTED_LLM_PROFILES,
+                ),
+                TaskParameterSpec(
+                    "representation",
+                    "representation",
+                    required=True,
+                    default="r1",
+                    options=SUPPORTED_HIGHLIGHT_REPRESENTATIONS,
+                ),
+                TaskParameterSpec("run_id", "run_id", required=False, default=""),
                 TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
             command_builder=_build_single_agent_baseline_command,
@@ -496,13 +685,26 @@ def build_task_catalog() -> TaskCatalog:
         "single_agent_replay": TaskSpec(
             id="single_agent_replay",
             title="单 agent 回放",
-            group="advanced_tool",
-            description="高级工具：单独回放某个 agent；planner 可直接运行，后续 agent 需要已有 run_dir。",
+            group="generation",
+            description="单独回放某个 agent；planner 可直接运行，后续 agent 需要已有 run_dir。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("agent", "agent", required=True, default="planner", options=REPLAYABLE_AGENTS),
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
-                TaskParameterSpec("run_dir", "run_dir", required=False, default="runs/dev_topic001"),
+                TaskParameterSpec(
+                    "llm_profile",
+                    "llm_profile",
+                    required=True,
+                    default="deepseek",
+                    options=SUPPORTED_LLM_PROFILES,
+                ),
+                TaskParameterSpec(
+                    "run_dir",
+                    "run_dir",
+                    required=False,
+                    default="",
+                    description="留空时不附加 run_dir；回放下游 agent 时应手动选择当前 topic 下的既有运行目录。",
+                ),
                 TaskParameterSpec("mock", "mock", required=False, default=False),
             ),
             command_builder=_build_single_agent_replay_command,
@@ -510,45 +712,82 @@ def build_task_catalog() -> TaskCatalog:
         "review_absolute_judge": TaskSpec(
             id="review_absolute_judge",
             title="运行综述绝对评分",
-            group="advanced_tool",
-            description="高级工具：调用 DeepSeek 对单篇综述做绝对评分，并输出重复评测聚合结果。",
+            group="evaluation",
+            description="调用选定模型 profile 对单篇综述做绝对评分，并输出重复评测聚合结果。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
                 TaskParameterSpec(
-                    "review_file",
-                    "review_file",
+                    "llm_profile",
+                    "llm_profile",
                     required=True,
-                    default="runs/dev_topic001/final/review_final.md",
+                    default="deepseek",
+                    options=SUPPORTED_LLM_PROFILES,
+                ),
+                TaskParameterSpec(
+                    "review_file",
+                    "review_file",
+                    required=False,
+                    default="",
+                    description="留空时使用当前 topic 下默认 workbench 多智能体运行的 final/review_final.md。",
                 ),
                 TaskParameterSpec("repeat_count", "repeat_count", required=True, default="3"),
             ),
             command_builder=_build_absolute_judge_command,
         ),
+        "llm_expert_simulation": TaskSpec(
+            id="llm_expert_simulation",
+            title="运行模拟专家评价",
+            group="evaluation",
+            description="基于综述绝对评分结果选择代表性候选，并调用选定模型 profile 模拟专家评价。",
+            cwd=repo_root,
+            parameters=(
+                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
+                TaskParameterSpec(
+                    "llm_profile",
+                    "llm_profile",
+                    required=True,
+                    default="deepseek",
+                    options=SUPPORTED_LLM_PROFILES,
+                ),
+                TaskParameterSpec(
+                    "judge_scores",
+                    "judge_scores",
+                    required=False,
+                    default="",
+                    description="留空时使用 runs/topics/<topic_id>/summaries/judge_absolute_scores.csv。",
+                ),
+                TaskParameterSpec("mock", "mock", required=False, default=False),
+            ),
+            command_builder=_build_expert_simulation_command,
+        ),
         "validate_claim_citation": TaskSpec(
             id="validate_claim_citation",
             title="校验 claim_citation",
-            group="advanced_tool",
-            description="高级工具：校验 claim_citation 覆盖率、unsupported 比例和研究亮点策略一致性。",
+            group="maintenance",
+            description="校验 claim_citation 覆盖率、unsupported 比例和研究亮点策略一致性。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec(
                     "claim_citation_file",
                     "claim_citation_file",
-                    required=True,
-                    default="runs/dev_topic001/final/claim_citation_final.json",
+                    required=False,
+                    default="",
+                    description="留空时使用当前 topic 下默认 workbench 多智能体运行的 final/claim_citation_final.json。",
                 ),
                 TaskParameterSpec(
                     "reference_registry",
                     "reference_registry",
-                    required=True,
-                    default="runs/dev_topic001/final/reference_registry_final.json",
+                    required=False,
+                    default="",
+                    description="留空时使用当前 topic 下默认 workbench 多智能体运行的 final/reference_registry_final.json。",
                 ),
                 TaskParameterSpec(
                     "output_report",
                     "output_report",
-                    required=True,
-                    default="runs/dev_topic001/tools/validators/claim_citation_validation.json",
+                    required=False,
+                    default="",
+                    description="留空时写入当前 topic 下默认 workbench 多智能体运行的 tools/validators/。",
                 ),
                 TaskParameterSpec("representation", "representation", required=True, default="r1"),
                 TaskParameterSpec(
@@ -565,33 +804,37 @@ def build_task_catalog() -> TaskCatalog:
         "validate_reference_consistency": TaskSpec(
             id="validate_reference_consistency",
             title="校验引用一致性",
-            group="advanced_tool",
-            description="高级工具：校验正文引用、reference_registry 与 claim_citation 的一致性。",
+            group="maintenance",
+            description="校验正文引用、reference_registry 与 claim_citation 的一致性。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec(
                     "review_file",
                     "review_file",
-                    required=True,
-                    default="runs/dev_topic001/final/review_final.md",
+                    required=False,
+                    default="",
+                    description="留空时使用当前 topic 下默认 workbench 多智能体运行的 final/review_final.md。",
                 ),
                 TaskParameterSpec(
                     "reference_registry",
                     "reference_registry",
-                    required=True,
-                    default="runs/dev_topic001/final/reference_registry_final.json",
+                    required=False,
+                    default="",
+                    description="留空时使用当前 topic 下默认 workbench 多智能体运行的 final/reference_registry_final.json。",
                 ),
                 TaskParameterSpec(
                     "claim_citation_file",
                     "claim_citation_file",
-                    required=True,
-                    default="runs/dev_topic001/final/claim_citation_final.json",
+                    required=False,
+                    default="",
+                    description="留空时使用当前 topic 下默认 workbench 多智能体运行的 final/claim_citation_final.json。",
                 ),
                 TaskParameterSpec(
                     "output_report",
                     "output_report",
-                    required=True,
-                    default="runs/dev_topic001/tools/validators/reference_consistency_report.json",
+                    required=False,
+                    default="",
+                    description="留空时写入当前 topic 下默认 workbench 多智能体运行的 tools/validators/。",
                 ),
                 TaskParameterSpec("representation", "representation", required=True, default="r1"),
                 TaskParameterSpec(
@@ -606,8 +849,8 @@ def build_task_catalog() -> TaskCatalog:
         "export_runtime_schemas": TaskSpec(
             id="export_runtime_schemas",
             title="导出运行时 schema",
-            group="advanced_tool",
-            description="高级工具：从 agent 合同模型导出当前运行时 JSON Schema 快照。",
+            group="maintenance",
+            description="从 agent 合同模型导出当前运行时 JSON Schema 快照。",
             cwd=repo_root,
             parameters=(TaskParameterSpec("output_dir", "output_dir", required=True, default="schemas"),),
             command_builder=_build_schema_export_command,
@@ -615,8 +858,8 @@ def build_task_catalog() -> TaskCatalog:
         "export_agent_contract_docs": TaskSpec(
             id="export_agent_contract_docs",
             title="导出 agent 合同文档",
-            group="advanced_tool",
-            description="高级工具：导出 agent I/O Markdown 文档快照。",
+            group="maintenance",
+            description="导出 agent I/O Markdown 文档快照。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec(
@@ -629,4 +872,4 @@ def build_task_catalog() -> TaskCatalog:
             command_builder=_build_doc_export_command,
         ),
     }
-    return TaskCatalog(tasks=tasks)
+    return TaskCatalog(groups=TASK_GROUPS, tasks=tasks)

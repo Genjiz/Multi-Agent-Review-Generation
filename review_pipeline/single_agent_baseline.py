@@ -16,6 +16,7 @@ from review_pipeline.data.reference_registry import build_registry
 from review_pipeline.highlight_representation.loader import load_highlight_payload_bundle
 from review_pipeline.llm.adapter import build_json_request, create_model, invoke_json
 from review_pipeline.llm.profiles import (
+    PROFILE_ENV_MAP,
     apply_runtime_llm_profile_override,
     build_llm_runtime_config,
     resolve_runtime_llm_config,
@@ -227,6 +228,8 @@ def run_single_agent_baseline(
     run_dir_override: Path | None = None,
     llm_profile: str | None = None,
     run_id: str | None = None,
+    topic_id: str | None = None,
+    papers_file: str | None = None,
     topic_title: str | None = None,
 ) -> dict[str, Any]:
     """运行单智能体基线并落盘产物。"""
@@ -246,6 +249,16 @@ def run_single_agent_baseline(
     if run_id is not None:
         resolved_config["raw"].setdefault("project", {})
         resolved_config["raw"]["project"]["run_id"] = str(run_id)
+    if topic_id is not None:
+        topic_token = str(topic_id)
+        resolved_papers_file = str(papers_file or f"data/topics/{topic_token}/papers.jsonl")
+        # Workbench 单次运行的 topic 覆盖只影响当前命令，不回写稳定配置。
+        resolved_config.setdefault("input", {})
+        resolved_config["input"]["topic_id"] = topic_token
+        resolved_config["input"]["papers_file"] = resolved_papers_file
+        resolved_config["raw"].setdefault("input", {})
+        resolved_config["raw"]["input"]["topic_id"] = topic_token
+        resolved_config["raw"]["input"]["papers_file"] = resolved_papers_file
 
     normalized_representation = _normalize_representation(representation)
     input_cfg = resolved_config["input"]
@@ -353,8 +366,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run single-agent baseline review generation")
     parser.add_argument("--run-config", required=True, type=Path)
     parser.add_argument("--representation", required=True, choices=sorted(SUPPORTED_REPRESENTATIONS))
-    parser.add_argument("--llm-profile", default=None, choices=["deepseek", "minimax", "glm"])
+    parser.add_argument("--llm-profile", default=None, choices=sorted(PROFILE_ENV_MAP))
     parser.add_argument("--run-id", default=None)
+    parser.add_argument("--topic-id", default=None)
+    parser.add_argument("--papers-file", default=None)
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--run-dir", type=Path, default=None)
     parser.add_argument("--topic-title", default=None)
@@ -370,5 +385,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         run_dir_override=args.run_dir,
         llm_profile=args.llm_profile,
         run_id=args.run_id,
+        topic_id=args.topic_id,
+        papers_file=args.papers_file,
         topic_title=args.topic_title,
     )

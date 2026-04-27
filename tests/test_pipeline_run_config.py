@@ -4,7 +4,7 @@ import unittest
 from importlib.util import find_spec
 from pathlib import Path
 
-from review_pipeline.config import load_run_config
+from review_pipeline.config import apply_runtime_experiment_overrides, load_run_config
 from review_pipeline.config_parser import parse_simple_yaml
 
 
@@ -57,6 +57,41 @@ class TestRunYamlV2Config(unittest.TestCase):
         config_text = self.config_path.read_text(encoding="utf-8")
 
         self.assertEqual(parse_simple_yaml(config_text), self.loaded["raw"])
+
+    def test_runtime_overrides_can_replace_topic_input_without_mutating_run_yaml(self) -> None:
+        resolved = apply_runtime_experiment_overrides(
+            self.loaded,
+            topic_id_override="topic_999",
+            resolve_llm_profile=False,
+        )
+
+        self.assertEqual(resolved["input"]["topic_id"], "topic_999")
+        self.assertEqual(resolved["input"]["papers_file"], "data/topics/topic_999/papers.jsonl")
+        self.assertEqual(resolved["raw"]["input"]["topic_id"], "topic_999")
+        self.assertEqual(resolved["raw"]["input"]["papers_file"], "data/topics/topic_999/papers.jsonl")
+
+        reloaded = load_run_config(self.config_path)
+        self.assertEqual(reloaded["input"]["topic_id"], self.loaded["input"]["topic_id"])
+
+    def test_package_cli_accepts_topic_and_all_profile_overrides(self) -> None:
+        from review_pipeline.orchestrator import parse_args
+
+        args = parse_args(
+            [
+                "--run-config",
+                "configs/run.yaml",
+                "--topic-id",
+                "topic_999",
+                "--llm-profile",
+                "qwen",
+                "--papers-file",
+                "data/topics/topic_999/papers.jsonl",
+            ]
+        )
+
+        self.assertEqual(args.topic_id, "topic_999")
+        self.assertEqual(args.llm_profile, "qwen")
+        self.assertEqual(args.papers_file, "data/topics/topic_999/papers.jsonl")
 
 
 if __name__ == "__main__":

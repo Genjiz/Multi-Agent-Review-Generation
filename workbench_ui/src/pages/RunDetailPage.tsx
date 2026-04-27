@@ -100,10 +100,11 @@ export function RunDetailPage() {
     if (!selectedArtifactPath) {
       return;
     }
+    const artifactPath = selectedArtifactPath;
 
     async function loadArtifact() {
       const payload = await apiGet<ArtifactPayload>(
-        `/api/artifacts/content?path=${buildQuery(selectedArtifactPath)}`
+        `/api/artifacts/content?path=${buildQuery(artifactPath)}`
       );
       setArtifactPayload(payload);
     }

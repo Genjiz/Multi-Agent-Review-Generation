@@ -5,6 +5,16 @@ import { ExperimentsPage } from "./pages/ExperimentsPage";
 import { RunDetailPage } from "./pages/RunDetailPage";
 import { TaskWorkbenchPage } from "./pages/TaskWorkbenchPage";
 
+type TaskGroupPanelId = "preprocessing" | "generation" | "evaluation" | "maintenance";
+
+type WorkbenchPanel = {
+  id: string;
+  title: string;
+  eyebrow: string;
+  summary: string;
+  taskGroupId?: TaskGroupPanelId;
+};
+
 const panels = [
   {
     id: "config",
@@ -13,10 +23,32 @@ const panels = [
     summary: "先确认当前真实生效的模型、输入、研究亮点策略与校验阈值，再进入任务执行与结果比对。"
   },
   {
-    id: "tasks",
-    title: "任务操作台",
-    eyebrow: "TASK DECK",
-    summary: "按预处理、主流程和高级工具组织当前 CLI 入口，支持命令预览、活动状态和实时日志。"
+    id: "preprocessing",
+    title: "预处理",
+    eyebrow: "PREPROCESSING",
+    summary: "重建 papers.jsonl、构建研究亮点工件，并生成 R3/R5 研究亮点响应缓存。",
+    taskGroupId: "preprocessing"
+  },
+  {
+    id: "generation",
+    title: "综述生成",
+    eyebrow: "REVIEW GENERATION",
+    summary: "运行多智能体主流程、单智能体基线和单 agent 回放，任务内选择模型与研究亮点策略。",
+    taskGroupId: "generation"
+  },
+  {
+    id: "evaluation",
+    title: "评测",
+    eyebrow: "EVALUATION",
+    summary: "运行综述绝对评分和模拟专家评价，评测任务按 topic 与模型 profile 生成输出。",
+    taskGroupId: "evaluation"
+  },
+  {
+    id: "maintenance",
+    title: "维护与校验",
+    eyebrow: "MAINTENANCE",
+    summary: "校验 claim_citation、引用一致性，并导出运行时 schema 与 agent 合同文档。",
+    taskGroupId: "maintenance"
   },
   {
     id: "experiments",
@@ -30,11 +62,12 @@ const panels = [
     eyebrow: "ARTIFACT BROWSER",
     summary: "浏览 JSON、Markdown、日志和命令历史，追踪每次运行的结构化产物。"
   }
-] as const;
+] as const satisfies readonly WorkbenchPanel[];
 
 export default function App() {
   const [activePanel, setActivePanel] = useState<(typeof panels)[number]["id"]>("config");
   const currentPanel = panels.find((panel) => panel.id === activePanel) ?? panels[0];
+  const taskGroupId = "taskGroupId" in currentPanel ? currentPanel.taskGroupId : undefined;
 
   return (
     <div className="workbench-shell">
@@ -71,7 +104,9 @@ export default function App() {
         </section>
 
         {activePanel === "config" ? <ConfigPage /> : null}
-        {activePanel === "tasks" ? <TaskWorkbenchPage /> : null}
+        {taskGroupId ? (
+          <TaskWorkbenchPage key={currentPanel.id} groupId={taskGroupId} />
+        ) : null}
         {activePanel === "experiments" ? <ExperimentsPage /> : null}
         {activePanel === "results" ? <RunDetailPage /> : null}
       </main>

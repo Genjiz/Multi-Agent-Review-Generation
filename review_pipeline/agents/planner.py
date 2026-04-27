@@ -24,6 +24,7 @@ from review_pipeline.contracts import (
     runtime_generated_at_utc,
 )
 from review_pipeline.validation.schema_runtime import validate_payload
+from review_pipeline.llm.profiles import PROFILE_ENV_MAP
 
 
 def run_planner_agent(request: AgentRunRequest) -> AgentRunResult:
@@ -66,6 +67,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run planner agent only")
     parser.add_argument("--run-config", default="configs/run.yaml", help="Path to run.yaml")
     parser.add_argument("--run-dir", default=None, help="Optional run directory override")
+    parser.add_argument("--topic-id", default=None)
+    parser.add_argument("--llm-profile", default=None, choices=sorted(PROFILE_ENV_MAP))
     parser.add_argument("--mock", action="store_true", help="Run with deterministic mock responder")
     return parser.parse_args()
 
@@ -77,6 +80,8 @@ def main() -> None:
         config_path=Path(args.run_config).resolve(),
         use_mock=args.mock,
         run_dir_override=Path(args.run_dir).resolve() if args.run_dir else None,
+        topic_id_override=args.topic_id,
+        llm_profile_override=args.llm_profile,
     )
     result = run_planner_agent(request)
     print(
