@@ -1,0 +1,1150 @@
+{
+  "topic_id": "topic_002",
+  "representation": "r1",
+  "source": "author_highlights",
+  "schema_version": "1",
+  "papers": [
+    {
+      "paper_id": "S0306457316300073",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316300073_h1",
+          "text": "Hightlights"
+        },
+        {
+          "highlight_id": "S0306457316300073_h2",
+          "text": "Query suggestion (QS) problem is reduced to “comparison of queries” problem."
+        },
+        {
+          "highlight_id": "S0306457316300073_h3",
+          "text": "A modular and practical framework is suggested for development of QS algorithms."
+        },
+        {
+          "highlight_id": "S0306457316300073_h4",
+          "text": "Breadth First Search graph traversal method is better for query-log traversing."
+        },
+        {
+          "highlight_id": "S0306457316300073_h5",
+          "text": "Combining QS algorithms improves the performance."
+        },
+        {
+          "highlight_id": "S0306457316300073_h6",
+          "text": "Suggested new QS algorithms achieved 66–90% performance increase."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315000473",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457315000473_h1",
+          "text": "Linguistically-motivated query expansion framework."
+        },
+        {
+          "highlight_id": "S0306457315000473_h2",
+          "text": "Classification of query constituents within four concept types: descriptive, relational, structural and concepts-of-interest."
+        },
+        {
+          "highlight_id": "S0306457315000473_h3",
+          "text": "Algorithm capitalizing on syntactical dependencies to capture relationships between adjacent and non-adjacent query concepts."
+        },
+        {
+          "highlight_id": "S0306457315000473_h4",
+          "text": "Weighting scheme emphasizing the importance of query constituents based on their linguistic role."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000193",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314000193_h1",
+          "text": "A phrasal-concept query suggestion method for literature searches is proposed."
+        },
+        {
+          "highlight_id": "S0306457314000193_h2",
+          "text": "Key phrasal-concepts are suggested with related concepts."
+        },
+        {
+          "highlight_id": "S0306457314000193_h3",
+          "text": "Evaluation was performed using two test collections."
+        },
+        {
+          "highlight_id": "S0306457314000193_h4",
+          "text": "User experiments verify preferences to use phrasal-concept queries."
+        },
+        {
+          "highlight_id": "S0306457314000193_h5",
+          "text": "Phrasal-concepts can lead significant improvements over state-of-the-art baselines."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317300614",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457317300614_h1",
+          "text": "In this work, we study query performance prediction (QPP) in the microblog search domain"
+        },
+        {
+          "highlight_id": "S0306457317300614_h2",
+          "text": "a domain in which QPP is still understudied."
+        },
+        {
+          "highlight_id": "S0306457317300614_h3",
+          "text": "Our study is considered the most comprehensive in this domain in terms of the number of predictors, retrieval models, and test collections used."
+        },
+        {
+          "highlight_id": "S0306457317300614_h4",
+          "text": "We propose a set of predictors that generally outperform the state-of-the-art predictors across different retrieval models and with different collections."
+        },
+        {
+          "highlight_id": "S0306457317300614_h5",
+          "text": "Our results show that using expanded queries in predicting the performance of query expansion retrieval models gives much better prediction quality than using the original unexpanded queries."
+        },
+        {
+          "highlight_id": "S0306457317300614_h6",
+          "text": "We found that temporal predictors that ignore the fact that not all queries are temporal are not very effective. We also noticed that the prediction of a set of best-performing predictors is much more effective over temporal queries than non-temporal ones."
+        },
+        {
+          "highlight_id": "S0306457317300614_h7",
+          "text": "The strong performance of our proposed predictors shows their high potential to be utilized to improve microblog search and other closely-related tasks such as tweet timeline generation."
+        }
+      ]
+    },
+    {
+      "paper_id": "S030645731630303X",
+      "highlight_units": [
+        {
+          "highlight_id": "S030645731630303X_h1",
+          "text": "A crowd-based evaluation on the impact of domain expertise on query formulation, relevance assessment and retrieval performance."
+        },
+        {
+          "highlight_id": "S030645731630303X_h2",
+          "text": "Queries issues by experts are significantly longer and more technical than queries issued by novices."
+        },
+        {
+          "highlight_id": "S030645731630303X_h3",
+          "text": "There is a low level of relevance assessment agreement among both experts and novices but the reasons of the relevance assessment difficulty significantly differ between them."
+        },
+        {
+          "highlight_id": "S030645731630303X_h4",
+          "text": "Traditional information retrieval models which mainly consider the presence or absence of query terms within documents are particularly unsuccessful for experts who rather leverage from their knowledge and past experience to assess a multi-dimensional relevance."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457313000976",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457313000976_h1",
+          "text": "Semantic search using ontology overcomes the limitation of the current keyword-based search."
+        },
+        {
+          "highlight_id": "S0306457313000976_h2",
+          "text": "The ranking method considering semantic relationships improves the search accuracy."
+        },
+        {
+          "highlight_id": "S0306457313000976_h3",
+          "text": "The ranking method is based on the weighting measure of semantic relationships."
+        },
+        {
+          "highlight_id": "S0306457313000976_h4",
+          "text": "Pruning based on the weight for the semantic relationship reduces the search space."
+        },
+        {
+          "highlight_id": "S0306457313000976_h5",
+          "text": "Top-k Answering based on the keyword index improves the search efficiency."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317301140",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457317301140_h1",
+          "text": "Global query semantics modeled from the standpoint of prospect vocabulary terms."
+        },
+        {
+          "highlight_id": "S0306457317301140_h2",
+          "text": "Selective semantic exploration strategy adds new terms related to more relevant topics."
+        },
+        {
+          "highlight_id": "S0306457317301140_h3",
+          "text": "Disambiguation issues addressed without exogenous resources."
+        },
+        {
+          "highlight_id": "S0306457317301140_h4",
+          "text": "Significant results improving both recall and precision metrics without relevance feedback."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315001016",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457315001016_h1",
+          "text": "We propose a novel temporal re-ranking algorithm."
+        },
+        {
+          "highlight_id": "S0306457315001016_h2",
+          "text": "We devise and provide new datasets for time-sensitive evaluation purposes."
+        },
+        {
+          "highlight_id": "S0306457315001016_h3",
+          "text": "We conduct comparative experiments (including algorithms with a temporal focus)."
+        },
+        {
+          "highlight_id": "S0306457315001016_h4",
+          "text": "We investigate the effectiveness of GRank by running a crowdsourcing experiment."
+        },
+        {
+          "highlight_id": "S0306457315001016_h5",
+          "text": "We build a prototype system that can be tested by the research community."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318305454",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457318305454_h1",
+          "text": "sNorm(p) is a novel system model, designed for efficient ranking of web resources."
+        },
+        {
+          "highlight_id": "S0306457318305454_h2",
+          "text": "sNorm(p) uses p-Norm from Vector Norm family for computations in hub and authority vectors."
+        },
+        {
+          "highlight_id": "S0306457318305454_h3",
+          "text": "Two datasets i.e. huge web graph and ODP, for our experiment to show the effectiveness of sNorm(p)."
+        },
+        {
+          "highlight_id": "S0306457318305454_h4",
+          "text": "Extensive comparison with PageRank, HITS and SALSA w.r.t ranking given to different web resources."
+        },
+        {
+          "highlight_id": "S0306457318305454_h5",
+          "text": "sNorm(p) outperforms state of the art methods by attaining 0.999719 as MRR value."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316302059",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316302059_h1",
+          "text": "Query properties allow users to exchange their expertise in MLCIR."
+        },
+        {
+          "highlight_id": "S0306457316302059_h2",
+          "text": "An intersecting results history allows users to exchange their expertise in MLCIR."
+        },
+        {
+          "highlight_id": "S0306457316302059_h3",
+          "text": "Users must be easily able to identify each team members’ role and actions."
+        },
+        {
+          "highlight_id": "S0306457316302059_h4",
+          "text": "An MLCIR interface should not overload users with too much awareness information."
+        },
+        {
+          "highlight_id": "S0306457316302059_h5",
+          "text": "A number of design suggestions are proposed to help develop new MLCIR interfaces."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316303569",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316303569_h1",
+          "text": "​This research aims to prove that the Web page is not the best atomic search unit."
+        },
+        {
+          "highlight_id": "S0306457316303569_h2",
+          "text": "PREFCA, a portal retrieval engine based on formal concept analysis, is proposed."
+        },
+        {
+          "highlight_id": "S0306457316303569_h3",
+          "text": "PREFCA has three phases: information extraction, lattice construction, and information retrieval."
+        },
+        {
+          "highlight_id": "S0306457316303569_h4",
+          "text": "PREFCA proposes a new portal ranking technique for portal retrieval."
+        },
+        {
+          "highlight_id": "S0306457316303569_h5",
+          "text": "PREFCA proves that portal retrieval achieves better results than page retrieval."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000144",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314000144_h1",
+          "text": "We perform a comprehensive study on keyword bidding in sponsored search."
+        },
+        {
+          "highlight_id": "S0306457314000144_h2",
+          "text": "We propose a competitiveness and relevance-based bid keyword suggestion method."
+        },
+        {
+          "highlight_id": "S0306457314000144_h3",
+          "text": "We model bid keyword suggestion as a mixed integer optimization problem."
+        },
+        {
+          "highlight_id": "S0306457314000144_h4",
+          "text": "Experiments demonstrate the effectiveness of our proposed method."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321000534",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457321000534_h1",
+          "text": "A secure heuristic semantic searching scheme obtains highly accurate search results."
+        },
+        {
+          "highlight_id": "S0306457321000534_h2",
+          "text": "Regard secure searching as a privacy-preserving word nonlinear matching task."
+        },
+        {
+          "highlight_id": "S0306457321000534_h3",
+          "text": "A blockchain-based verification helps the scheme obtain trustworthy search results."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321001576",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457321001576_h1",
+          "text": "A BERT-based query expansion (QE) model to identify relevant information from text."
+        },
+        {
+          "highlight_id": "S0306457321001576_h2",
+          "text": "Novel QE components to better trade-off efficiency against effectiveness."
+        },
+        {
+          "highlight_id": "S0306457321001576_h3",
+          "text": "Evaluation on two standard TREC test collections demonstrates superior performance."
+        },
+        {
+          "highlight_id": "S0306457321001576_h4",
+          "text": "Analysis provides insights on how to fine-tune BERT ranker for long documents."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457313000940",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457313000940_h1",
+          "text": "We study the retrieval effectiveness-stability tradeoff in query model estimation."
+        },
+        {
+          "highlight_id": "S0306457313000940_h2",
+          "text": "This tradeoff is investigated through a novel angle, i.e., bias–variance tradeoff."
+        },
+        {
+          "highlight_id": "S0306457313000940_h3",
+          "text": "We formulate the performance bias–variance and estimation bias–variance."
+        },
+        {
+          "highlight_id": "S0306457313000940_h4",
+          "text": "We investigate various query estimation methods using bias–variance analysis."
+        },
+        {
+          "highlight_id": "S0306457313000940_h5",
+          "text": "Experiments have been conducted to verify hypotheses on bias–variance analysis."
+        }
+      ]
+    },
+    {
+      "paper_id": "S030645731500120X",
+      "highlight_units": [
+        {
+          "highlight_id": "S030645731500120X_h1",
+          "text": "A query term re-weighting method to reformulate textual queries is proposed."
+        },
+        {
+          "highlight_id": "S030645731500120X_h2",
+          "text": "Our approach is a local query modification method."
+        },
+        {
+          "highlight_id": "S030645731500120X_h3",
+          "text": "We use the information carried by the top documents in relation to each other."
+        },
+        {
+          "highlight_id": "S030645731500120X_h4",
+          "text": "Query term re-weighting can applied to short queries too."
+        },
+        {
+          "highlight_id": "S030645731500120X_h5",
+          "text": "Queries which use a general vocabulary set show the least improvement."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319305217",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457319305217_h1",
+          "text": "We propose the problem of recreational queries in information retrieval and propose a solution that combines search query logs with LBSNs."
+        },
+        {
+          "highlight_id": "S0306457319305217_h2",
+          "text": "We describe a taxonomy for recreational queries derived from real world data by examining a real-world query log (Bing.com)"
+        },
+        {
+          "highlight_id": "S0306457319305217_h3",
+          "text": "We introduce a relevance model that incorporates spatial, temporal information, and social data."
+        },
+        {
+          "highlight_id": "S0306457319305217_h4",
+          "text": "We detail the offline evaluation of the POIs proposed by our techniques. This topic is usually not covered nor described in detailed in related work. We showed that assessing POIs is very complex and propose design alternatives that work well."
+        },
+        {
+          "highlight_id": "S0306457319305217_h5",
+          "text": "To summarize, we present an end-to-end data driven system that uses LBSN data to solve a common web search scenario."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317307082",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457317307082_h1",
+          "text": "We examine document length normalization on the pseudo-relevance feedback setting."
+        },
+        {
+          "highlight_id": "S0306457317307082_h2",
+          "text": "We assume verbosity effect on term weights and scope effect on term selection."
+        },
+        {
+          "highlight_id": "S0306457317307082_h3",
+          "text": "We generalize the existing two-stage normalization for the pseudo-relevance feedback."
+        },
+        {
+          "highlight_id": "S0306457317307082_h4",
+          "text": "We apply the generalized two-stage normalization to the latent concept expansion."
+        },
+        {
+          "highlight_id": "S0306457317307082_h5",
+          "text": "The resulting model improves the latent concept expansion on standard TREC datasets."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319302390",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457319302390_h1",
+          "text": "We introduce some typical IR tasks addressed by neural ranking models and discuss major characteristics and challenges."
+        },
+        {
+          "highlight_id": "S0306457319302390_h2",
+          "text": "We introduce a unified formulation over neural ranking models, and review existing models based on this formulation."
+        },
+        {
+          "highlight_id": "S0306457319302390_h3",
+          "text": "We survey published empirical results on the ad-hoc retrieval and QA tasks to conduct a comprehensive comparison."
+        },
+        {
+          "highlight_id": "S0306457319302390_h4",
+          "text": "We discuss several trending topics that are important or might be promising in the future."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316307130",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316307130_h1",
+          "text": "Links information retrieval evaluation to Sperber and Wilson's relevance theory."
+        },
+        {
+          "highlight_id": "S0306457316307130_h2",
+          "text": "Analyzes the language of relevance judgment scales in more than 50 experiments."
+        },
+        {
+          "highlight_id": "S0306457316307130_h3",
+          "text": "Focuses on scale-induced effort as a variable in relevance judgments."
+        },
+        {
+          "highlight_id": "S0306457316307130_h4",
+          "text": "Shows that vague scales tend to produce U- or V-shaped distributions of judgments."
+        },
+        {
+          "highlight_id": "S0306457316307130_h5",
+          "text": "Shows that strict scales tend to produce right-skewed distributions of judgments."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457313001003",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457313001003_h1",
+          "text": "We consider query verbosity and query length two distinct query properties."
+        },
+        {
+          "highlight_id": "S0306457313001003_h2",
+          "text": "We propose a methodology to automatically detect and process verbose queries."
+        },
+        {
+          "highlight_id": "S0306457313001003_h3",
+          "text": "The methodology uses concept expansion and syntactic features for query modification."
+        },
+        {
+          "highlight_id": "S0306457313001003_h4",
+          "text": "Experiments were carried out on a test collection built on TREC2004 Robust collection."
+        },
+        {
+          "highlight_id": "S0306457313001003_h5",
+          "text": "Retrieval effectiveness can be significantly improved by considering query verbosity."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457320308517",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457320308517_h1",
+          "text": "We leverage supervised learning methods to improve the effectiveness of explicit search result diversification."
+        },
+        {
+          "highlight_id": "S0306457320308517_h2",
+          "text": "We cast the diversification problem as that of learning a ranking model, based on the coverage of query aspects by each candidate document."
+        },
+        {
+          "highlight_id": "S0306457320308517_h3",
+          "text": "We learn the importance of query aspects by re-ranking the candidate documents for each aspect and leveraging query performance predictors."
+        },
+        {
+          "highlight_id": "S0306457320308517_h4",
+          "text": "We cast the diversification problem as a fusion task, namely, the supervised merging of rankings per query aspect."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316300206",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316300206_h1",
+          "text": "An application of Genetic Programming where the results are better than previous results found in literature."
+        },
+        {
+          "highlight_id": "S0306457316300206_h2",
+          "text": "A comparison of a Genetic Programming solution with two other learning-to-rank techniques: RankSVM and Random Forests."
+        },
+        {
+          "highlight_id": "S0306457316300206_h3",
+          "text": "A multimodal expansion uses the initial query to infer other attributes that are relevant to the query."
+        },
+        {
+          "highlight_id": "S0306457316300206_h4",
+          "text": "A new approach for visually-oriented e-commerce applications."
+        },
+        {
+          "highlight_id": "S0306457316300206_h5",
+          "text": "A solution useful when the user is searching for products such as clothing, shoes, handbags, watches, and accessories."
+        },
+        {
+          "highlight_id": "S0306457316300206_h6",
+          "text": "A solution that allows finding relevant products related to an image query even though their image representation is not similar to the query."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000703",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314000703_h1",
+          "text": "IntoNews is an Intonow app for matching web news with news broadcasted on TV."
+        },
+        {
+          "highlight_id": "S0306457314000703_h2",
+          "text": "We present a framework that models the task as 2 separate sub-tasks: Find & retrieve."
+        },
+        {
+          "highlight_id": "S0306457314000703_h3",
+          "text": "We design and publicly provide an evaluation testbed for the IntoNews problem."
+        },
+        {
+          "highlight_id": "S0306457314000703_h4",
+          "text": "Quality evaluation has to trade-off 2 competing metrics: coverage and precision."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316301145",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316301145_h1",
+          "text": "A collaborative ranking model mining latent roles of collaborators."
+        },
+        {
+          "highlight_id": "S0306457316301145_h2",
+          "text": "Mining collaborators’ search behaviors in real time."
+        },
+        {
+          "highlight_id": "S0306457316301145_h3",
+          "text": "Log study-based evaluation implying real collaborative search sessions."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316306379",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316306379_h1",
+          "text": "A query translation method based on expectation maximization algorithm is proposed."
+        },
+        {
+          "highlight_id": "S0306457316306379_h2",
+          "text": "The method (EM4QT) exploits pseudo-relevant documents in source and target languages."
+        },
+        {
+          "highlight_id": "S0306457316306379_h3",
+          "text": "EM4QT extracts a number of hidden variables for each translation pair."
+        },
+        {
+          "highlight_id": "S0306457316306379_h4",
+          "text": "EM4QT employs an expectation maximization algorithm for estimating the parameters."
+        },
+        {
+          "highlight_id": "S0306457316306379_h5",
+          "text": "EM4QT outperforms competitive baselines in cross-language information retrieval."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315000795",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457315000795_h1",
+          "text": "We propose a framework for evaluating exploratory search using implicit features."
+        },
+        {
+          "highlight_id": "S0306457315000795_h2",
+          "text": "User search action sequences are also used to find behavior patterns."
+        },
+        {
+          "highlight_id": "S0306457315000795_h3",
+          "text": "Show effectiveness with above 70% prediction accuracy for user search performance."
+        },
+        {
+          "highlight_id": "S0306457315000795_h4",
+          "text": "Provide search process based recommendation to assist underperforming users."
+        },
+        {
+          "highlight_id": "S0306457315000795_h5",
+          "text": "Demonstrate recommendation effectiveness both qualitatively and quantitatively."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457315001053",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457315001053_h1",
+          "text": "Risk-sensitive evaluation of approaches for handling diacritics in Turkish information retrieval."
+        },
+        {
+          "highlight_id": "S0306457315001053_h2",
+          "text": "Application of diacritics restoration to Turkish information retrieval."
+        },
+        {
+          "highlight_id": "S0306457315001053_h3",
+          "text": "Investigation of the diacritics sensitivity of stemming algorithms."
+        }
+      ]
+    },
+    {
+      "paper_id": "S030645731300068X",
+      "highlight_units": [
+        {
+          "highlight_id": "S030645731300068X_h1",
+          "text": "We developed a new interface by explicitly integrating MeSH."
+        },
+        {
+          "highlight_id": "S030645731300068X_h2",
+          "text": "The new interface improved user’s question–answer performance."
+        },
+        {
+          "highlight_id": "S030645731300068X_h3",
+          "text": "The new interface facilitated users to form new search strategies."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318307647",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457318307647_h1",
+          "text": "A robust unsupervised graph-based rank aggregation function is presented."
+        },
+        {
+          "highlight_id": "S0306457318307647_h2",
+          "text": "It is targeted for general applicability, such as image, textual, or multimodal retrieval tasks."
+        },
+        {
+          "highlight_id": "S0306457318307647_h3",
+          "text": "A fusion graph is proposed to gather information and inter-relationship of multiple retrieval results."
+        },
+        {
+          "highlight_id": "S0306457318307647_h4",
+          "text": "A novel similarity retrieval score is formulated using fusion graphs and minimum common subgraphs."
+        },
+        {
+          "highlight_id": "S0306457318307647_h5",
+          "text": "The Extensive experimental protocol shows significant gains over state-of-the-art basseline methods."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316301923",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316301923_h1",
+          "text": "Prior domain knowledge improves older adults’ query and navigation strategies and copes with the age-related decline of cognitive flexibility."
+        },
+        {
+          "highlight_id": "S0306457316301923_h2",
+          "text": "Unlike prior results, older adults were outperformed by young ones in open-ended information problems."
+        },
+        {
+          "highlight_id": "S0306457316301923_h3",
+          "text": "In open-ended information problems, older adults did not benefit from their prior knowledge and produced semantically less relevant queries as compared to fact-finding problems."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314001058",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314001058_h1",
+          "text": "We tackle the problem of microblog search differently, by data fusion."
+        },
+        {
+          "highlight_id": "S0306457314001058_h2",
+          "text": "We propose to integrate temporal characteristics into data fusion."
+        },
+        {
+          "highlight_id": "S0306457314001058_h3",
+          "text": "We propose a novel and effective probabilistic data fusion model for microblog search."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316305222",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316305222_h1",
+          "text": "Unsupervised feature-based IR model."
+        },
+        {
+          "highlight_id": "S0306457316305222_h2",
+          "text": "Pairwise comparison of documents during matches organized in tournaments."
+        },
+        {
+          "highlight_id": "S0306457316305222_h3",
+          "text": "Extensive experiments on three standard collections designed for different adhoc retrieval tasks."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318305417",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457318305417_h1",
+          "text": "Using Prolog to process XQuery is faster than using native XML tools, for queries that search by key or position on small datasets."
+        },
+        {
+          "highlight_id": "S0306457318305417_h2",
+          "text": "For large datasets, or for queries that search for substrings, native XML approaches are the best option."
+        },
+        {
+          "highlight_id": "S0306457318305417_h3",
+          "text": "Results show that it is worth investing in an algorithm to automatically translate XQuery into Prolog queries."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457321001679",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457321001679_h1",
+          "text": "We present conversational utterance rewriting approaches based on classification"
+        },
+        {
+          "highlight_id": "S0306457321001679_h2",
+          "text": "Utterance classification identifies utterances lacking context and their dependencies"
+        },
+        {
+          "highlight_id": "S0306457321001679_h3",
+          "text": "Experiments show that our strategies outperform the state-of-the-art techniques"
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318310264",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457318310264_h1",
+          "text": "Storyboard, 7-second segment, and fast forward video surrogates were equally effective in supporting users in making accurate relevance judgments."
+        },
+        {
+          "highlight_id": "S0306457318310264_h2",
+          "text": "Storyboard surrogates were the most efficient to use, but many participants chose to use multiple surrogates when they were available."
+        },
+        {
+          "highlight_id": "S0306457318310264_h3",
+          "text": "The fast forward surrogate or a combination of all three surrogates was preferred by video collection users."
+        },
+        {
+          "highlight_id": "S0306457318310264_h4",
+          "text": "Developers of video collections should consider providing multiple surrogates, each providing a different view of the video content and/or style."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318300372",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457318300372_h1",
+          "text": "A theoretical connection is made between sentence retrieval and the extraction of a transversal in a hypergraph."
+        },
+        {
+          "highlight_id": "S0306457318300372_h2",
+          "text": "A new computationally efficient topic model is proposed, based on the semantic clustering of terms."
+        },
+        {
+          "highlight_id": "S0306457318300372_h3",
+          "text": "In our hypergraph model, each hyperedge represents a topic of the corpus, and each sentence is tagged with multiple topics."
+        },
+        {
+          "highlight_id": "S0306457318300372_h4",
+          "text": "The proposed algorithms are computationally cheaper than existing hypergraph-based summarizers."
+        },
+        {
+          "highlight_id": "S0306457318300372_h5",
+          "text": "On real-world datasets, our model outperforms existing graph-based summarization systems by 6% of ROUGE-SU4 F-measure."
+        }
+      ]
+    },
+    {
+      "paper_id": "S030645731400106X",
+      "highlight_units": [
+        {
+          "highlight_id": "S030645731400106X_h1",
+          "text": "A new affinity-based k-anonymity model that leverages query refinement patterns."
+        },
+        {
+          "highlight_id": "S030645731400106X_h2",
+          "text": "A novel notion of generalized graph k-cores."
+        },
+        {
+          "highlight_id": "S030645731400106X_h3",
+          "text": "A link between k-anonymity and k-cores."
+        },
+        {
+          "highlight_id": "S030645731400106X_h4",
+          "text": "A novel evaluation test based on sensitive and non-sensitive queries."
+        },
+        {
+          "highlight_id": "S030645731400106X_h5",
+          "text": "A comparison between k-anonymity under affinity and under WordNet generalization."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457319300457",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457319300457_h1",
+          "text": "The amount of time spent on previous search results could be an indicator of potential problems in articulation of needs into queries, perceiving useless results, and not getting useful sources in the following search stage in an information search process."
+        },
+        {
+          "highlight_id": "S0306457319300457_h2",
+          "text": "While performing social tasks, users mostly searched with an entirely new query, whereas, for cognitive and moderate to high complexity tasks, users used both new and substituted queries as well."
+        },
+        {
+          "highlight_id": "S0306457319300457_h3",
+          "text": "From users’ search behaviors, it is possible to predict the potential problem that they are going to face in the future."
+        },
+        {
+          "highlight_id": "S0306457319300457_h4",
+          "text": "User’s search behaviors can map an information searcher’s situational need, along with his/her perception of barriers and helps in different stages of an information search process."
+        },
+        {
+          "highlight_id": "S0306457319300457_h5",
+          "text": "By combining perceived problem(s) and search behavioral features, it is possible to infer users’ needed help(s) in search with a certain level of accuracy (78%)."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000867",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314000867_h1",
+          "text": "We have developed a new approach that effectively retrieves event-based images."
+        },
+        {
+          "highlight_id": "S0306457314000867_h2",
+          "text": "We have proposed a rigorous technique to extract spatial features from image tags."
+        },
+        {
+          "highlight_id": "S0306457314000867_h3",
+          "text": "We have developed a method for summarizing spatial distributions of single tags."
+        },
+        {
+          "highlight_id": "S0306457314000867_h4",
+          "text": "We have developed new techniques for spatial relatedness between two tag terms."
+        },
+        {
+          "highlight_id": "S0306457314000867_h5",
+          "text": "Our spatio-temporal IR method improves the retrieval performance significantly."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314000727",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314000727_h1",
+          "text": "We define a new measure of relevance of a node in the graph to a keyword query."
+        },
+        {
+          "highlight_id": "S0306457314000727_h2",
+          "text": "We propose an extended answer structure for a top-k query over graph databases."
+        },
+        {
+          "highlight_id": "S0306457314000727_h3",
+          "text": "We propose an inverted list index and search algorithm to find top-k answer trees."
+        },
+        {
+          "highlight_id": "S0306457314000727_h4",
+          "text": "We enhanced the basic method for more efficient and scalable processing the query."
+        },
+        {
+          "highlight_id": "S0306457314000727_h5",
+          "text": "Experiments show that the proposed method can find effective top-k answers efficiently."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316301625",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316301625_h1",
+          "text": "A novel semi-automatic log analysis method to identify user search tactics."
+        },
+        {
+          "highlight_id": "S0306457316301625_h2",
+          "text": "Unites empirical log analysis and conceptual information seeking behaviour models."
+        },
+        {
+          "highlight_id": "S0306457316301625_h3",
+          "text": "Makes user behaviour across systems of different nature and design comparable."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457322002369",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457322002369_h1",
+          "text": "The first investigation into the effects of within-document textual noise on BERT re-ranker."
+        },
+        {
+          "highlight_id": "S0306457322002369_h2",
+          "text": "Effectiveness of BERT re-ranker declines when coming across textual noises."
+        },
+        {
+          "highlight_id": "S0306457322002369_h3",
+          "text": "Synthetic noise injected into MS MARCO can be useful to enhance BERT re-ranker."
+        },
+        {
+          "highlight_id": "S0306457322002369_h4",
+          "text": "De-Ranker can effectively deal with textual noise by learning a noise-invariant relevance estimation."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457314001046",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457314001046_h1",
+          "text": "We propose a new unsupervised method that uses word sense discrimination in IR."
+        },
+        {
+          "highlight_id": "S0306457314001046_h2",
+          "text": "The re-ranking method is based on spectral clustering."
+        },
+        {
+          "highlight_id": "S0306457314001046_h3",
+          "text": "The effectiveness over queries with ambiguous terms is proved on TREC corpora."
+        },
+        {
+          "highlight_id": "S0306457314001046_h4",
+          "text": "Our interest regards improving the precision after 5, 10 and 30 retrieved documents."
+        },
+        {
+          "highlight_id": "S0306457314001046_h5",
+          "text": "The method improves results for queries with poor baseline performance."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316306318",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316306318_h1",
+          "text": "First large-scale and fine-grained evaluation of query-based sampling techniques."
+        },
+        {
+          "highlight_id": "S0306457316306318_h2",
+          "text": "Learned keyword queries perform substantially better than queries derived from tuples."
+        },
+        {
+          "highlight_id": "S0306457316306318_h3",
+          "text": "Focusing on—and processing exhaustively—effective queries leads to high efficiency."
+        },
+        {
+          "highlight_id": "S0306457316306318_h4",
+          "text": "Focusing on—and processing in rounds—less-effective queries favors quality."
+        },
+        {
+          "highlight_id": "S0306457316306318_h5",
+          "text": "Filtering underperforming queries favors sampling efficiency but hurts quality."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457316306793",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457316306793_h1",
+          "text": "We present algorithms for reducing query propagation in unstructured decentralized P2P networks."
+        },
+        {
+          "highlight_id": "S0306457316306793_h2",
+          "text": "The proposed algorithms attempt to learn about other peers’ interests."
+        },
+        {
+          "highlight_id": "S0306457316306793_h3",
+          "text": "Extensive simulations indicate that the most evolved algorithms reduce query propagation and maximize the clustering coefficient of the emergent logical network."
+        },
+        {
+          "highlight_id": "S0306457316306793_h4",
+          "text": "The emergence of semantic communities can be observed in the resulting logical network."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457323002844",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457323002844_h1",
+          "text": "Sort-by-price product search result pages are important in e-commerce."
+        },
+        {
+          "highlight_id": "S0306457323002844_h2",
+          "text": "They should be evaluated by taking both relevance and relative item pricing into account."
+        },
+        {
+          "highlight_id": "S0306457323002844_h3",
+          "text": "A proposal for doing so by Trotman and Kitchen sometimes leads to questionable conclusions."
+        },
+        {
+          "highlight_id": "S0306457323002844_h4",
+          "text": "To avoid these issues an alternative mechanism called Price Biased Gain (PBG) is introduced."
+        },
+        {
+          "highlight_id": "S0306457323002844_h5",
+          "text": "PBG is motivated by consideration of how users react to sort-by-price results pages."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317301577",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457317301577_h1",
+          "text": "We proposed a novel learning-to-rank based topic selection method to more intelligently design topic sets in test collections. Our method can be used to select the best topics from a topic pool in order to maximize the reliability of evaluation while reducing the needed human judging effort."
+        },
+        {
+          "highlight_id": "S0306457317301577_h2",
+          "text": "We revisited shallow vs. deep judging using our intelligent topic selection method and considering a wider range of factors impacting this trade-off than previously considered. Based on our extensive experiments, our findings are as follows."
+        },
+        {
+          "highlight_id": "S0306457317301577_h3",
+          "text": "Shallow judging is preferable than deep judging if topics are selected randomly, confirming findings of prior work. However, when topics are selected intelligently, deep judging often achieves greater evaluation reliability for the same evaluation budget than shallow judging."
+        },
+        {
+          "highlight_id": "S0306457317301577_h4",
+          "text": "As the topic generation cost increases, deep judging becomes more costeffective than shallow judging in optimizing the evaluation budget."
+        },
+        {
+          "highlight_id": "S0306457317301577_h5",
+          "text": "Assuming that judging speed increases as more documents for the same topic are judged, increased judging speed has significant effect on evaluation reliability, suggesting that it should be another parameter to be considered in deep vs. shallow judging trade-off."
+        },
+        {
+          "highlight_id": "S0306457317301577_h6",
+          "text": "Assuming that short topic generation times reduce the quality of topics, and thereby, relevance judgments consistency, it is better to invest a portion of our evaluation budget to increase quality of topics, instead of collecting more judgments for low-quality topics."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457317306362",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457317306362_h1",
+          "text": "It combines multiple sentiment dictionaries to improve word coverage limit."
+        },
+        {
+          "highlight_id": "S0306457317306362_h2",
+          "text": "It integrates negation, but-clause, sarcasm, subjective/objective, question/ conditional handling."
+        },
+        {
+          "highlight_id": "S0306457317306362_h3",
+          "text": "It integrates the semantic relations between words, and their syntactic composition to capture the meaning in comparison between a sentence and the user query."
+        },
+        {
+          "highlight_id": "S0306457317306362_h4",
+          "text": "It expands the words in the query and sentences to tackle the problem of information limit."
+        },
+        {
+          "highlight_id": "S0306457317306362_h5",
+          "text": "Experiment results on Blog06 & DUC2006 displayed that it is to be preferred over the existing methods."
+        }
+      ]
+    },
+    {
+      "paper_id": "S0306457318300992",
+      "highlight_units": [
+        {
+          "highlight_id": "S0306457318300992_h1",
+          "text": "High-pressure searchers had more search efforts than low-pressure searchers, especially when there was no time constraint."
+        },
+        {
+          "highlight_id": "S0306457318300992_h2",
+          "text": "Individual's perceived chronic pressure often exert significant effects on searchers’ behaviors when there was no time constraint."
+        },
+        {
+          "highlight_id": "S0306457318300992_h3",
+          "text": "Searchers’ reading speed was found to be significantly influenced by the interaction of time condition, searchers’ chronic pressure and search tasks."
+        },
+        {
+          "highlight_id": "S0306457318300992_h4",
+          "text": "Relative importance of time constraint and individual’s perceived chronic pressure on searchers’ behaviors and experiences deserves further research."
+        }
+      ]
+    }
+  ]
+}

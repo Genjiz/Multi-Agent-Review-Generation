@@ -1,0 +1,810 @@
+{
+  "registry_version": 1,
+  "source_papers_jsonl": "C:/Users/10564/Desktop/多智能体系列/多智能体自动生成综述/Multi-Agent-Review-Generation/data/topics/topic_002_信息检索、查询理解与排序/papers.jsonl",
+  "count": 50,
+  "ordered_paper_ids": [
+    "S0306457316300073",
+    "S0306457315000473",
+    "S0306457314000193",
+    "S0306457317300614",
+    "S030645731630303X",
+    "S0306457313000976",
+    "S0306457317301140",
+    "S0306457315001016",
+    "S0306457318305454",
+    "S0306457316302059",
+    "S0306457316303569",
+    "S0306457314000144",
+    "S0306457321000534",
+    "S0306457321001576",
+    "S0306457313000940",
+    "S030645731500120X",
+    "S0306457319305217",
+    "S0306457317307082",
+    "S0306457319302390",
+    "S0306457316307130",
+    "S0306457313001003",
+    "S0306457320308517",
+    "S0306457316300206",
+    "S0306457314000703",
+    "S0306457316301145",
+    "S0306457316306379",
+    "S0306457315000795",
+    "S0306457315001053",
+    "S030645731300068X",
+    "S0306457318307647",
+    "S0306457316301923",
+    "S0306457314001058",
+    "S0306457316305222",
+    "S0306457318305417",
+    "S0306457321001679",
+    "S0306457318310264",
+    "S0306457318300372",
+    "S030645731400106X",
+    "S0306457319300457",
+    "S0306457314000867",
+    "S0306457314000727",
+    "S0306457316301625",
+    "S0306457322002369",
+    "S0306457314001046",
+    "S0306457316306318",
+    "S0306457316306793",
+    "S0306457323002844",
+    "S0306457317301577",
+    "S0306457317306362",
+    "S0306457318300992"
+  ],
+  "entries": {
+    "S0306457316300073": {
+      "paper_id": "S0306457316300073",
+      "citation_index": 1,
+      "citation_tag_numeric": "[1]",
+      "citation_tag_id": "[@S0306457316300073]",
+      "reference_entry": "Vidinli (2016). New query suggestion framework and algorithms: A case study for an educational search engine. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.02.001",
+      "title": "New query suggestion framework and algorithms: A case study for an educational search engine",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.02.001",
+        "authors": "Vidinli",
+        "keywords": "Query suggestion; Framework; Educational search engine; Query recommendation"
+      }
+    },
+    "S0306457315000473": {
+      "paper_id": "S0306457315000473",
+      "citation_index": 2,
+      "citation_tag_numeric": "[2]",
+      "citation_tag_id": "[@S0306457315000473]",
+      "reference_entry": "Selvaretnam (2016). A linguistically driven framework for query expansion via grammatical constituent highlighting and role-based concept weighting. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.04.002",
+      "title": "A linguistically driven framework for query expansion via grammatical constituent highlighting and role-based concept weighting",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.04.002",
+        "authors": "Selvaretnam",
+        "keywords": "Query expansion; Information retrieval"
+      }
+    },
+    "S0306457314000193": {
+      "paper_id": "S0306457314000193",
+      "citation_index": 3,
+      "citation_tag_numeric": "[3]",
+      "citation_tag_id": "[@S0306457314000193]",
+      "reference_entry": "Kim (2014). Automatic suggestion of phrasal-concept queries for literature search. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.03.003",
+      "title": "Automatic suggestion of phrasal-concept queries for literature search",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.03.003",
+        "authors": "Kim",
+        "keywords": "Query suggestion; Phrasal-concept query; Literature search"
+      }
+    },
+    "S0306457317300614": {
+      "paper_id": "S0306457317300614",
+      "citation_index": 4,
+      "citation_tag_numeric": "[4]",
+      "citation_tag_id": "[@S0306457317300614]",
+      "reference_entry": "Hasanain (2017). Query performance prediction for microblog search. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.08.002",
+      "title": "Query performance prediction for microblog search",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.08.002",
+        "authors": "Hasanain",
+        "keywords": "Algorithms; Experimentation; Performance; Query difficulty; Temporal retrieval"
+      }
+    },
+    "S030645731630303X": {
+      "paper_id": "S030645731630303X",
+      "citation_index": 5,
+      "citation_tag_numeric": "[5]",
+      "citation_tag_id": "[@S030645731630303X]",
+      "reference_entry": "Tamine (2017). On the impact of domain expertise on query formulation, relevance assessment and retrieval performance in clinical settings. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.11.004",
+      "title": "On the impact of domain expertise on query formulation, relevance assessment and retrieval performance in clinical settings",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.11.004",
+        "authors": "Tamine",
+        "keywords": "Medical information retrieval; Domain expertise; Query formulations Relevance assessment; Retrieval performance"
+      }
+    },
+    "S0306457313000976": {
+      "paper_id": "S0306457313000976",
+      "citation_index": 6,
+      "citation_tag_numeric": "[6]",
+      "citation_tag_id": "[@S0306457313000976]",
+      "reference_entry": "Lee (2014). Effective ranking and search techniques for Web resources considering semantic relationships. Information Processing & Management. https://doi.org/10.1016/j.ipm.2013.08.007",
+      "title": "Effective ranking and search techniques for Web resources considering semantic relationships",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2013.08.007",
+        "authors": "Lee",
+        "keywords": "Semantic search; Ranking; Semantic relationship; Ontology; Semantic Web"
+      }
+    },
+    "S0306457317301140": {
+      "paper_id": "S0306457317301140",
+      "citation_index": 7,
+      "citation_tag_numeric": "[7]",
+      "citation_tag_id": "[@S0306457317301140]",
+      "reference_entry": "Fernández-Reyes (2018). A Prospect-Guided global query expansion strategy using word embeddings. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.09.001",
+      "title": "A Prospect-Guided global query expansion strategy using word embeddings",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.09.001",
+        "authors": "Fernández-Reyes",
+        "keywords": "Global query expansion; Word embeddings; Information retrieval; Candidate terms pooling methods"
+      }
+    },
+    "S0306457315001016": {
+      "paper_id": "S0306457315001016",
+      "citation_index": 8,
+      "citation_tag_numeric": "[8]",
+      "citation_tag_id": "[@S0306457315001016]",
+      "reference_entry": "Campos (2016). GTE-Rank: A time-aware search engine to answer time-sensitive queries. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.07.006",
+      "title": "GTE-Rank: A time-aware search engine to answer time-sensitive queries",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.07.006",
+        "authors": "Campos",
+        "keywords": "Temporal information retrieval; Time-sensitive queries; Temporal re-ranking; Temporal query understanding"
+      }
+    },
+    "S0306457318305454": {
+      "paper_id": "S0306457318305454",
+      "citation_index": 9,
+      "citation_tag_numeric": "[9]",
+      "citation_tag_id": "[@S0306457318305454]",
+      "reference_entry": "Goel (2019). An efficient page ranking approach based on vector norms using sNorm(p) algorithm. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.02.004",
+      "title": "An efficient page ranking approach based on vector norms using sNorm(p) algorithm",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.02.004",
+        "authors": "Goel",
+        "keywords": "Page ranking; HITS; SALSA; Vector Norm; Mean reciprocal rank; p-Norm"
+      }
+    },
+    "S0306457316302059": {
+      "paper_id": "S0306457316302059",
+      "citation_index": 10,
+      "citation_tag_numeric": "[10]",
+      "citation_tag_id": "[@S0306457316302059]",
+      "reference_entry": "Htun (2018). Beyond traditional collaborative search: Understanding the effect of awareness on multi-level collaborative information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.09.003",
+      "title": "Beyond traditional collaborative search: Understanding the effect of awareness on multi-level collaborative information retrieval",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.09.003",
+        "authors": "Htun",
+        "keywords": "Awareness; Collaborative search; Information access; Multi-level collaboration; Non-uniform access"
+      }
+    },
+    "S0306457316303569": {
+      "paper_id": "S0306457316303569",
+      "citation_index": 11,
+      "citation_tag_numeric": "[11]",
+      "citation_tag_id": "[@S0306457316303569]",
+      "reference_entry": "Negm (2017). PREFCA: A portal retrieval engine based on formal concept analysis. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.08.002",
+      "title": "PREFCA: A portal retrieval engine based on formal concept analysis",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.08.002",
+        "authors": "Negm",
+        "keywords": "Information retrieval; Formal concept analysis; Network analysis; Portal retrieval"
+      }
+    },
+    "S0306457314000144": {
+      "paper_id": "S0306457314000144",
+      "citation_index": 12,
+      "citation_tag_numeric": "[12]",
+      "citation_tag_id": "[@S0306457314000144]",
+      "reference_entry": "Zhang (2014). Bid keyword suggestion in sponsored search based on competitiveness and relevance. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.02.004",
+      "title": "Bid keyword suggestion in sponsored search based on competitiveness and relevance",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.02.004",
+        "authors": "Zhang",
+        "keywords": "Bid keyword suggestion; Bid optimization; Sponsored search"
+      }
+    },
+    "S0306457321000534": {
+      "paper_id": "S0306457321000534",
+      "citation_index": 13,
+      "citation_tag_numeric": "[13]",
+      "citation_tag_id": "[@S0306457321000534]",
+      "reference_entry": "Yang (2021). A secure heuristic semantic searching scheme with blockchain-based verification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102548",
+      "title": "A secure heuristic semantic searching scheme with blockchain-based verification",
+      "metadata": {
+        "year": 2021,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102548",
+        "authors": "Yang",
+        "keywords": "Blockchain-based verification; Retrieval heuristic; Word nonlinear matching; Secure semantic searching"
+      }
+    },
+    "S0306457321001576": {
+      "paper_id": "S0306457321001576",
+      "citation_index": 14,
+      "citation_tag_numeric": "[14]",
+      "citation_tag_id": "[@S0306457321001576]",
+      "reference_entry": "Zheng (2021). Contextualized query expansion via unsupervised chunk selection for text retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102672",
+      "title": "Contextualized query expansion via unsupervised chunk selection for text retrieval",
+      "metadata": {
+        "year": 2021,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102672",
+        "authors": "Zheng",
+        "keywords": "00-01; 99-00"
+      }
+    },
+    "S0306457313000940": {
+      "paper_id": "S0306457313000940",
+      "citation_index": 15,
+      "citation_tag_numeric": "[15]",
+      "citation_tag_id": "[@S0306457313000940]",
+      "reference_entry": "Zhang (2014). Bias–variance analysis in estimating true query model for information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2013.08.004",
+      "title": "Bias–variance analysis in estimating true query model for information retrieval",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2013.08.004",
+        "authors": "Zhang",
+        "keywords": "Information retrieval; Query language model; Bias–variance"
+      }
+    },
+    "S030645731500120X": {
+      "paper_id": "S030645731500120X",
+      "citation_index": 16,
+      "citation_tag_numeric": "[16]",
+      "citation_tag_id": "[@S030645731500120X]",
+      "reference_entry": "Karisani (2016). A query term re-weighting approach using document similarity. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.09.002",
+      "title": "A query term re-weighting approach using document similarity",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.09.002",
+        "authors": "Karisani",
+        "keywords": "Text retrieval; Query term re-weighting; Document similarity; Query expansion"
+      }
+    },
+    "S0306457319305217": {
+      "paper_id": "S0306457319305217",
+      "citation_index": 17,
+      "citation_tag_numeric": "[17]",
+      "citation_tag_id": "[@S0306457319305217]",
+      "reference_entry": "Alonso (2020). Answering recreational web searches with relevant things to do results. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102184",
+      "title": "Answering recreational web searches with relevant things to do results",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102184",
+        "authors": "Alonso",
+        "keywords": ""
+      }
+    },
+    "S0306457317307082": {
+      "paper_id": "S0306457317307082",
+      "citation_index": 18,
+      "citation_tag_numeric": "[18]",
+      "citation_tag_id": "[@S0306457317307082]",
+      "reference_entry": "Kim (2018). Verbosity normalized pseudo-relevance feedback in information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.09.006",
+      "title": "Verbosity normalized pseudo-relevance feedback in information retrieval",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.09.006",
+        "authors": "Kim",
+        "keywords": "Pseudo-relevance feedback; Verbosity normalization; Scope normalization; Term frequency"
+      }
+    },
+    "S0306457319302390": {
+      "paper_id": "S0306457319302390",
+      "citation_index": 19,
+      "citation_tag_numeric": "[19]",
+      "citation_tag_id": "[@S0306457319302390]",
+      "reference_entry": "Guo (2020). A Deep Look into neural ranking models for information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102067",
+      "title": "A Deep Look into neural ranking models for information retrieval",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102067",
+        "authors": "Guo",
+        "keywords": "Neural ranking model; Information retrieval; Survey"
+      }
+    },
+    "S0306457316307130": {
+      "paper_id": "S0306457316307130",
+      "citation_index": 20,
+      "citation_tag_numeric": "[20]",
+      "citation_tag_id": "[@S0306457316307130]",
+      "reference_entry": "White (2017). Relevance theory and distributions of judgments in document retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.02.010",
+      "title": "Relevance theory and distributions of judgments in document retrieval",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.02.010",
+        "authors": "White",
+        "keywords": "Scale language; Cognitive effects; Processing effort"
+      }
+    },
+    "S0306457313001003": {
+      "paper_id": "S0306457313001003",
+      "citation_index": 21,
+      "citation_tag_numeric": "[21]",
+      "citation_tag_id": "[@S0306457313001003]",
+      "reference_entry": "Di Buccio (2014). Detecting verbose queries and improving information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2013.09.003",
+      "title": "Detecting verbose queries and improving information retrieval",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2013.09.003",
+        "authors": "Di Buccio",
+        "keywords": "Information retrieval; Verbose queries; Query modification; Query expansion"
+      }
+    },
+    "S0306457320308517": {
+      "paper_id": "S0306457320308517",
+      "citation_index": 22,
+      "citation_tag_numeric": "[22]",
+      "citation_tag_id": "[@S0306457320308517]",
+      "reference_entry": "Yigit-Sert (2020). Supervised approaches for explicit search result diversification. Information Processing & Management. https://doi.org/10.1016/j.ipm.2020.102356",
+      "title": "Supervised approaches for explicit search result diversification",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2020.102356",
+        "authors": "Yigit-Sert",
+        "keywords": "Explicit diversification; Supervised learning; Query performance predictors; Aspect importance"
+      }
+    },
+    "S0306457316300206": {
+      "paper_id": "S0306457316300206",
+      "citation_index": 23,
+      "citation_tag_numeric": "[23]",
+      "citation_tag_id": "[@S0306457316300206]",
+      "reference_entry": "Saraiva (2016). A multimodal query expansion based on genetic programming for visually-oriented e-commerce applications. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.03.001",
+      "title": "A multimodal query expansion based on genetic programming for visually-oriented e-commerce applications",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.03.001",
+        "authors": "Saraiva",
+        "keywords": "Content-based image retrieval; Multimodal query expansion; Genetic programming; E-commerce"
+      }
+    },
+    "S0306457314000703": {
+      "paper_id": "S0306457314000703",
+      "citation_index": 24,
+      "citation_tag_numeric": "[24]",
+      "citation_tag_id": "[@S0306457314000703]",
+      "reference_entry": "Blanco (2015). IntoNews: Online news retrieval using closed captions. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.07.010",
+      "title": "IntoNews: Online news retrieval using closed captions",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.07.010",
+        "authors": "Blanco",
+        "keywords": "Second screen; News retrieval; Continuous retrieval; IntoNow; IntoNews"
+      }
+    },
+    "S0306457316301145": {
+      "paper_id": "S0306457316301145",
+      "citation_index": 25,
+      "citation_tag_numeric": "[25]",
+      "citation_tag_id": "[@S0306457316301145]",
+      "reference_entry": "Soulier (2016). MineRank: Leveraging users’ latent roles for unsupervised collaborative information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.05.002",
+      "title": "MineRank: Leveraging users’ latent roles for unsupervised collaborative information retrieval",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.05.002",
+        "authors": "Soulier",
+        "keywords": "Collaborative information retrieval; Unsupervised role mining; Latent role; User study"
+      }
+    },
+    "S0306457316306379": {
+      "paper_id": "S0306457316306379",
+      "citation_index": 26,
+      "citation_tag_numeric": "[26]",
+      "citation_tag_id": "[@S0306457316306379]",
+      "reference_entry": "Dadashkarimi (2017). An expectation-maximization algorithm for query translation based on pseudo-relevant documents. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.11.007",
+      "title": "An expectation-maximization algorithm for query translation based on pseudo-relevant documents",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.11.007",
+        "authors": "Dadashkarimi",
+        "keywords": "Dictionary-based cross-language information retrieval; Query translation; Expectation maximization; Pseudo-relevant documents"
+      }
+    },
+    "S0306457315000795": {
+      "paper_id": "S0306457315000795",
+      "citation_index": 27,
+      "citation_tag_numeric": "[27]",
+      "citation_tag_id": "[@S0306457315000795]",
+      "reference_entry": "Hendahewa (2015). Implicit search feature based approach to assist users in exploratory search tasks. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.06.004",
+      "title": "Implicit search feature based approach to assist users in exploratory search tasks",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.06.004",
+        "authors": "Hendahewa",
+        "keywords": "Exploratory search; Evaluation; User behavior; Implicit features"
+      }
+    },
+    "S0306457315001053": {
+      "paper_id": "S0306457315001053",
+      "citation_index": 28,
+      "citation_tag_numeric": "[28]",
+      "citation_tag_id": "[@S0306457315001053]",
+      "reference_entry": "Arslan (2016). DeASCIIfication approach to handle diacritics in Turkish information retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2015.08.004",
+      "title": "DeASCIIfication approach to handle diacritics in Turkish information retrieval",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2015.08.004",
+        "authors": "Arslan",
+        "keywords": "Accents; DeASCIIfier; Diacritics restoration; Risk-sensitive evaluation; Stemming; Turkish information retrieval"
+      }
+    },
+    "S030645731300068X": {
+      "paper_id": "S030645731300068X",
+      "citation_index": 29,
+      "citation_tag_numeric": "[29]",
+      "citation_tag_id": "[@S030645731300068X]",
+      "reference_entry": "Ryu (2014). Explicitly integrating MeSH thesaurus help into health information retrieval systems: An empirical user study. Information Processing & Management. https://doi.org/10.1016/j.ipm.2013.03.005",
+      "title": "Explicitly integrating MeSH thesaurus help into health information retrieval systems: An empirical user study",
+      "metadata": {
+        "year": 2014,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2013.03.005",
+        "authors": "Ryu",
+        "keywords": "Health information retrieval; MeSH terms; MeSH Browser; Usability; User experience; Interface design"
+      }
+    },
+    "S0306457318307647": {
+      "paper_id": "S0306457318307647",
+      "citation_index": 30,
+      "citation_tag_numeric": "[30]",
+      "citation_tag_id": "[@S0306457318307647]",
+      "reference_entry": "Dourado (2019). Unsupervised graph-based rank aggregation for improved retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.03.008",
+      "title": "Unsupervised graph-based rank aggregation for improved retrieval",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.03.008",
+        "authors": "Dourado",
+        "keywords": "Rank aggregation; Content-based retrieval; Multimodal retreival; Graph-based fusion"
+      }
+    },
+    "S0306457316301923": {
+      "paper_id": "S0306457316301923",
+      "citation_index": 31,
+      "citation_tag_numeric": "[31]",
+      "citation_tag_id": "[@S0306457316301923]",
+      "reference_entry": "Sanchiz (2017). Searching for information on the web: Impact of cognitive aging, prior domain knowledge and complexity of the search problems. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.09.003",
+      "title": "Searching for information on the web: Impact of cognitive aging, prior domain knowledge and complexity of the search problems",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.09.003",
+        "authors": "Sanchiz",
+        "keywords": "Information searching; Aging; Prior domain knowledge; Problem complexity; Reformulation; Navigation"
+      }
+    },
+    "S0306457314001058": {
+      "paper_id": "S0306457314001058",
+      "citation_index": 32,
+      "citation_tag_numeric": "[32]",
+      "citation_tag_id": "[@S0306457314001058]",
+      "reference_entry": "Liang (2015). Burst-aware data fusion for microblog search. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.10.008",
+      "title": "Burst-aware data fusion for microblog search",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.10.008",
+        "authors": "Liang",
+        "keywords": "Information retrieval; Microblog search; Rank aggregation; Burst detection; Temporal information retrieval"
+      }
+    },
+    "S0306457316305222": {
+      "paper_id": "S0306457316305222",
+      "citation_index": 33,
+      "citation_tag_numeric": "[33]",
+      "citation_tag_id": "[@S0306457316305222]",
+      "reference_entry": "Hubert (2018). TournaRank: When retrieval becomes document competition. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.11.006",
+      "title": "TournaRank: When retrieval becomes document competition",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.11.006",
+        "authors": "Hubert",
+        "keywords": "IR Model; Feature-based representation; Tournament"
+      }
+    },
+    "S0306457318305417": {
+      "paper_id": "S0306457318305417",
+      "citation_index": 34,
+      "citation_tag_numeric": "[34]",
+      "citation_tag_id": "[@S0306457318305417]",
+      "reference_entry": "Gomes dos Santos (2019). Querying XML documents using Prolog engines: When is this a good idea?. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.05.011",
+      "title": "Querying XML documents using Prolog engines: When is this a good idea?",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.05.011",
+        "authors": "Gomes dos Santos",
+        "keywords": "XML; XQuery; Prolog; Inference; Query processing"
+      }
+    },
+    "S0306457321001679": {
+      "paper_id": "S0306457321001679",
+      "citation_index": 35,
+      "citation_tag_numeric": "[35]",
+      "citation_tag_id": "[@S0306457321001679]",
+      "reference_entry": "Mele (2021). Adaptive utterance rewriting for conversational search. Information Processing & Management. https://doi.org/10.1016/j.ipm.2021.102682",
+      "title": "Adaptive utterance rewriting for conversational search",
+      "metadata": {
+        "year": 2021,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2021.102682",
+        "authors": "Mele",
+        "keywords": "Conversational IR; Neural re-ranking; Query rewriting"
+      }
+    },
+    "S0306457318310264": {
+      "paper_id": "S0306457318310264",
+      "citation_index": 36,
+      "citation_tag_numeric": "[36]",
+      "citation_tag_id": "[@S0306457318310264]",
+      "reference_entry": "Wildemuth (2019). The usefulness of multimedia surrogates for making relevance judgments about digital video objects. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102091",
+      "title": "The usefulness of multimedia surrogates for making relevance judgments about digital video objects",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102091",
+        "authors": "Wildemuth",
+        "keywords": "Digital video collections; Surrogates; Information searching; Relevance"
+      }
+    },
+    "S0306457318300372": {
+      "paper_id": "S0306457318300372",
+      "citation_index": 37,
+      "citation_tag_numeric": "[37]",
+      "citation_tag_id": "[@S0306457318300372]",
+      "reference_entry": "Van Lierde (2019). Query-oriented text summarization based on hypergraph transversals. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.03.003",
+      "title": "Query-oriented text summarization based on hypergraph transversals",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.03.003",
+        "authors": "Van Lierde",
+        "keywords": "Query-oriented text summarization; Hypergraph theory; Hypergraph transversal; Sentence clustering; Submodular set functions"
+      }
+    },
+    "S030645731400106X": {
+      "paper_id": "S030645731400106X",
+      "citation_index": 38,
+      "citation_tag_numeric": "[38]",
+      "citation_tag_id": "[@S030645731400106X]",
+      "reference_entry": "Carpineto (2015). Kθ-affinity privacy: Releasing infrequent query refinements safely. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.10.009",
+      "title": "Kθ-affinity privacy: Releasing infrequent query refinements safely",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.10.009",
+        "authors": "Carpineto",
+        "keywords": "kΘ-affinity privacy; Search log anonymization; Semantic k-anonymity; n-grams; Graph k-cores; Query expansion"
+      }
+    },
+    "S0306457319300457": {
+      "paper_id": "S0306457319300457",
+      "citation_index": 39,
+      "citation_tag_numeric": "[39]",
+      "citation_tag_id": "[@S0306457319300457]",
+      "reference_entry": "Sarkar (2020). Implicit information need as explicit problems, help, and behavioral signals. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.102069",
+      "title": "Implicit information need as explicit problems, help, and behavioral signals",
+      "metadata": {
+        "year": 2020,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.102069",
+        "authors": "Sarkar",
+        "keywords": "Information need; Information searching; Interactive IR"
+      }
+    },
+    "S0306457314000867": {
+      "paper_id": "S0306457314000867",
+      "citation_index": 40,
+      "citation_tag_numeric": "[40]",
+      "citation_tag_id": "[@S0306457314000867]",
+      "reference_entry": "Ruocco (2015). Geo-temporal distribution of tag terms for event-related image retrieval. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.09.001",
+      "title": "Geo-temporal distribution of tag terms for event-related image retrieval",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.09.001",
+        "authors": "Ruocco",
+        "keywords": "Information retrieval; Spatial profile; Tag relatedness; Query expansion; Event retrieval; Social media retrieval"
+      }
+    },
+    "S0306457314000727": {
+      "paper_id": "S0306457314000727",
+      "citation_index": 41,
+      "citation_tag_numeric": "[41]",
+      "citation_tag_id": "[@S0306457314000727]",
+      "reference_entry": "Park (2015). Efficient processing of keyword queries over graph databases for finding effective answers. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.08.002",
+      "title": "Efficient processing of keyword queries over graph databases for finding effective answers",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.08.002",
+        "authors": "Park",
+        "keywords": "Graph database; Keyword search; Top-k query processing"
+      }
+    },
+    "S0306457316301625": {
+      "paper_id": "S0306457316301625",
+      "citation_index": 42,
+      "citation_tag_numeric": "[42]",
+      "citation_tag_id": "[@S0306457316301625]",
+      "reference_entry": "Qvarfordt (2016). Beyond actions: Exploring the discovery of tactics from user logs. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.05.007",
+      "title": "Beyond actions: Exploring the discovery of tactics from user logs",
+      "metadata": {
+        "year": 2016,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.05.007",
+        "authors": "Qvarfordt",
+        "keywords": "Search behaviour; Search tactics; Log analysis"
+      }
+    },
+    "S0306457322002369": {
+      "paper_id": "S0306457322002369",
+      "citation_index": 43,
+      "citation_tag_numeric": "[43]",
+      "citation_tag_id": "[@S0306457322002369]",
+      "reference_entry": "Chen (2023). Dealing with textual noise for robust and effective BERT re-ranking. Information Processing & Management. https://doi.org/10.1016/j.ipm.2022.103135",
+      "title": "Dealing with textual noise for robust and effective BERT re-ranking",
+      "metadata": {
+        "year": 2023,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2022.103135",
+        "authors": "Chen",
+        "keywords": "Textual noise; BERT re-ranking; Ranking model robustness; Text perturbation; Text information retrieval"
+      }
+    },
+    "S0306457314001046": {
+      "paper_id": "S0306457314001046",
+      "citation_index": 44,
+      "citation_tag_numeric": "[44]",
+      "citation_tag_id": "[@S0306457314001046]",
+      "reference_entry": "Chifu (2015). Word sense discrimination in information retrieval: A spectral clustering-based approach. Information Processing & Management. https://doi.org/10.1016/j.ipm.2014.10.007",
+      "title": "Word sense discrimination in information retrieval: A spectral clustering-based approach",
+      "metadata": {
+        "year": 2015,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2014.10.007",
+        "authors": "Chifu",
+        "keywords": "Information retrieval; Word sense disambiguation; Word sense discrimination; Spectral clustering; High precision"
+      }
+    },
+    "S0306457316306318": {
+      "paper_id": "S0306457316306318",
+      "citation_index": 45,
+      "citation_tag_numeric": "[45]",
+      "citation_tag_id": "[@S0306457316306318]",
+      "reference_entry": "Barrio (2017). Sampling strategies for information extraction over the deep web. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.11.006",
+      "title": "Sampling strategies for information extraction over the deep web",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.11.006",
+        "authors": "Barrio",
+        "keywords": "Information extraction; Sampling; Deep web; Text mining; Scalability"
+      }
+    },
+    "S0306457316306793": {
+      "paper_id": "S0306457316306793",
+      "citation_index": 46,
+      "citation_tag_numeric": "[46]",
+      "citation_tag_id": "[@S0306457316306793]",
+      "reference_entry": "Nicolini (2017). Intelligent algorithms for improving communication patterns in thematic P2P search. Information Processing & Management. https://doi.org/10.1016/j.ipm.2016.12.001",
+      "title": "Intelligent algorithms for improving communication patterns in thematic P2P search",
+      "metadata": {
+        "year": 2017,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2016.12.001",
+        "authors": "Nicolini",
+        "keywords": "P2P systems; Thematic search; Semantic communities"
+      }
+    },
+    "S0306457323002844": {
+      "paper_id": "S0306457323002844",
+      "citation_index": 47,
+      "citation_tag_numeric": "[47]",
+      "citation_tag_id": "[@S0306457323002844]",
+      "reference_entry": "Moffat (2024). User-oriented metrics for search engine deterministic sort orders. Information Processing & Management. https://doi.org/10.1016/j.ipm.2023.103547",
+      "title": "User-oriented metrics for search engine deterministic sort orders",
+      "metadata": {
+        "year": 2024,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2023.103547",
+        "authors": "Moffat",
+        "keywords": "00-01; 99-99"
+      }
+    },
+    "S0306457317301577": {
+      "paper_id": "S0306457317301577",
+      "citation_index": 48,
+      "citation_tag_numeric": "[48]",
+      "citation_tag_id": "[@S0306457317301577]",
+      "reference_entry": "Kutlu (2018). Intelligent topic selection for low-cost information retrieval evaluation: A New perspective on deep vs. shallow judging. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.09.002",
+      "title": "Intelligent topic selection for low-cost information retrieval evaluation: A New perspective on deep vs. shallow judging",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.09.002",
+        "authors": "Kutlu",
+        "keywords": ""
+      }
+    },
+    "S0306457317306362": {
+      "paper_id": "S0306457317306362",
+      "citation_index": 49,
+      "citation_tag_numeric": "[49]",
+      "citation_tag_id": "[@S0306457317306362]",
+      "reference_entry": "Abdi (2018). QMOS: Query-based multi-documents opinion-oriented summarization. Information Processing & Management. https://doi.org/10.1016/j.ipm.2017.12.002",
+      "title": "QMOS: Query-based multi-documents opinion-oriented summarization",
+      "metadata": {
+        "year": 2018,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2017.12.002",
+        "authors": "Abdi",
+        "keywords": "Sentiment analysis; Sentiment summarization; Sentiment dictionary; Contextual polarity"
+      }
+    },
+    "S0306457318300992": {
+      "paper_id": "S0306457318300992",
+      "citation_index": 50,
+      "citation_tag_numeric": "[50]",
+      "citation_tag_id": "[@S0306457318300992]",
+      "reference_entry": "Liu (2019). The effects of perceived chronic pressure and time constraint on information search behaviors and experience. Information Processing & Management. https://doi.org/10.1016/j.ipm.2019.04.004",
+      "title": "The effects of perceived chronic pressure and time constraint on information search behaviors and experience",
+      "metadata": {
+        "year": 2019,
+        "venue": "Information Processing & Management",
+        "doi": "10.1016/j.ipm.2019.04.004",
+        "authors": "Liu",
+        "keywords": "Time constraint; Stress; Perceived chronic pressure; Search behaviors"
+      }
+    }
+  },
+  "warnings": []
+}

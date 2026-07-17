@@ -76,15 +76,20 @@ def build_topic(root: Path) -> TopicPaths:
     )
 
 
-def valid_responses() -> dict[str, dict[str, object]]:
+def valid_responses(
+    *,
+    topic_id: str = "topic_001",
+    paper_ids: tuple[str, str] = ("paper_001", "paper_002"),
+) -> dict[str, dict[str, object]]:
+    first_paper_id, second_paper_id = paper_ids
     edited_review = (
         "# 测试综述\n\n## 引言\n引言正文。\n\n"
-        "## 比较分析\n比较正文。[@paper_001; @paper_002]\n\n"
+        f"## 比较分析\n比较正文。[@{first_paper_id}; @{second_paper_id}]\n\n"
         "## 结论\n结论正文。\n"
     )
     return {
         "planner": {
-            "topic_id": "topic_001",
+            "topic_id": topic_id,
             "sections": [
                 {
                     "section_id": "sec_001",
@@ -93,12 +98,12 @@ def valid_responses() -> dict[str, dict[str, object]]:
                 }
             ],
             "coverage_plan": [
-                {"section_id": "sec_001", "paper_ids": ["paper_001", "paper_002"]}
+                {"section_id": "sec_001", "paper_ids": [first_paper_id, second_paper_id]}
             ],
             "constraints": {"required_body_sections": ["比较分析"]},
         },
         "comparator": {
-            "topic_id": "topic_001",
+            "topic_id": topic_id,
             "section_matrices": [
                 {
                     "section_id": "sec_001",
@@ -110,13 +115,13 @@ def valid_responses() -> dict[str, dict[str, object]]:
             "evidence_bank": [],
         },
         "section_writer": {
-            "topic_id": "topic_001",
+            "topic_id": topic_id,
             "section_drafts": [
                 {
                     "section_id": "sec_001",
                     "title": "比较分析",
-                    "markdown": "比较正文。[@paper_001; @paper_002]",
-                    "used_paper_ids": ["paper_001", "paper_002"],
+                    "markdown": f"比较正文。[@{first_paper_id}; @{second_paper_id}]",
+                    "used_paper_ids": [first_paper_id, second_paper_id],
                 }
             ],
             "claim_citation": {
@@ -125,27 +130,27 @@ def valid_responses() -> dict[str, dict[str, object]]:
                         "claim_id": "claim_001",
                         "section_id": "sec_001",
                         "claim_text": "比较正文。",
-                        "cited_paper_ids": ["paper_001", "paper_002"],
+                        "cited_paper_ids": [first_paper_id, second_paper_id],
                     }
                 ]
             },
         },
         "intro_conclusion_writer": {
-            "topic_id": "topic_001",
+            "topic_id": topic_id,
             "review_title": "测试综述",
             "intro_markdown": "引言正文。",
             "conclusion_markdown": "结论正文。",
             "global_storyline": {"scope_statement": "测试范围"},
             "intro_conclusion_claim_links": [],
-            "used_paper_ids": ["paper_001", "paper_002"],
+            "used_paper_ids": [first_paper_id, second_paper_id],
         },
         "review_editor": {
-            "topic_id": "topic_001",
+            "topic_id": topic_id,
             "edited_review_markdown": edited_review,
             "edit_notes": ["统一术语"],
         },
         "auditor": {
-            "topic_id": "topic_001",
+            "topic_id": topic_id,
             "passed": True,
             "issues": [],
             "stats": {"coverage": 1.0, "unsupported_rate": 0.0},
