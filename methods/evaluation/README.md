@@ -12,3 +12,13 @@
 - `shared/`：与评价方法、后端和模型无关，并被多数评估单元稳定复用的模块。
 
 调用外部模型的单元使用 `<EVALUATION_ID>__<BACKEND_ID>__<MODEL_ID>`；无模型单元使用语义明确的 `<EVALUATION_ID>`。
+
+## 当前评估单元
+
+- `llm_judges/absolute_judge__glm_relay__glm_5/`
+- `llm_judges/absolute_judge__qwen_official__qwen3_5_plus/`
+- `llm_judges/absolute_judge__kimi_relay__kimi_k2_5/`
+- `expert_simulations/expert_simulation__glm_relay__glm_5/`
+- `expert_simulations/expert_simulation__qwen_official__qwen3_5_plus/`
+- `expert_simulations/expert_simulation__kimi_relay__kimi_k2_5/`
+- `statistics/experiment_aggregation/`
