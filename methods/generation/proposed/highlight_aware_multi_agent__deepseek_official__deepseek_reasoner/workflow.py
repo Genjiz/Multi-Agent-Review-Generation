@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,7 +23,7 @@ from .agents import (
 )
 from .agents.runtime import LlmClient
 from .artifacts import write_workflow_bundle
-from .contracts import StageContractError
+from .contracts import StageContractError, stage_output_json_schema, validate_stage_output
 
 
 WorkflowContractError = StageContractError
@@ -73,7 +75,10 @@ def run_workflow(
         "topic_title": topic.title,
         "papers": agent_papers,
     }
-    planner = run_planner(
+    planner = _run_checkpointed_stage(
+        resume_dir=resume_dir,
+        agent_name="planner",
+        runner=run_planner,
         client=client,
         prompt=prompts["planner"],
         payload={
@@ -84,7 +89,10 @@ def run_workflow(
     )
     stages["planner"] = planner
 
-    comparator = run_comparator(
+    comparator = _run_checkpointed_stage(
+        resume_dir=resume_dir,
+        agent_name="comparator",
+        runner=run_comparator,
         client=client,
         prompt=prompts["comparator"],
         payload={
@@ -95,7 +103,10 @@ def run_workflow(
     )
     stages["comparator"] = comparator
 
-    section_writer = run_section_writer(
+    section_writer = _run_checkpointed_stage(
+        resume_dir=resume_dir,
+        agent_name="section_writer",
+        runner=run_section_writer,
         client=client,
         prompt=prompts["section_writer"],
         payload={
@@ -107,9 +118,13 @@ def run_workflow(
         },
     )
     stages["section_writer"] = section_writer
+    _validate_section_writer_quality(section_writer, paper_count=len(papers))
     claim_citation = dict(section_writer["claim_citation"])
 
-    intro_conclusion = run_intro_conclusion_writer(
+    intro_conclusion = _run_checkpointed_stage(
+        resume_dir=resume_dir,
+        agent_name="intro_conclusion_writer",
+        runner=run_intro_conclusion_writer,
         client=client,
         prompt=prompts["intro_conclusion_writer"],
         payload={
@@ -123,7 +138,10 @@ def run_workflow(
     stages["intro_conclusion_writer"] = intro_conclusion
     draft_review = _compose_review(intro_conclusion, section_writer["section_drafts"])
 
-    review_editor = run_review_editor(
+    review_editor = _run_checkpointed_stage(
+        resume_dir=resume_dir,
+        agent_name="review_editor",
+        runner=run_review_editor,
         client=client,
         prompt=prompts["review_editor"],
         payload={
@@ -139,7 +157,17 @@ def run_workflow(
         raise WorkflowContractError("review_editor 输出的 edited_review_markdown 不能为空")
 
     citation_map = _build_citation_map(review_markdown, reference_registry)
-    auditor = run_auditor(
+    if not citation_map["citations"]:
+        raise WorkflowContractError("review_editor 移除了全部 @paper_id 引用，拒绝进入 audit")
+    minimum_review_chars = max(60, len(papers) * 25)
+    if len(review_markdown.strip()) < minimum_review_chars:
+        raise WorkflowContractError(
+            f"review_editor 正文过短：{len(review_markdown.strip())} < {minimum_review_chars}"
+        )
+    auditor = _run_checkpointed_stage(
+        resume_dir=resume_dir,
+        agent_name="auditor",
+        runner=run_auditor,
         client=client,
         prompt=prompts["auditor"],
         payload={
@@ -152,8 +180,6 @@ def run_workflow(
         },
     )
     stages["auditor"] = auditor
-    if auditor.get("passed") is not True:
-        raise WorkflowContractError("audit 未通过，拒绝写入可提交的正式结果 bundle")
 
     bundle = WorkflowBundle(
         review_markdown=review_markdown,
@@ -173,7 +199,67 @@ def run_workflow(
         audit_summary=bundle.audit_summary,
         stages=bundle.stages,
     )
+    if auditor.get("passed") is not True:
+        raise WorkflowContractError("audit 未通过，拒绝写入可提交的正式结果 bundle")
     return bundle
+
+
+def _run_checkpointed_stage(
+    *,
+    resume_dir: Path,
+    agent_name: str,
+    runner: Any,
+    client: LlmClient,
+    prompt: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """按 prompt、输入和合同指纹复用已校验的临时阶段输出。"""
+
+    fingerprint_payload = {
+        "agent_name": agent_name,
+        "prompt": prompt,
+        "payload": payload,
+        "output_schema": stage_output_json_schema(agent_name),
+    }
+    fingerprint = hashlib.sha256(
+        json.dumps(
+            fingerprint_payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    checkpoint_path = Path(resume_dir) / "checkpoints" / f"{agent_name}.json"
+    if checkpoint_path.is_file():
+        try:
+            checkpoint = _load_json_object(checkpoint_path, f"{agent_name} checkpoint")
+            if checkpoint.get("input_sha256") == fingerprint:
+                output = checkpoint.get("output")
+                if isinstance(output, dict):
+                    return validate_stage_output(agent_name, output)
+        except (OSError, ValueError, json.JSONDecodeError):
+            pass
+
+    output = runner(client=client, prompt=prompt, payload=payload)
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = checkpoint_path.with_suffix(".json.tmp")
+    temporary_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "agent_name": agent_name,
+                "input_sha256": fingerprint,
+                "output": output,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    os.replace(temporary_path, checkpoint_path)
+    return output
 
 
 def _load_papers(path: Path) -> list[dict[str, Any]]:
@@ -253,6 +339,30 @@ def _build_citation_map(
             for paper_id in ordered_ids
         ]
     }
+
+
+def _validate_section_writer_quality(
+    payload: Mapping[str, Any], *, paper_count: int
+) -> None:
+    """在调用后续 agent 前阻止空章节和过少主张继续传播。"""
+
+    sections = payload.get("section_drafts")
+    if not isinstance(sections, list) or not sections:
+        raise WorkflowContractError("section_writer 没有生成正文小节")
+    empty_sections = [
+        str(section.get("section_id", ""))
+        for section in sections
+        if not isinstance(section, dict) or len(str(section.get("markdown", "")).strip()) < 10
+    ]
+    if empty_sections:
+        raise WorkflowContractError(f"section_writer 存在空正文小节：{empty_sections}")
+    claim_citation = payload.get("claim_citation")
+    claims = claim_citation.get("claims") if isinstance(claim_citation, dict) else None
+    minimum_claims = min(5, max(1, paper_count // 10))
+    if not isinstance(claims, list) or len(claims) < minimum_claims:
+        raise WorkflowContractError(
+            f"section_writer 可核查主张过少：{0 if not isinstance(claims, list) else len(claims)} < {minimum_claims}"
+        )
 
 
 def _load_json_object(path: Path, label: str) -> dict[str, Any]:

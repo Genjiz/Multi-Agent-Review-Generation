@@ -28,6 +28,15 @@ _OUTPUT_MODELS = {
 }
 
 
+def stage_output_json_schema(agent_name: str) -> dict[str, Any]:
+    """返回指定阶段的输出 JSON Schema，供真实请求直接约束模型。"""
+
+    model_type = _OUTPUT_MODELS.get(agent_name)
+    if model_type is None:
+        raise ValueError(f"未知 agent：{agent_name}")
+    return model_type.model_json_schema()
+
+
 def validate_stage_output(agent_name: str, payload: dict[str, Any]) -> dict[str, Any]:
     """用 agent 专属 Pydantic 模型校验并规范化输出。"""
 
@@ -41,4 +50,4 @@ def validate_stage_output(agent_name: str, payload: dict[str, Any]) -> dict[str,
     return model.model_dump(mode="json")
 
 
-__all__ = ["StageContractError", "validate_stage_output"]
+__all__ = ["StageContractError", "stage_output_json_schema", "validate_stage_output"]

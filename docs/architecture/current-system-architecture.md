@@ -81,7 +81,9 @@ results/generation/<type>/<unit>/<topic_id>/
 └── stages/<record_id>__<stage>.json
 ```
 
-恢复内容先写入 `tmp/resume/generation/<unit>/<topic_id>/<record_id>/`。所有必需工件通过校验后，正式工件逐项替换并最后写 completed record；有效 completed record 默认跳过。损坏记录默认报错，只有显式重试才会移入 `tmp/debug/quarantine/`。
+恢复内容先写入 `tmp/resume/generation/<unit>/<topic_id>/<record_id>/`。DeepSeek proposed 单元为每个阶段保存包含 prompt、输入和输出合同指纹的已校验检查点；指纹一致时重试复用，任一输入、prompt 或合同变化时只重跑受影响阶段及其下游。audit 失败的 bundle 只保留在恢复区供诊断，不提交 completed record。
+
+所有必需工件通过校验后，正式工件逐项替换并最后写 completed record；有效 completed record 默认跳过。损坏记录默认报错，只有显式重试才会移入 `tmp/debug/quarantine/`。DeepSeek proposed 还会在 audit 前拒绝错误的 section 字段、空正文、过少可核查主张、过短终稿和被 editor 全部删除的 `@paper_id` 引用。
 
 ## 5. 数据输入
 
@@ -136,8 +138,8 @@ DeepSeek、MiniMax、GLM relay、Qwen 和 Kimi relay 运行时不设置本机 HT
 
 - 12 个生成单元的入口、固定方法行为和配置身份测试。
 - 6 个 LLM 评估单元与 1 个无模型统计单元的离线测试。
-- `topic_001` 使用 fake client 的新 proposed 端到端回归。
+- `topic_001` 使用 50 篇真实输入和 fake client 的新 proposed 端到端回归。
 - Workbench 后端测试、前端 14 项测试和 TypeScript 生产构建。
 - Windows `AutoReview` 环境可通过绝对 Conda 路径启动，避免依赖 CMD 的 PATH 初始化。
 
-当前仍需以真实 DeepSeek 完成 `topic_002/review_001`，并在成功后验证重复执行跳过；完成该验收后再删除旧运行产物。本文档最终状态会在该实跑后补充。
+当前仍需以真实 DeepSeek 完成 `topic_002/review_001`，并在成功后验证重复执行跳过。真实调用已验证网络、配置和六阶段 JSON Schema 请求可达，但两次候选结果因 audit 或正文质量不合格未提交；修正后的重跑被外部数据发送安全审查拦截，需用户在知情后针对向 DeepSeek 发送 topic 数据再次授权。完成验收后再删除旧运行产物。

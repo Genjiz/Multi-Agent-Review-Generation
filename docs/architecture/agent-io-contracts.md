@@ -120,14 +120,107 @@
 | 字段 | 类型 | 必需 | 说明 |
 |---|---|---|---|
 | `topic_id` | `string` | 是 | - |
-| `section_drafts` | `array[object]` | 是 | - |
-| `claim_citation` | `object` | 是 | - |
+| `section_drafts` | `array[SectionDraft]` | 是 | - |
+| `claim_citation` | `ClaimCitation` | 是 | - |
 
 <details>
 <summary>完整 JSON Schema</summary>
 
 ```json
 {
+  "$defs": {
+    "ClaimCitation": {
+      "properties": {
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/ClaimRecord"
+          },
+          "minItems": 1,
+          "title": "Claims",
+          "type": "array"
+        }
+      },
+      "required": [
+        "claims"
+      ],
+      "title": "ClaimCitation",
+      "type": "object"
+    },
+    "ClaimRecord": {
+      "additionalProperties": true,
+      "description": "可核查主张与稳定论文 ID 的绑定。",
+      "properties": {
+        "claim_id": {
+          "minLength": 1,
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "section_id": {
+          "minLength": 1,
+          "title": "Section Id",
+          "type": "string"
+        },
+        "claim_text": {
+          "minLength": 5,
+          "title": "Claim Text",
+          "type": "string"
+        },
+        "cited_paper_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Cited Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "claim_id",
+        "section_id",
+        "claim_text",
+        "cited_paper_ids"
+      ],
+      "title": "ClaimRecord",
+      "type": "object"
+    },
+    "SectionDraft": {
+      "additionalProperties": true,
+      "description": "单个正文小节，字段名不得由模型自由替换。",
+      "properties": {
+        "section_id": {
+          "minLength": 1,
+          "title": "Section Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "markdown": {
+          "minLength": 10,
+          "title": "Markdown",
+          "type": "string"
+        },
+        "used_paper_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Used Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "section_id",
+        "title",
+        "markdown",
+        "used_paper_ids"
+      ],
+      "title": "SectionDraft",
+      "type": "object"
+    }
+  },
   "additionalProperties": true,
   "properties": {
     "topic_id": {
@@ -136,17 +229,14 @@
     },
     "section_drafts": {
       "items": {
-        "additionalProperties": true,
-        "type": "object"
+        "$ref": "#/$defs/SectionDraft"
       },
       "minItems": 1,
       "title": "Section Drafts",
       "type": "array"
     },
     "claim_citation": {
-      "additionalProperties": true,
-      "title": "Claim Citation",
-      "type": "object"
+      "$ref": "#/$defs/ClaimCitation"
     }
   },
   "required": [

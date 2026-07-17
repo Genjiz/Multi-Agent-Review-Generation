@@ -54,14 +54,23 @@ class Topic001RegressionTests(unittest.TestCase):
             paper_ids = tuple(registry["ordered_paper_ids"][:2])
             self.assertEqual(len(paper_ids), 2)
 
+            responses = valid_responses(topic_id="topic_001", paper_ids=paper_ids)
+            base_claim = responses["section_writer"]["claim_citation"]["claims"][0]
+            responses["section_writer"]["claim_citation"]["claims"] = [
+                {**base_claim, "claim_id": f"claim_{index:03d}"}
+                for index in range(1, 6)
+            ]
+            responses["review_editor"]["edited_review_markdown"] += (
+                "\n\n该离线回归段落用于验证五十篇输入时的正式正文长度门禁。"
+                f"[@{paper_ids[0]}; @{paper_ids[1]}]"
+            ) * 30
+
             run_module = importlib.import_module(RUN_MODULE)
             outcome = run_module.execute(
                 project_root=project_root,
                 topic_id="topic_001",
                 record_id="review_001",
-                client=ScriptedFakeLlmClient(
-                    valid_responses(topic_id="topic_001", paper_ids=paper_ids)
-                ),
+                client=ScriptedFakeLlmClient(responses),
             )
             result_root = outcome.record_path.parents[1]
 
