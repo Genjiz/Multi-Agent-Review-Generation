@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "topics": {
+    "topic_001": {
+      "directory": "topic_001_自然语言处理关键任务与方法研究",
+      "title": "自然语言处理关键任务与方法研究"
+    },
+    "topic_002": {
+      "directory": "topic_002_信息检索、查询理解与排序",
+      "title": "信息检索、查询理解与排序"
+    },
+    "topic_003": {
+      "directory": "topic_003_开放政府数据、透明度与数字参与",
+      "title": "开放政府数据、透明度与数字参与"
+    },
+    "topic_004": {
+      "directory": "topic_004_数字技术采纳、信任与持续使用",
+      "title": "数字技术采纳、信任与持续使用"
+    },
+    "topic_005": {
+      "directory": "topic_005_人工智能与数字化转型的组织应用",
+      "title": "人工智能与数字化转型的组织应用"
+    }
+  }
+}
