@@ -1,608 +1,341 @@
-# Agent I/O Contracts
-
-## 1. 文档定位
-
-本文档由 `review_pipeline/agent_contracts/doc_export.py` 自动生成，结构真值来自 Python 合同模型。
-它的职责是为人类阅读者提供统一入口，帮助快速理解共享对象、6 个 agent 的输入输出字段及其语义。
-
-当前约束如下：
-
-1. `review_pipeline/agent_contracts/*.py` 是 agent I/O 结构的唯一主真值。
-2. `prompts/*.md` 只承担行为说明，不再承担字段主定义。
-3. `schemas/*.schema.json` 是从合同模型导出的兼容快照，用于现有校验链读取。
-4. 当前下游如何消费这些对象、哪些地方仍是过渡实现，请查看 `docs/architecture/current-system-architecture.md`。
-
-## 2. 共享对象
-
-### 2.1 `HighlightStrategy`
-
-整次运行共享的高亮策略对象，负责固定 representation、source、injection_mode 等实验变量。
-
-来源模型：`review_pipeline.agent_contracts.common.HighlightStrategy`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `source` | `string` | 是 | 高亮来源 |
-| `injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `notes` | `string` | 否 | 对当前策略的补充说明 |
-
-### 2.2 `AgentPaperContext`
-
-传递给各 agent 的基础论文视图，不再直接暴露原始 highlights 字段。
-
-来源模型：`review_pipeline.agent_contracts.common.AgentPaperContext`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `paper_id` | `string` | 是 | 论文唯一标识 |
-| `title` | `string` | 是 | 论文标题 |
-| `abstract` | `string` | 是 | 论文摘要 |
-| `metadata` | `object` | 否 | 论文元数据 |
-| `reference_entry` | `string` | 否 | 参考文献条目文本 |
-
-### 2.3 `HighlightPayload`
-
-runtime 根据当前 representation 选中的预计算高亮工件，按注入策略选择性透传给各 agent。
-
-来源模型：`review_pipeline.agent_contracts.common.HighlightPayload`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `representation` | `enum[r1, r3, r5]` | 是 | 当前工件的表征类型 |
-| `source` | `string` | 是 | 当前工件的高亮来源 |
-| `schema_version` | `string` | 是 | 工件结构版本 |
-| `papers` | `list[object]` | 是 | 按表征形式组织的论文高亮工件列表 |
-
-### 2.4 `HighlightPayloadMeta`
-
-与 HighlightPayload 配套的附加元数据，记录 representation、schema_version、strategy_id 与工件路径。
-
-来源模型：`review_pipeline.agent_contracts.common.HighlightPayloadMeta`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `representation` | `enum[r1, r3, r5]` | 是 | 当前工件的表征类型 |
-| `source` | `string` | 是 | 当前工件的高亮来源 |
-| `schema_version` | `string` | 是 | 工件结构版本 |
-| `strategy_id` | `string` | 否 | 对应的 highlight_strategy.strategy_id |
-| `artifact_path` | `string` | 否 | 当前工件文件路径 |
-
-### 2.5 `ReferenceRegistry`
-
-整次运行共享的引用注册表真值，约束 paper_id 到引用条目的稳定映射关系。当前不由某个 agent 生成，而是主流程在调用各 agent 之前通过代码预先构建。
-
-来源模型：`review_pipeline.agent_contracts.common.ReferenceRegistry`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `registry_version` | `integer` | 是 | 引用注册表结构版本 |
-| `source_papers_jsonl` | `string` | 是 | 生成该注册表的原始 papers.jsonl 路径 |
-| `count` | `integer` | 是 | 注册表中的论文条目数量 |
-| `ordered_paper_ids` | `list[string]` | 是 | 按引用顺序排列的 paper_id 列表 |
-| `entries` | `dict[str, ReferenceRegistryEntry]` | 是 | paper_id 到引用条目的映射表 |
-| `entries.{key}.paper_id` | `string` | 是 | 论文唯一标识 |
-| `entries.{key}.citation_index` | `integer` | 是 | 按注册表顺序分配的引用编号 |
-| `entries.{key}.citation_tag_numeric` | `string` | 是 | 数字形式的引用标签，例如 [1] |
-| `entries.{key}.citation_tag_id` | `string` | 是 | paper_id 形式的引用标签，例如 [@paper_001] |
-| `entries.{key}.reference_entry` | `string` | 是 | 最终参考文献条目文本 |
-| `entries.{key}.title` | `string` | 是 | 论文标题 |
-| `entries.{key}.metadata` | `ReferenceEntryMetadata` | 是 | 引用条目中保留的论文元数据 |
-| `entries.{key}.metadata.year` | `integer` | 否 | 论文年份 |
-| `entries.{key}.metadata.venue` | `string` | 否 | 论文发表期刊或会议 |
-| `entries.{key}.metadata.doi` | `string` | 否 | 论文 DOI |
-| `entries.{key}.metadata.authors` | `string` | 否 | 作者文本 |
-| `entries.{key}.metadata.keywords` | `string` | 否 | 关键词文本 |
-| `warnings` | `list[string]` | 否 | 构建注册表过程中的告警列表 |
-
-### 2.6 `ClaimCitation`
-
-正文中论断与证据来源的映射对象。它不是正文，也不是引用表，而是正文论断和证据之间的结构化对照表；当前实现中由 runtime 聚合各章 section_claim_trace 形成，并作为下游叙事装配与审计护栏的上游真值。
-
-来源模型：`review_pipeline.agent_contracts.common.ClaimCitation`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `version` | `integer` | 是 | claim_citation 结构版本 |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
-| `claims[].claim_id` | `string` | 是 | 论断唯一标识 |
-| `claims[].section_id` | `string` | 是 | 该论断所属章节 |
-| `claims[].claim_text` | `string` | 是 | 已写入或即将写入正文的论断文本 |
-| `claims[].cited_paper_ids` | `list[string]` | 是 | 支持该论断的论文标识列表 |
-| `claims[].evidence_spans` | `list[string]` | 否 | 证据片段定位列表 |
-| `claims[].support_level` | `enum[strong, medium, weak, none]` | 否 | 该论断当前的支持强度 |
-| `claims[].status` | `enum[supported, weak, unsupported]` | 是 | 该论断的支持状态 |
-| `claims[].evidence_source` | `enum[abstract, auto_highlights, author_highlights, mixed]` | 是 | 该论断主要依赖的证据来源 |
-
-## 3. Agent 合同总览
-
-| Agent | 输入模型 | 输出模型 | Prompt | Schema 快照 |
-| --- | --- | --- | --- | --- |
-| Planner | `PlannerInput` | `PlannerOutput` | [planner.md](../../prompts/planner.md) | [outline.schema.json](../../schemas/outline.schema.json) |
-| Comparator | `ComparatorInput` | `ComparatorOutput` | [comparator.md](../../prompts/comparator.md) | [comparison_matrix.schema.json](../../schemas/comparison_matrix.schema.json) |
-| Section Writer | `SectionWriterSectionInput` | `SectionWriterSectionOutput` | [section_writer.md](../../prompts/section_writer.md) | [claim_citation.schema.json](../../schemas/claim_citation.schema.json) |
-| Intro / Conclusion Writer | `IntroConclusionWriterInput` | `IntroConclusionWriterOutput` | [intro_conclusion_writer.md](../../prompts/intro_conclusion_writer.md) | 无 |
-| Review Editor | `ReviewEditorInput` | `ReviewEditorOutput` | [review_editor.md](../../prompts/review_editor.md) | 无 |
-| Auditor | `AuditorInput` | `AuditorOutput` | [auditor.md](../../prompts/auditor.md) | [audit_report.schema.json](../../schemas/audit_report.schema.json) |
-
-## 4. Planner
-
-对应 prompt：[planner.md](../../prompts/planner.md)
-对应 schema 快照：[outline.schema.json](../../schemas/outline.schema.json)
-
-### 4.1 输入模型 `PlannerInput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `papers` | `list[AgentPaperContext]` | 是 | 当前主题下的基础论文视图集合 |
-| `papers[].paper_id` | `string` | 是 | 论文唯一标识 |
-| `papers[].title` | `string` | 是 | 论文标题 |
-| `papers[].abstract` | `string` | 是 | 论文摘要 |
-| `papers[].metadata` | `object` | 否 | 论文元数据 |
-| `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
-| `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `constraints` | `PlannerConstraints` | 否 | 规划阶段的字数与章节约束 |
-
-### 4.2 输出模型 `PlannerOutput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `version` | `integer` | 是 | 输出结构版本号 |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `generated_at_utc` | `string` | 是 | 输出生成时间 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
-| `sections[].section_id` | `string` | 是 | 章节唯一标识 |
-| `sections[].title` | `string` | 是 | 章节标题 |
-| `sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
-| `sections[].subsections` | `list[SubsectionPlan]` | 否 | 该章节下的小节规划列表 |
-| `sections[].subsections[].subsection_id` | `string` | 是 | 小节唯一标识 |
-| `sections[].subsections[].title` | `string` | 是 | 小节标题 |
-| `sections[].subsections[].objective` | `string` | 是 | 小节需要完成的写作目标 |
-| `coverage_plan` | `list[CoveragePlanItem]` | 是 | 章节覆盖计划，说明每章重点覆盖哪些论文 |
-| `coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
-| `coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
-| `constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
-| `constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
-| `constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
-
-## 5. Comparator
-
-对应 prompt：[comparator.md](../../prompts/comparator.md)
-对应 schema 快照：[comparison_matrix.schema.json](../../schemas/comparison_matrix.schema.json)
-
-### 5.1 输入模型 `ComparatorInput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `planner_outline` | `PlannerOutput` | 是 | planner 的完整结构化输出 |
-| `planner_outline.version` | `integer` | 是 | 输出结构版本号 |
-| `planner_outline.topic_id` | `string` | 是 | 当前主题标识 |
-| `planner_outline.generated_at_utc` | `string` | 是 | 输出生成时间 |
-| `planner_outline.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行的高亮策略 |
-| `planner_outline.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `planner_outline.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `planner_outline.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `planner_outline.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `planner_outline.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `planner_outline.sections` | `list[SectionPlan]` | 是 | 综述正文章节规划结果，而不是正文内容 |
-| `planner_outline.sections[].section_id` | `string` | 是 | 章节唯一标识 |
-| `planner_outline.sections[].title` | `string` | 是 | 章节标题 |
-| `planner_outline.sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
-| `planner_outline.sections[].subsections` | `list[SubsectionPlan]` | 否 | 该章节下的小节规划列表 |
-| `planner_outline.sections[].subsections[].subsection_id` | `string` | 是 | 小节唯一标识 |
-| `planner_outline.sections[].subsections[].title` | `string` | 是 | 小节标题 |
-| `planner_outline.sections[].subsections[].objective` | `string` | 是 | 小节需要完成的写作目标 |
-| `planner_outline.coverage_plan` | `list[CoveragePlanItem]` | 是 | 章节覆盖计划，说明每章重点覆盖哪些论文 |
-| `planner_outline.coverage_plan[].section_id` | `string` | 是 | 该覆盖计划所属章节 |
-| `planner_outline.coverage_plan[].paper_ids` | `list[string]` | 是 | 该章节重点覆盖的论文标识集合 |
-| `planner_outline.constraints` | `PlannerConstraints` | 是 | 本次综述规划阶段使用的约束 |
-| `planner_outline.constraints.target_words_min` | `integer` | 是 | 目标最少字数 |
-| `planner_outline.constraints.target_words_max` | `integer` | 是 | 目标最多字数 |
-| `planner_outline.constraints.required_body_sections` | `list[string]` | 否 | 必须覆盖的正文章节标题列表 |
-| `papers` | `list[AgentPaperContext]` | 是 | 当前主题的基础论文视图集合 |
-| `papers[].paper_id` | `string` | 是 | 论文唯一标识 |
-| `papers[].title` | `string` | 是 | 论文标题 |
-| `papers[].abstract` | `string` | 是 | 论文摘要 |
-| `papers[].metadata` | `object` | 否 | 论文元数据 |
-| `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
-| `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-
-### 5.2 输出模型 `ComparatorOutput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `version` | `integer` | 是 | 输出结构版本号 |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `generated_at_utc` | `string` | 是 | 输出生成时间 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `section_matrices` | `list[SectionComparisonMatrix]` | 是 | 按章节组织的比较矩阵列表 |
-| `section_matrices[].section_id` | `string` | 是 | 该章节比较包对应的章节标识 |
-| `section_matrices[].dimensions` | `list[string]` | 是 | 该章节内部使用的比较维度列表 |
-| `section_matrices[].items` | `list[ComparisonMatrixItem]` | 是 | 该章节局部比较矩阵的条目列表 |
-| `section_matrices[].items[].item_id` | `string` | 是 | 比较条目的唯一标识 |
-| `section_matrices[].items[].normalized_statement` | `string` | 是 | 标准化后的可比较陈述，而不是最终正文句子 |
-| `section_matrices[].items[].dimension_values` | `dict[str, string]` | 是 | 该条目在本章节比较维度上的标准化取值 |
-| `section_matrices[].items[].supporting_paper_ids` | `list[string]` | 是 | 支持该比较条目的论文标识列表 |
-| `section_matrices[].items[].evidence_spans` | `list[string]` | 否 | 支持该条目的证据片段定位列表 |
-| `section_matrices[].items[].confidence` | `number` | 否 | 该比较条目的置信度分数 |
-| `section_matrices[].claim_bank` | `list[ClaimBankItem]` | 否 | 该章节的可复用候选论断列表 |
-| `section_matrices[].claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
-| `section_matrices[].claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
-| `section_matrices[].claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
-| `section_claim_seeds` | `list[SectionClaimSeed]` | 否 | 按章节组织的初始 claim seed 集合 |
-| `section_claim_seeds[].section_id` | `string` | 是 | seed 所属章节标识 |
-| `section_claim_seeds[].claim_id` | `string` | 是 | seed 对应的候选论断标识 |
-| `section_claim_seeds[].claim_text` | `string` | 是 | 可直接进入章节写作的初始论断文本 |
-| `section_claim_seeds[].source_paper_ids` | `list[string]` | 是 | 支撑该 seed 的论文标识列表 |
-| `section_claim_seeds[].evidence_ids` | `list[string]` | 否 | 关联的 evidence_bank 条目标识列表 |
-| `section_claim_seeds[].evidence_spans` | `list[string]` | 否 | 关联的证据片段定位列表 |
-| `evidence_bank` | `list[EvidenceBankItem]` | 否 | 显式整理后的证据片段库 |
-| `evidence_bank[].evidence_id` | `string` | 是 | 证据片段的唯一标识 |
-| `evidence_bank[].paper_id` | `string` | 是 | 该证据片段所属论文 |
-| `evidence_bank[].span` | `string` | 否 | 证据片段在原文中的定位 |
-| `evidence_bank[].text` | `string` | 否 | 证据片段文本 |
-
-## 6. Section Writer
-
-对应 prompt：[section_writer.md](../../prompts/section_writer.md)
-对应 schema 快照：[claim_citation.schema.json](../../schemas/claim_citation.schema.json)
-当前 schema 快照用于兼容校验 `claim_citation` 子对象，而不是整份 SectionWriterOutput。
-
-### 6.1 输入模型 `SectionWriterSectionInput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮信息策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `section_task` | `SectionTask` | 是 | 当前章节的写作任务真值 |
-| `section_task.section_id` | `string` | 是 | 章节唯一标识 |
-| `section_task.title` | `string` | 是 | 章节标题 |
-| `section_task.objective` | `string` | 是 | 该章节的核心写作目标 |
-| `section_task.subsections` | `list[SectionTaskSubsection]` | 否 | 该章节下的小节任务列表 |
-| `section_task.subsections[].subsection_id` | `string` | 是 | 小节唯一标识 |
-| `section_task.subsections[].title` | `string` | 是 | 小节标题 |
-| `section_task.subsections[].objective` | `string` | 是 | 小节需要完成的写作目标 |
-| `section_task.planned_paper_ids` | `list[string]` | 是 | 该章节计划重点覆盖的论文标识列表 |
-| `section_matrix` | `SectionComparisonMatrix` | 是 | 当前章节对应的比较矩阵视图 |
-| `section_matrix.section_id` | `string` | 是 | 该章节比较包对应的章节标识 |
-| `section_matrix.dimensions` | `list[string]` | 是 | 该章节内部使用的比较维度列表 |
-| `section_matrix.items` | `list[ComparisonMatrixItem]` | 是 | 该章节局部比较矩阵的条目列表 |
-| `section_matrix.items[].item_id` | `string` | 是 | 比较条目的唯一标识 |
-| `section_matrix.items[].normalized_statement` | `string` | 是 | 标准化后的可比较陈述，而不是最终正文句子 |
-| `section_matrix.items[].dimension_values` | `dict[str, string]` | 是 | 该条目在本章节比较维度上的标准化取值 |
-| `section_matrix.items[].supporting_paper_ids` | `list[string]` | 是 | 支持该比较条目的论文标识列表 |
-| `section_matrix.items[].evidence_spans` | `list[string]` | 否 | 支持该条目的证据片段定位列表 |
-| `section_matrix.items[].confidence` | `number` | 否 | 该比较条目的置信度分数 |
-| `section_matrix.claim_bank` | `list[ClaimBankItem]` | 否 | 该章节的可复用候选论断列表 |
-| `section_matrix.claim_bank[].claim_id` | `string` | 是 | 候选论断的唯一标识 |
-| `section_matrix.claim_bank[].claim_text` | `string` | 是 | 标准化后的候选论断文本 |
-| `section_matrix.claim_bank[].source_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
-| `section_claim_seed` | `list[SectionClaimSeed]` | 是 | 当前章节的初始 claim seed 列表 |
-| `section_claim_seed[].claim_id` | `string` | 是 | claim seed 的唯一标识 |
-| `section_claim_seed[].section_id` | `string` | 是 | 该 claim seed 所属章节 |
-| `section_claim_seed[].claim_text` | `string` | 是 | 可供 section_writer 继续写作的候选论断文本 |
-| `section_claim_seed[].cited_paper_ids` | `list[string]` | 是 | 支持该候选论断的论文标识列表 |
-| `section_claim_seed[].evidence_spans` | `list[string]` | 否 | 支持该候选论断的证据片段定位列表 |
-| `section_claim_seed[].support_level` | `enum[strong, medium, weak, none]` | 否 | 该候选论断当前的支持强度 |
-| `section_claim_seed[].status` | `enum[supported, weak, unsupported]` | 是 | 该候选论断的支持状态 |
-| `section_claim_seed[].evidence_source` | `enum[abstract, auto_highlights, author_highlights, mixed]` | 是 | 该候选论断主要依赖的证据来源 |
-| `reference_registry` | `ReferenceRegistry` | 是 | 整次运行共享的引用注册表真值 |
-| `reference_registry.registry_version` | `integer` | 是 | 引用注册表结构版本 |
-| `reference_registry.source_papers_jsonl` | `string` | 是 | 生成该注册表的原始 papers.jsonl 路径 |
-| `reference_registry.count` | `integer` | 是 | 注册表中的论文条目数量 |
-| `reference_registry.ordered_paper_ids` | `list[string]` | 是 | 按引用顺序排列的 paper_id 列表 |
-| `reference_registry.entries` | `dict[str, ReferenceRegistryEntry]` | 是 | paper_id 到引用条目的映射表 |
-| `reference_registry.entries.{key}.paper_id` | `string` | 是 | 论文唯一标识 |
-| `reference_registry.entries.{key}.citation_index` | `integer` | 是 | 按注册表顺序分配的引用编号 |
-| `reference_registry.entries.{key}.citation_tag_numeric` | `string` | 是 | 数字形式的引用标签，例如 [1] |
-| `reference_registry.entries.{key}.citation_tag_id` | `string` | 是 | paper_id 形式的引用标签，例如 [@paper_001] |
-| `reference_registry.entries.{key}.reference_entry` | `string` | 是 | 最终参考文献条目文本 |
-| `reference_registry.entries.{key}.title` | `string` | 是 | 论文标题 |
-| `reference_registry.entries.{key}.metadata` | `ReferenceEntryMetadata` | 是 | 引用条目中保留的论文元数据 |
-| `reference_registry.entries.{key}.metadata.year` | `integer` | 否 | 论文年份 |
-| `reference_registry.entries.{key}.metadata.venue` | `string` | 否 | 论文发表期刊或会议 |
-| `reference_registry.entries.{key}.metadata.doi` | `string` | 否 | 论文 DOI |
-| `reference_registry.entries.{key}.metadata.authors` | `string` | 否 | 作者文本 |
-| `reference_registry.entries.{key}.metadata.keywords` | `string` | 否 | 关键词文本 |
-| `reference_registry.warnings` | `list[string]` | 否 | 构建注册表过程中的告警列表 |
-| `papers` | `list[AgentPaperContext]` | 是 | 当前调用优先使用的基础论文视图集合 |
-| `papers[].paper_id` | `string` | 是 | 论文唯一标识 |
-| `papers[].title` | `string` | 是 | 论文标题 |
-| `papers[].abstract` | `string` | 是 | 论文摘要 |
-| `papers[].metadata` | `object` | 否 | 论文元数据 |
-| `papers[].reference_entry` | `string` | 否 | 参考文献条目文本 |
-| `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `revision_request` | `SectionWriterRevisionRequest` | 否 | 可选的局部修复请求；存在时表示当前调用应在 previous_section_output 基础上仅修复 grounding 问题 |
-| `previous_section_output` | `SectionWriterSectionOutput` | 否 | 可选的上一轮章节级输出；用于局部修复时保留已通过的正文与 claim trace |
-
-### 6.2 输出模型 `SectionWriterSectionOutput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `section_draft` | `SectionDraft` | 是 | 当前章节的正文草稿 |
-| `section_draft.section_id` | `string` | 是 | 章节唯一标识 |
-| `section_draft.title` | `string` | 是 | 章节标题 |
-| `section_draft.markdown` | `string` | 是 | 该章节的正文 markdown 草稿 |
-| `section_draft.used_paper_ids` | `list[string]` | 是 | 该章节实际使用到的论文标识列表 |
-| `section_claim_trace` | `SectionClaimTrace` | 是 | 当前章节正文中的 claim trace |
-| `section_claim_trace.version` | `integer` | 是 | 输出结构版本号 |
-| `section_claim_trace.topic_id` | `string` | 是 | 当前主题标识 |
-| `section_claim_trace.section_id` | `string` | 是 | 当前章节标识 |
-| `section_claim_trace.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮信息策略 |
-| `section_claim_trace.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `section_claim_trace.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `section_claim_trace.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `section_claim_trace.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `section_claim_trace.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `section_claim_trace.claims` | `list[SectionClaimTraceClaim]` | 是 | 当前章节正文与证据对齐列表 |
-| `section_claim_trace.claims[].claim_id` | `string` | 是 | 正文论断的唯一标识 |
-| `section_claim_trace.claims[].section_id` | `string` | 是 | 该论断所属章节 |
-| `section_claim_trace.claims[].claim_text` | `string` | 是 | 已写入正文或可直接定位到正文的论断文本 |
-| `section_claim_trace.claims[].source_claim_ids` | `list[string]` | 是 | 该正文论断来源于哪些上游 claim seed |
-| `section_claim_trace.claims[].cited_paper_ids` | `list[string]` | 是 | 支持该论断的论文标识列表 |
-| `section_claim_trace.claims[].evidence_spans` | `list[string]` | 否 | 证据片段定位列表 |
-| `section_claim_trace.claims[].support_level` | `enum[strong, medium, weak, none]` | 否 | 该正文论断当前的支持强度 |
-| `section_claim_trace.claims[].status` | `enum[supported, weak, unsupported]` | 是 | 该正文论断的支持状态 |
-| `section_claim_trace.claims[].evidence_source` | `enum[abstract, auto_highlights, author_highlights, mixed]` | 是 | 该正文论断主要依赖的证据来源 |
-
-## 7. Intro / Conclusion Writer
-
-对应 prompt：[intro_conclusion_writer.md](../../prompts/intro_conclusion_writer.md)
-对应 schema 快照：无
-当前阶段没有独立的仓库内 schema 快照，结构真值由 IntroConclusionWriterOutput 直接承载。
-
-### 7.1 输入模型 `IntroConclusionWriterInput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `storyline_seed` | `StorylineSeed` | 是 | 供标题、引言、结论写作使用的全局叙事种子 |
-| `storyline_seed.review_scope` | `string` | 是 | 综述范围的结构化摘要 |
-| `storyline_seed.organizing_principle` | `string` | 是 | 组织整篇综述的主线原则 |
-| `storyline_seed.body_section_summaries` | `list[StorylineSeedSectionSummary]` | 否 | 按正文顺序组织的章节摘要列表 |
-| `storyline_seed.body_section_summaries[].section_id` | `string` | 是 | 章节唯一标识 |
-| `storyline_seed.body_section_summaries[].title` | `string` | 是 | 章节标题 |
-| `storyline_seed.body_section_summaries[].summary` | `string` | 是 | 该章节对全局叙事的摘要 |
-| `storyline_seed.shared_consensus` | `list[string]` | 否 | 正文已建立的主要共识 |
-| `storyline_seed.major_tensions` | `list[string]` | 否 | 正文已建立的主要分歧或张力 |
-| `storyline_seed.gap_signals` | `list[string]` | 否 | 正文已建立的研究空白信号 |
-| `body_sections` | `list[BodySectionPackage]` | 是 | 按正文顺序组织的章节语义包列表 |
-| `body_sections[].section_id` | `string` | 是 | 章节唯一标识 |
-| `body_sections[].title` | `string` | 是 | 章节标题 |
-| `body_sections[].objective` | `string` | 是 | 该章节的核心写作目标 |
-| `body_sections[].markdown` | `string` | 是 | 该章节的正文 markdown |
-| `body_sections[].used_paper_ids` | `list[string]` | 是 | 该章节实际使用到的论文标识列表 |
-| `body_sections[].key_claims` | `list[BodySectionKeyClaim]` | 否 | 该章节的关键 claim 摘要列表 |
-| `body_sections[].key_claims[].claim_id` | `string` | 是 | 正文 claim 的唯一标识 |
-| `body_sections[].key_claims[].claim_text` | `string` | 是 | 正文 claim 的文本摘要 |
-| `reference_registry` | `ReferenceRegistry` | 是 | 整次运行共享的引用注册表真值 |
-| `reference_registry.registry_version` | `integer` | 是 | 引用注册表结构版本 |
-| `reference_registry.source_papers_jsonl` | `string` | 是 | 生成该注册表的原始 papers.jsonl 路径 |
-| `reference_registry.count` | `integer` | 是 | 注册表中的论文条目数量 |
-| `reference_registry.ordered_paper_ids` | `list[string]` | 是 | 按引用顺序排列的 paper_id 列表 |
-| `reference_registry.entries` | `dict[str, ReferenceRegistryEntry]` | 是 | paper_id 到引用条目的映射表 |
-| `reference_registry.entries.{key}.paper_id` | `string` | 是 | 论文唯一标识 |
-| `reference_registry.entries.{key}.citation_index` | `integer` | 是 | 按注册表顺序分配的引用编号 |
-| `reference_registry.entries.{key}.citation_tag_numeric` | `string` | 是 | 数字形式的引用标签，例如 [1] |
-| `reference_registry.entries.{key}.citation_tag_id` | `string` | 是 | paper_id 形式的引用标签，例如 [@paper_001] |
-| `reference_registry.entries.{key}.reference_entry` | `string` | 是 | 最终参考文献条目文本 |
-| `reference_registry.entries.{key}.title` | `string` | 是 | 论文标题 |
-| `reference_registry.entries.{key}.metadata` | `ReferenceEntryMetadata` | 是 | 引用条目中保留的论文元数据 |
-| `reference_registry.entries.{key}.metadata.year` | `integer` | 否 | 论文年份 |
-| `reference_registry.entries.{key}.metadata.venue` | `string` | 否 | 论文发表期刊或会议 |
-| `reference_registry.entries.{key}.metadata.doi` | `string` | 否 | 论文 DOI |
-| `reference_registry.entries.{key}.metadata.authors` | `string` | 否 | 作者文本 |
-| `reference_registry.entries.{key}.metadata.keywords` | `string` | 否 | 关键词文本 |
-| `reference_registry.warnings` | `list[string]` | 否 | 构建注册表过程中的告警列表 |
-| `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-
-### 7.2 输出模型 `IntroConclusionWriterOutput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `version` | `integer` | 是 | 输出结构版本号 |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `review_title` | `string` | 是 | 全文综述标题 |
-| `global_storyline` | `GlobalStoryline` | 是 | 标题、引言、结论共享的全局叙事主线 |
-| `global_storyline.scope_statement` | `string` | 是 | 整篇综述范围的最终表述 |
-| `global_storyline.organizing_principle` | `string` | 是 | 整篇综述的最终组织主线 |
-| `global_storyline.major_takeaways` | `list[string]` | 否 | 首尾中应强调的主要结论 |
-| `global_storyline.open_tensions` | `list[string]` | 否 | 首尾中保留的主要开放张力 |
-| `intro_markdown` | `string` | 是 | 引言正文 markdown |
-| `conclusion_markdown` | `string` | 是 | 结论正文 markdown |
-| `intro_conclusion_claim_links` | `list[IntroConclusionClaimLink]` | 否 | 首尾总结性表述与正文 claim 之间的回链列表 |
-| `intro_conclusion_claim_links[].link_id` | `string` | 是 | 该回链条目的唯一标识 |
-| `intro_conclusion_claim_links[].location` | `enum[intro, conclusion]` | 是 | 该表述位于引言还是结论 |
-| `intro_conclusion_claim_links[].claim_text` | `string` | 是 | 首尾中的总结性表述文本 |
-| `intro_conclusion_claim_links[].source_claim_ids` | `list[string]` | 是 | 该表述对应的正文 claim_id 列表 |
-| `used_paper_ids` | `list[string]` | 是 | 引言与结论实际使用到的论文标识列表 |
-
-## 8. Review Editor
-
-对应 prompt：[review_editor.md](../../prompts/review_editor.md)
-对应 schema 快照：无
-当前阶段没有独立的仓库内 schema 快照，结构真值由 ReviewEditorOutput 直接承载。
-
-### 8.1 输入模型 `ReviewEditorInput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `review_markdown` | `string` | 是 | 待编辑的完整综述草稿 |
-| `review_structure` | `ReviewStructure` | 是 | 编辑阶段可见的最小结构护栏 |
-| `review_structure.review_title` | `string` | 是 | 全文标题真值 |
-| `review_structure.section_order` | `list[string]` | 是 | 按顺序排列的章节标题列表 |
-| `review_structure.required_headings` | `list[string]` | 是 | 编辑后必须继续存在的 heading 列表 |
-| `claim_guardrails` | `list[ClaimGuardrail]` | 是 | 编辑阶段可见的 claim 事实边界护栏 |
-| `claim_guardrails[].claim_id` | `string` | 是 | claim 的唯一标识 |
-| `claim_guardrails[].location` | `string` | 是 | 该 claim 所在章节或首尾位置 |
-| `claim_guardrails[].claim_text` | `string` | 是 | 该 claim 当前的文本表述 |
-| `claim_guardrails[].cited_paper_ids` | `list[string]` | 是 | 支持该 claim 的论文标识列表 |
-| `claim_guardrails[].source_claim_ids` | `list[string]` | 否 | 若该 claim 来自正文回链，则记录对应正文 claim_id |
-| `claim_guardrails[].status` | `string` | 是 | 该 claim 当前的支持状态 |
-| `allowed_citation_ids` | `list[string]` | 是 | 编辑后允许继续使用的 citation id 列表 |
-
-### 8.2 输出模型 `ReviewEditorOutput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `version` | `integer` | 是 | 输出结构版本号 |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `edited_review_markdown` | `string` | 是 | 编辑后的完整综述 markdown |
-| `edit_notes` | `list[string]` | 是 | 本轮编辑所做的表达层修订说明 |
-
-## 9. Auditor
-
-对应 prompt：[auditor.md](../../prompts/auditor.md)
-对应 schema 快照：[audit_report.schema.json](../../schemas/audit_report.schema.json)
-
-### 9.1 输入模型 `AuditorInput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `topic_id` | `string` | 是 | 当前主题标识 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `review_file` | `string` | 是 | 待审计综述文件路径 |
-| `review_markdown` | `string` | 是 | 待审计综述 markdown |
-| `claim_citation_file` | `string` | 是 | 待审计 claim_citation 文件路径 |
-| `claim_citation` | `ClaimCitation` | 是 | 待审计的论断级引用映射 |
-| `claim_citation.version` | `integer` | 是 | claim_citation 结构版本 |
-| `claim_citation.topic_id` | `string` | 是 | 当前主题标识 |
-| `claim_citation.highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `claim_citation.highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `claim_citation.highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `claim_citation.highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `claim_citation.highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `claim_citation.highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `claim_citation.claims` | `list[ClaimCitationClaim]` | 是 | 当前正文中全部论断与证据的映射列表 |
-| `claim_citation.claims[].claim_id` | `string` | 是 | 论断唯一标识 |
-| `claim_citation.claims[].section_id` | `string` | 是 | 该论断所属章节 |
-| `claim_citation.claims[].claim_text` | `string` | 是 | 已写入或即将写入正文的论断文本 |
-| `claim_citation.claims[].cited_paper_ids` | `list[string]` | 是 | 支持该论断的论文标识列表 |
-| `claim_citation.claims[].evidence_spans` | `list[string]` | 否 | 证据片段定位列表 |
-| `claim_citation.claims[].support_level` | `enum[strong, medium, weak, none]` | 否 | 该论断当前的支持强度 |
-| `claim_citation.claims[].status` | `enum[supported, weak, unsupported]` | 是 | 该论断的支持状态 |
-| `claim_citation.claims[].evidence_source` | `enum[abstract, auto_highlights, author_highlights, mixed]` | 是 | 该论断主要依赖的证据来源 |
-| `reference_registry_file` | `string` | 是 | 待审计 reference_registry 文件路径 |
-| `reference_registry` | `ReferenceRegistry` | 是 | 整次运行共享的引用注册表真值 |
-| `reference_registry.registry_version` | `integer` | 是 | 引用注册表结构版本 |
-| `reference_registry.source_papers_jsonl` | `string` | 是 | 生成该注册表的原始 papers.jsonl 路径 |
-| `reference_registry.count` | `integer` | 是 | 注册表中的论文条目数量 |
-| `reference_registry.ordered_paper_ids` | `list[string]` | 是 | 按引用顺序排列的 paper_id 列表 |
-| `reference_registry.entries` | `dict[str, ReferenceRegistryEntry]` | 是 | paper_id 到引用条目的映射表 |
-| `reference_registry.entries.{key}.paper_id` | `string` | 是 | 论文唯一标识 |
-| `reference_registry.entries.{key}.citation_index` | `integer` | 是 | 按注册表顺序分配的引用编号 |
-| `reference_registry.entries.{key}.citation_tag_numeric` | `string` | 是 | 数字形式的引用标签，例如 [1] |
-| `reference_registry.entries.{key}.citation_tag_id` | `string` | 是 | paper_id 形式的引用标签，例如 [@paper_001] |
-| `reference_registry.entries.{key}.reference_entry` | `string` | 是 | 最终参考文献条目文本 |
-| `reference_registry.entries.{key}.title` | `string` | 是 | 论文标题 |
-| `reference_registry.entries.{key}.metadata` | `ReferenceEntryMetadata` | 是 | 引用条目中保留的论文元数据 |
-| `reference_registry.entries.{key}.metadata.year` | `integer` | 否 | 论文年份 |
-| `reference_registry.entries.{key}.metadata.venue` | `string` | 否 | 论文发表期刊或会议 |
-| `reference_registry.entries.{key}.metadata.doi` | `string` | 否 | 论文 DOI |
-| `reference_registry.entries.{key}.metadata.authors` | `string` | 否 | 作者文本 |
-| `reference_registry.entries.{key}.metadata.keywords` | `string` | 否 | 关键词文本 |
-| `reference_registry.warnings` | `list[string]` | 否 | 构建注册表过程中的告警列表 |
-| `thresholds` | `AuditThresholds` | 是 | 当前审计使用的阈值配置 |
-| `thresholds.min_claim_level_citation_coverage` | `number` | 是 | 论断级引用覆盖率下限 |
-| `thresholds.max_unsupported_claim_rate` | `number` | 是 | 无支持论断比例上限 |
-| `highlight_payload` | `HighlightPayload` | 否 | 当前 agent 可见的高亮表征工件 |
-| `highlight_payload_meta` | `HighlightPayloadMeta` | 否 | 当前高亮表征工件的附加元数据 |
-
-### 9.2 输出模型 `AuditorOutput`
-
-| 字段路径 | 类型 | 必填 | 含义 |
-| --- | --- | --- | --- |
-| `ok` | `boolean` | 是 | 当前综述是否通过审计 |
-| `review_file` | `string` | 否 | 被审计综述文件路径 |
-| `claim_citation_file` | `string` | 否 | 被审计 claim_citation 文件路径 |
-| `reference_registry` | `string` | 是 | 被审计 reference_registry 文件路径 |
-| `highlight_strategy` | `HighlightStrategy` | 是 | 本次运行使用的高亮策略 |
-| `highlight_strategy.strategy_id` | `string` | 是 | 本次高亮策略的唯一标识 |
-| `highlight_strategy.representation` | `enum[none, r1, r3, r5]` | 是 | 高亮表征方式 |
-| `highlight_strategy.source` | `string` | 是 | 高亮来源 |
-| `highlight_strategy.injection_mode` | `enum[none, planner_only, section_writer_only, planner_and_section_writer, all_highlight_consumers]` | 是 | 高亮信息注入到哪些 agent |
-| `highlight_strategy.notes` | `string` | 否 | 对当前策略的补充说明 |
-| `thresholds` | `AuditThresholds` | 否 | 审计使用的阈值配置 |
-| `stats` | `AuditStats` | 是 | 审计核心统计指标 |
-| `stats.total_claims` | `integer` | 是 | 审计到的论断总数 |
-| `stats.covered_claims` | `integer` | 是 | 被引用覆盖的论断数量 |
-| `stats.unsupported_claims` | `integer` | 是 | 判定为无支持的论断数量 |
-| `stats.coverage` | `number` | 是 | 论断级引用覆盖率 |
-| `stats.unsupported_rate` | `number` | 是 | 无支持论断比例 |
-| `stats.unknown_cited_paper_ids` | `integer` | 是 | 引用中未知 paper_id 的数量 |
-| `stats.strategy_mismatches` | `integer` | 是 | highlight_strategy 不一致次数 |
-| `errors` | `list[AuditIssue]` | 是 | 阻止放行的严重问题列表 |
-| `errors[].type` | `string` | 是 | 问题类型标识 |
-| `errors[].description` | `string` | 是 | 问题的人类可读描述 |
-| `errors[].location` | `object | string` | 否 | 问题定位信息 |
-| `errors[].context` | `unknown` | 否 | 补充上下文信息 |
-| `warnings` | `list[AuditIssue]` | 是 | 需要关注但不一定阻止放行的问题列表 |
-| `warnings[].type` | `string` | 是 | 问题类型标识 |
-| `warnings[].description` | `string` | 是 | 问题的人类可读描述 |
-| `warnings[].location` | `object | string` | 否 | 问题定位信息 |
-| `warnings[].context` | `unknown` | 否 | 补充上下文信息 |
-| `details` | `AuditDetails` | 否 | 更细粒度的问题明细 |
+# Agent 输出合同快照
+
+本文档由 `tools/exports/export_agent_contracts.py` 从正式 DeepSeek proposed 实验单元的 Pydantic 输出模型生成；请勿手工编辑。
+
+这些合同限定六阶段模型响应的结构。输入拼装、R1 注入边界和模型调用策略由对应实验单元代码与测试约束。
+
+## `planner`
+
+模型：`PlannerOutput`
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `topic_id` | `string` | 是 | - |
+| `sections` | `array[object]` | 是 | - |
+| `coverage_plan` | `array[object]` | 是 | - |
+| `constraints` | `object` | 是 | - |
+
+<details>
+<summary>完整 JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": true,
+  "properties": {
+    "topic_id": {
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "minItems": 1,
+      "title": "Sections",
+      "type": "array"
+    },
+    "coverage_plan": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Coverage Plan",
+      "type": "array"
+    },
+    "constraints": {
+      "additionalProperties": true,
+      "title": "Constraints",
+      "type": "object"
+    }
+  },
+  "required": [
+    "topic_id",
+    "sections",
+    "coverage_plan",
+    "constraints"
+  ],
+  "title": "PlannerOutput",
+  "type": "object"
+}
+```
+
+</details>
+
+## `comparator`
+
+模型：`ComparatorOutput`
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `topic_id` | `string` | 是 | - |
+| `section_matrices` | `array[object]` | 是 | - |
+| `evidence_bank` | `array[object]` | 是 | - |
+
+<details>
+<summary>完整 JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": true,
+  "properties": {
+    "topic_id": {
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "section_matrices": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "minItems": 1,
+      "title": "Section Matrices",
+      "type": "array"
+    },
+    "evidence_bank": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Evidence Bank",
+      "type": "array"
+    }
+  },
+  "required": [
+    "topic_id",
+    "section_matrices",
+    "evidence_bank"
+  ],
+  "title": "ComparatorOutput",
+  "type": "object"
+}
+```
+
+</details>
+
+## `section_writer`
+
+模型：`SectionWriterOutput`
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `topic_id` | `string` | 是 | - |
+| `section_drafts` | `array[object]` | 是 | - |
+| `claim_citation` | `object` | 是 | - |
+
+<details>
+<summary>完整 JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": true,
+  "properties": {
+    "topic_id": {
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "section_drafts": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "minItems": 1,
+      "title": "Section Drafts",
+      "type": "array"
+    },
+    "claim_citation": {
+      "additionalProperties": true,
+      "title": "Claim Citation",
+      "type": "object"
+    }
+  },
+  "required": [
+    "topic_id",
+    "section_drafts",
+    "claim_citation"
+  ],
+  "title": "SectionWriterOutput",
+  "type": "object"
+}
+```
+
+</details>
+
+## `intro_conclusion_writer`
+
+模型：`IntroConclusionWriterOutput`
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `topic_id` | `string` | 是 | - |
+| `review_title` | `string` | 是 | - |
+| `intro_markdown` | `string` | 是 | - |
+| `conclusion_markdown` | `string` | 是 | - |
+| `global_storyline` | `object` | 是 | - |
+| `intro_conclusion_claim_links` | `array[object]` | 是 | - |
+| `used_paper_ids` | `array[string]` | 是 | - |
+
+<details>
+<summary>完整 JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": true,
+  "properties": {
+    "topic_id": {
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "review_title": {
+      "title": "Review Title",
+      "type": "string"
+    },
+    "intro_markdown": {
+      "title": "Intro Markdown",
+      "type": "string"
+    },
+    "conclusion_markdown": {
+      "title": "Conclusion Markdown",
+      "type": "string"
+    },
+    "global_storyline": {
+      "additionalProperties": true,
+      "title": "Global Storyline",
+      "type": "object"
+    },
+    "intro_conclusion_claim_links": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Intro Conclusion Claim Links",
+      "type": "array"
+    },
+    "used_paper_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Used Paper Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "topic_id",
+    "review_title",
+    "intro_markdown",
+    "conclusion_markdown",
+    "global_storyline",
+    "intro_conclusion_claim_links",
+    "used_paper_ids"
+  ],
+  "title": "IntroConclusionWriterOutput",
+  "type": "object"
+}
+```
+
+</details>
+
+## `review_editor`
+
+模型：`ReviewEditorOutput`
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `topic_id` | `string` | 是 | - |
+| `edited_review_markdown` | `string` | 是 | - |
+| `edit_notes` | `array[string]` | 是 | - |
+
+<details>
+<summary>完整 JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": true,
+  "properties": {
+    "topic_id": {
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "edited_review_markdown": {
+      "title": "Edited Review Markdown",
+      "type": "string"
+    },
+    "edit_notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Edit Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "topic_id",
+    "edited_review_markdown",
+    "edit_notes"
+  ],
+  "title": "ReviewEditorOutput",
+  "type": "object"
+}
+```
+
+</details>
+
+## `auditor`
+
+模型：`AuditorOutput`
+
+| 字段 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| `topic_id` | `string` | 是 | - |
+| `passed` | `boolean` | 是 | - |
+| `issues` | `array[object | string]` | 是 | - |
+| `stats` | `object` | 是 | - |
+
+<details>
+<summary>完整 JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": true,
+  "properties": {
+    "topic_id": {
+      "title": "Topic Id",
+      "type": "string"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "issues": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "stats": {
+      "additionalProperties": true,
+      "title": "Stats",
+      "type": "object"
+    }
+  },
+  "required": [
+    "topic_id",
+    "passed",
+    "issues",
+    "stats"
+  ],
+  "title": "AuditorOutput",
+  "type": "object"
+}
+```
+
+</details>

@@ -119,6 +119,24 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(bundle.review_markdown, responses["review_editor"]["edited_review_markdown"])
             self.assertNotIn("不允许采用的改写", bundle.review_markdown)
 
+    def test_failed_audit_is_not_written_as_completed_bundle(self) -> None:
+        workflow = self._load_workflow()
+        responses = valid_responses()
+        responses["auditor"]["passed"] = False
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            resume_dir = root / "resume"
+
+            with self.assertRaisesRegex(workflow.WorkflowContractError, "audit"):
+                workflow.run_workflow(
+                    topic=build_topic(root),
+                    record_id="review_001",
+                    client=ScriptedFakeLlmClient(responses),
+                    resume_dir=resume_dir,
+                )
+
+            self.assertFalse((resume_dir / "reviews" / "review_001.md").exists())
+
     def test_missing_planner_sections_raise_stage_contract_error(self) -> None:
         workflow = self._load_workflow()
         responses = valid_responses()

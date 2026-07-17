@@ -152,6 +152,8 @@ def run_workflow(
         },
     )
     stages["auditor"] = auditor
+    if auditor.get("passed") is not True:
+        raise WorkflowContractError("audit 未通过，拒绝写入可提交的正式结果 bundle")
 
     bundle = WorkflowBundle(
         review_markdown=review_markdown,

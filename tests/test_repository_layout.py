@@ -8,6 +8,16 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 UNIT_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*__[a-z0-9]+(?:_[a-z0-9]+)*$")
 FORBIDDEN_STATE_WORDS = {"new", "latest", "final", "real", "prod", "正式版", "新版"}
+LEGACY_ROOTS = (
+    "configs",
+    "prompts",
+    "schemas",
+    "review_pipeline",
+    "scripts",
+    "tests_support",
+    "workbench_ui",
+    "tmp_render_manuscript_docx.py",
+)
 
 
 class RepositoryLayoutTests(unittest.TestCase):
@@ -55,6 +65,69 @@ class RepositoryLayoutTests(unittest.TestCase):
                     invalid.append(child.relative_to(PROJECT_ROOT).as_posix())
 
         self.assertEqual(invalid, [], f"存在不稳定实验单元目录名：{invalid}")
+
+    def test_every_formal_experiment_unit_has_run_entrypoint(self) -> None:
+        category_roots = (
+            PROJECT_ROOT / "methods" / "generation" / "proposed",
+            PROJECT_ROOT / "methods" / "generation" / "baselines",
+            PROJECT_ROOT / "methods" / "generation" / "ablations",
+            PROJECT_ROOT / "methods" / "evaluation" / "llm_judges",
+            PROJECT_ROOT / "methods" / "evaluation" / "expert_simulations",
+            PROJECT_ROOT / "methods" / "evaluation" / "statistics",
+        )
+        missing: list[str] = []
+        for category_root in category_roots:
+            for unit_dir in category_root.iterdir():
+                if unit_dir.is_dir() and not unit_dir.name.startswith("__") and not (unit_dir / "run.py").is_file():
+                    missing.append(unit_dir.relative_to(PROJECT_ROOT).as_posix())
+
+        self.assertEqual(missing, [], f"正式实验单元缺少 run.py：{missing}")
+
+    def test_env_example_has_blank_api_keys(self) -> None:
+        values: dict[str, str] = {}
+        for raw_line in (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip()
+
+        api_key_names = {name for name in values if name.endswith("_API_KEY")}
+        self.assertEqual(
+            api_key_names,
+            {
+                "LLM_DEEPSEEK_OFFICIAL_API_KEY",
+                "LLM_MINIMAX_OFFICIAL_API_KEY",
+                "LLM_GLM_RELAY_API_KEY",
+                "LLM_QWEN_OFFICIAL_API_KEY",
+                "LLM_KIMI_RELAY_API_KEY",
+            },
+        )
+        self.assertTrue(all(values[name] == "" for name in api_key_names))
+
+    def test_legacy_runtime_roots_are_removed(self) -> None:
+        existing = [relative for relative in LEGACY_ROOTS if (PROJECT_ROOT / relative).exists()]
+        self.assertEqual(existing, [], f"旧架构路径仍然存在：{existing}")
+
+    def test_runtime_docs_do_not_reference_legacy_architecture(self) -> None:
+        forbidden = (
+            "configs/run.yaml",
+            "runs/topics",
+            "python -m review_pipeline",
+            "workbench_ui/",
+        )
+        offending: list[str] = []
+        for relative in (
+            "README.md",
+            "docs/architecture/current-system-architecture.md",
+            "docs/specifications/target-implementation-spec.md",
+        ):
+            text = (PROJECT_ROOT / relative).read_text(encoding="utf-8")
+            for marker in forbidden:
+                if marker in text:
+                    offending.append(f"{relative}: {marker}")
+
+        self.assertEqual(offending, [], f"运行文档仍引用旧架构：{offending}")
 
 
 if __name__ == "__main__":

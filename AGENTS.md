@@ -55,7 +55,7 @@ conda run --no-capture-output -n <ENV_NAME> <command_and_args>
 - 默认使用前台同步运行，以直接获取完整的标准输出、标准错误和退出码。
 - 只有任务必须脱离当前会话持续运行，或必须在运行期间周期性检查日志、检查点或输出目录时，才使用后台进程。
 - 复杂后台任务必须先写入独立的 `.ps1` 启动脚本，再通过 PowerShell 7 执行；不得优先使用包含复杂多层引号的 `pwsh -Command`。
-- 临时后台启动脚本写入 `runs/tmp/` 或项目既有临时目录，临时标准输出和标准错误写入 `runs/tmp/logs/`。
+- 临时后台启动脚本写入 `tmp/`，临时标准输出和标准错误写入 `tmp/logs/`。
 - 后台任务必须通过进程状态、日志内容、退出状态和预期产物共同验证。
 - 不得仅根据后台进程成功创建、进程仍在运行或日志文件已经生成，就判断任务执行成功。
 
@@ -69,7 +69,7 @@ conda run --no-capture-output -n <ENV_NAME> <command_and_args>
 ```powershell
 rg --files
 rg -n "search_pattern" .
-rg -n --glob "*.py" "search_pattern" review_pipeline
+rg -n --glob "*.py" "search_pattern" methods
 ```
 
 - 如果沙箱外的 `rg` 执行失败，应报告实际错误，并改用 PowerShell 7 自带的 `Get-ChildItem` 进行文件枚举、使用 `Select-String` 进行内容检索；不得回退到 Codex 沙箱内置的 ripgrep。
@@ -88,6 +88,10 @@ rg -n --glob "*.py" "search_pattern" review_pipeline
 | `GEMINI_RELAY` | Gemini | 中转站 API | `openai` |
 | `GPT_RELAY` | GPT | 中转站 API | `openai` |
 | `DEEPSEEK_OFFICIAL` | DeepSeek | 官方 API | `openai` |
+| `MINIMAX_OFFICIAL` | MiniMax | 官方 API | `openai` |
+| `GLM_RELAY` | GLM | 中转站 API | `openai` |
+| `QWEN_OFFICIAL` | Qwen | 官方 API | `openai` |
+| `KIMI_RELAY` | Kimi | 中转站 API | `openai` |
 
 - 后端标识统一使用大写蛇形命名。
 - 新增模型类别、访问渠道或中转站时，必须新增独立后端标识，不得复用含义不同的已有标识。
@@ -228,61 +232,83 @@ conda run -n <ENV_NAME> python -m pip check
 
 ---
 
-## 5. 代码、运行产物与临时产物隔离约束（强制）
+## 5. 代码、实验单元、结果与临时产物组织约束（强制）
 
-### 5.1 正式输出与临时输出
+### 5.1 正式目录职责
 
-- 对任一脚本、流程或工具链，必须先识别其正式输出根目录；正式产物只能写入该流程已经定义的正式路径。
-- 当前项目的正式主题运行产物写入：
+- `methods/generation/` 是生成流程正式代码的唯一位置。
+- `methods/evaluation/` 是评估流程正式代码的唯一位置。
+- `results/generation/` 是生成流程正式结果的唯一位置。
+- `results/evaluation/` 是评估流程正式结果的唯一位置。
+- `data/` 用于存放实验输入数据、原始数据、清洗后数据、元数据、采样清单、参考答案和人工标注资料；不得写入代码运行产生的正式结果。
+- `tests/` 用于存放自动化测试、测试样例和离线 fixture；测试代码不得混入 `methods/`，测试产物不得混入 `results/`。
+- `tmp/` 用于存放 mock、调试探针、临时验证、临时启动脚本、可丢弃日志和其他非正式产物；临时产物不得混入 `results/`。
+
+### 5.2 生成实验单元
+
+`proposed/`、`baselines/`、`ablations/` 和 `shared/` 是 `methods/generation/` 下实际建立的固定分类目录。
+
+- `proposed/`：存放本文提出的正式方法。
+- `baselines/`：存放所有正式对比基线。
+- `ablations/`：存放所有正式消融变体。
+- `shared/`：存放与具体方法、后端和模型无关，并预计会被本类别中大多数或全部实验单元长期复用的稳定模块。
+
+正式生成实验单元命名为 `<METHOD_ID>__<BACKEND_ID>__<MODEL_ID>`；三个标识统一使用小写蛇形命名。一个目录只能对应一种方法或变体、一个 API 后端和一个具体模型；任一发生变化时必须新建目录。官方 API 与中转站 API 视为不同后端。不得使用 `new`、`latest`、`final`、`real`、`prod`、`正式版`、`新版` 等不稳定状态词。
+
+每个正式生成单元必须具有 `run.py` 统一入口。模型 SDK 调用、请求参数、重试策略、限流处理、结构化输出解析和模型特有兼容逻辑默认保留在对应实验单元中。
+
+### 5.3 评估实验单元
+
+- `methods/evaluation/` 用于存放正式评估代码。
+- 评估分类根据实际方案建立，不为尚未实施的类型提前创建空目录；分类职责和单元索引由 `methods/evaluation/README.md` 维护。
+- 调用外部大模型的单元命名为 `<EVALUATION_ID>__<BACKEND_ID>__<MODEL_ID>`；不调用外部模型且不依赖具体模型的单元命名为 `<EVALUATION_ID>`。
+- 评估方法、API 后端或具体模型任一变化时必须新建单元；每个正式评估单元必须具有 `run.py` 统一入口。
+
+### 5.4 复制优先与共享模块抽取
+
+- 新增同一方法或评估流程的其他后端、模型实现时，默认复制最接近的完整实验单元再独立修改。
+- 不得仅因代码表面相似就在实现尚未稳定时提前抽取统一基类、统一客户端或通用工作流。
+- 只被少数单元使用的逻辑默认保留在单元内部，即使存在一定重复。
+- `shared/` 只存放与具体方法、后端和模型无关，并预计由大多数或全部相关单元长期复用的稳定模块。
+- 提取前必须让相关单元独立稳定运行，确认输入、输出、行为和错误处理实质一致，并先建立测试；提取后确认受影响测试和关键输出保持一致。
+- 模型 SDK、模型特有参数、限流、重试、结构化输出和兼容性处理默认不得抽取到 `shared/`。
+- `shared/` 不得作为归属未定代码、临时代码或杂项工具的存放位置。
+
+### 5.5 正式结果目录映射
+
+生成结果必须镜像代码分类和实验单元名：
 
 ```text
-runs/topics/<topic_id>/...
+results/generation/<TYPE>/<METHOD_ID>__<BACKEND_ID>__<MODEL_ID>/
 ```
 
-- mock、测试、恢复、调试、人工排查、临时日志和其他非正式产物统一写入 `runs/tmp/`，按用途继续细分，例如：
+评估结果必须镜像实际分类和实验单元名：
 
 ```text
-runs/tmp/mock/
-runs/tmp/tests/
-runs/tmp/resume/
-runs/tmp/debug/
-runs/tmp/logs/
+results/evaluation/<EVALUATION_TYPE>/<EVALUATION_UNIT_ID>/
 ```
 
-- mock 主题运行产物写入：
+- 代码目录与结果目录必须使用完全相同的实验单元目录名。
+- 每个组合只维护一个长期结果目录，不按单次运行创建 `RUN_ID` 子目录。
+- 实验身份以稳定、完整的实验单元目录名为准，不强制使用 manifest。
+- 不得在同一结果目录混入其他方法、后端或模型产生的结果。
+- 用户明确要求的实验、中间实验、补充实验、重复运行和正式排查结果默认属于正式产物，必须写入对应 `results/`。
 
-```text
-runs/tmp/mock/topics/<topic_id>/...
-```
+### 5.6 批量运行与恢复
 
-- 测试临时产物统一写入 `runs/tmp/tests/`。如果仍存在 `runs/_tmp_tests/` 等过渡目录，应在相关任务中优先收口到 `runs/tmp/tests/`，不得继续扩展新的平行临时目录。
-- 非正式产物目录结构应尽量镜像正式目录结构，便于对照、迁移、清理和脚本复用。
-- 正式运行中的临时恢复文件可以先写入 `runs/tmp/resume/`；恢复成功并通过校验的正式结果必须回写到对应正式输出路径。
+- 批量实验应支持增量执行；记录级批处理必须用稳定标识判断是否完成。
+- 已存在且通过必要校验的正式结果默认跳过，不得静默覆盖。
+- 损坏、不完整或未通过校验的结果不得视为完成。
+- 失败记录、默认重试、恢复策略以及成功、失败、检查点和日志结构由具体单元及对应结果 README 说明。
 
-### 5.2 命名与运行标识
+### 5.7 临时产物与扫描边界
 
-- 正式产物使用正常业务命名，不得为了表示正式状态额外添加 `real`、`prod` 等标记。
-- 如果流程已经存在 `run_id`、实验 ID、输出目录 token 或其他运行级唯一标识，必须沿用该标识，不得另行发明平行命名体系。
-- mock 标记应优先附着在运行标识或对应目录名上，例如 `__mock`。
-- 已位于 `runs/tmp/mock/` 下的文件，不要求在所有文件名中重复添加 `_mock`；只有存在同目录冲突风险时才增加。
-- 不得使用 `new`、`latest`、`final`、`real`、`prod`、`正式版`、`新版` 等含义不稳定的名称区分版本。
-
-### 5.3 批量运行与恢复
-
-- 批量流程应支持增量执行，避免无必要地重复处理已经产生有效正式结果的记录。
-- 对记录级批处理，必须使用稳定标识判断记录是否已经完成。
-- 已存在且通过必要校验的正式结果默认跳过，不得静默覆盖有效结果。
-- 损坏、不完整或未通过校验的结果不得视为已完成。
-- 失败项的记录方式、默认是否重试以及恢复策略，由具体流程根据实际实现确定，不在本节统一规定。
-- 具体的成功、失败、检查点和日志结构，应由对应代码、项目架构文档或相关目录说明维护。
-
-### 5.4 扫描、汇总与清理边界
-
-- 所有汇总、聚合、扫描、统计、对比和清理脚本默认只处理正式输出目录。
-- 只有显式要求包含 mock 或临时产物时，才允许扫描 `runs/tmp/`。
-- `runs/tmp/` 中的内容默认可清理；需要长期保留的信息必须提炼或迁移到对应正式位置。
-- 不得把临时、mock、测试或调试产物混入正式输出树。
-- 不得把正式产物降级存放到临时目录。
+- `tmp/` 下结构尽量镜像正式流程，例如 `tmp/generation/`、`tmp/evaluation/`、`tmp/logs/`、`tmp/debug/` 和 `tmp/resume/`。
+- 只有代理自行进行的 mock、单元测试、临时验证、调试探针、中断恢复草稿和可丢弃日志才写入 `tests/` 或 `tmp/`。
+- 正式运行需长期保留的日志写对应结果目录；启动、轮询和临时调试日志写 `tmp/logs/`。
+- 汇总、聚合、扫描、统计、对比和清理默认只处理 `results/`；只有显式要求才扫描 `tmp/`。
+- `tmp/` 默认可清理；需长期保留的内容必须提炼或迁移到对应正式位置。
+- `tests/` 目录结构应尽量与生成、评估单元对应，保证测试归属明确。
 
 ---
 
@@ -374,7 +400,7 @@ YYYY-MM-DD-<TASK_ID>-<任务名称>.md
 | 已确认的目标态多智能体设计 | `docs/specifications/target-implementation-spec.md` |
 | 长期有效的重要决策及理由 | `docs/decisions/project-decisions.md` |
 | 已验证、可复用的工程经验 | `docs/lessons/engineering-lessons.md` |
-| agent 输入输出合同 | 更新 `review_pipeline/agent_contracts/` 后重新导出 `docs/architecture/agent-io-contracts.md` |
+| agent 输入输出合同 | 更新正式生成单元内的 `contracts/` 后，通过 `tools/exports/export_agent_contracts.py` 重新导出 `docs/architecture/agent-io-contracts.md` |
 | 快速上手、环境、命令和关键入口变化 | 根目录 `README.md` |
 | 论文主稿、论文约束和论文说明 | `docs/paper_jqxb/` 中对应文件 |
 
@@ -403,8 +429,8 @@ YYYY-MM-DD-<TASK_ID>-<任务名称>.md
 - 当前实现发生变化但目标态未变时，只更新 `docs/architecture/current-system-architecture.md`。
 - `docs/architecture/agent-io-contracts.md` 必须由现有导出机制生成，不得把手工修改该快照作为修改 agent 合同的方式。
 - 以下任一情况发生时，必须更新源代码并重新导出 `docs/architecture/agent-io-contracts.md`：
-  1. `review_pipeline/agent_contracts/*.py` 中 agent 或共享对象的输入输出字段、字段语义或字段归属发生变化。
-  2. `review_pipeline/agent_contracts/doc_export.py` 的渲染结构、字段展开规则或绑定表发生变化。
+  1. 正式生成实验单元 `contracts/*.py` 中 agent 输出字段、字段语义或字段归属发生变化。
+  2. `tools/exports/export_agent_contracts.py` 的渲染结构或字段展开规则发生变化。
   3. agent 绑定的 prompt 路径、schema 快照路径或模型映射发生变化。
   4. 仓库内合同快照需要反映最新合同模型。
 - 重新导出后必须检查生成文档是否与源合同一致，并运行相关测试。
@@ -420,14 +446,14 @@ YYYY-MM-DD-<TASK_ID>-<任务名称>.md
 
 ### 6.8 论文写作约束
 
-- 当任务涉及 `docs/paper_jqxb/` 下的论文主稿、论文说明文档、成稿 `.docx`，或渲染脚本 `tmp_render_manuscript_docx.py` 时，动手前必须先读取：
+- 当任务涉及 `docs/paper_jqxb/` 下的论文主稿、论文说明文档、成稿 `.docx`，或渲染脚本 `tools/documents/render_manuscript_docx.py` 时，动手前必须先读取：
   1. `docs/paper_jqxb/18_general_academic_writing_constraints.md`
   2. `docs/paper_jqxb/19_jqxb_paper_specific_constraints.md`
 - 如果 `docs/paper_jqxb/` 下的历史工作底稿与上述两份约束冲突，以上述约束文档为准。
 - 修改论文相关内容后，必须评估是否需要同步更新：
   1. `docs/paper_jqxb/README.md`
   2. `docs/paper_jqxb/output/*.docx`
-  3. `tmp_render_manuscript_docx.py`
+  3. `tools/documents/render_manuscript_docx.py`
   4. 与渲染脚本或论文生成相关的测试
 - 论文资料沿用本项目现有的编号和命名体系，不得仅为统一风格批量重命名既有文件。
 - 需要新增论文资料文件或新增 README 时，必须先向用户说明拟新增文件名、职责和必要性并获得确认。
@@ -441,7 +467,7 @@ YYYY-MM-DD-<TASK_ID>-<任务名称>.md
   - `docs/specifications/target-implementation-spec.md`。
 - 涉及 agent 输入输出字段、prompt 绑定、schema 快照或模型映射时，必须读取：
   - `docs/architecture/agent-io-contracts.md`；
-  - `review_pipeline/agent_contracts/` 下直接相关的源文件。
+  - 对应正式生成实验单元 `contracts/` 下直接相关的源文件。
 - 涉及已有长期设计决策时，读取 `docs/decisions/project-decisions.md`。
 - 遇到可能重复出现的工程问题时，读取 `docs/lessons/engineering-lessons.md`。
 - 涉及论文任务时，按照第 6.8 节读取对应约束和资料。
@@ -484,7 +510,7 @@ YYYY-MM-DD-<TASK_ID>-<任务名称>.md
 - Prompt 组装、请求参数构造、配置加载、配置校验、输出解析、后处理和结果校验等可纯化逻辑必须进行离线单元测试。
 - 外部调用的主要控制流应使用 mock、stub、fake client、离线响应样例或 golden file 进行测试。
 - 失败重试、超时、异常、空结果、格式错误、限流和部分响应等边界情况必须尽可能通过离线测试覆盖。
-- 真实 API 集成测试产生的临时响应、日志和调试输出必须写入 `runs/tmp/`；用户明确要求保留的正式结果除外。
+- 真实 API 集成测试产生的临时响应、日志和调试输出必须写入 `tmp/`；用户明确要求保留的正式结果除外。
 - 测试和 fixture 中只能使用虚假或脱敏后的 API Key。
 
 ### 7.3 完成前验证
