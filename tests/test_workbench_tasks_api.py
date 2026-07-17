@@ -127,7 +127,7 @@ class TestWorkbenchTasksApi(unittest.TestCase):
         record = TaskRunRecord(
             id="task_failed_001",
             task_id="highlight_build",
-            title="构建研究亮点工件",
+            title="构建研究亮点表征包",
             group="strong_entry",
             command=["conda", "run"],
             command_preview="conda run",

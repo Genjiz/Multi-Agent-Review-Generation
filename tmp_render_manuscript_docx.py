@@ -29,6 +29,9 @@ METADATA_PREFIXES = (
     "关键词：",
     "Keywords:",
 )
+PAGE_BREAK_BEFORE_CAPTIONS = {
+    "表 7 代表性案例与两类评价证据对照",
+}
 
 ALIGNMENT_MAP = {
     "center": WD_PARAGRAPH_ALIGNMENT.CENTER,
@@ -87,6 +90,11 @@ TABLE_LAYOUTS = {
         "column_widths_cm": [1.4, 1.3, 1.7, 2.1, 1.8, 2.2],
         "alignments": ["center", "center", "center", "center", "center", "center"],
     },
+    ("实验组合", "评分记录数", "总体均值", "研究启发价值", "阅读效率增益", "科研辅助价值", "95% 置信区间"): {
+        "font_size": 8.8,
+        "column_widths_cm": [1.35, 1.15, 1.25, 1.65, 1.65, 1.65, 2.15],
+        "alignments": ["center"] * 7,
+    },
     ("条件", "生成模型", "原始研究亮点", "代表性综述段落", "说明"): {
         "font_size": 9.0,
         "column_widths_cm": [2.5, 1.4, 3.4, 3.8, 4.4],
@@ -103,6 +111,12 @@ TABLE_LAYOUTS = {
         "font_size": 9.0,
         "column_widths_cm": [1.7, 3.2, 4.3, 3.0, 4.0],
         "alignments": ["center", "center", "left", "left", "left"],
+        "data_vertical_alignment": WD_CELL_VERTICAL_ALIGNMENT.TOP,
+    },
+    ("类型", "实验组合与样本", "代表性现象", "大模型多维评分变化", "模拟专家评价变化", "机制解释"): {
+        "font_size": 8.0,
+        "column_widths_cm": [1.3, 2.3, 3.0, 2.8, 2.9, 3.0],
+        "alignments": ["center", "center", "left", "left", "left", "left"],
         "data_vertical_alignment": WD_CELL_VERTICAL_ALIGNMENT.TOP,
     },
 }
@@ -163,6 +177,7 @@ def format_paragraph(
     space_after_pt: float = 0,
     line_spacing_rule=WD_LINE_SPACING.ONE_POINT_FIVE,
     keep_with_next: bool = False,
+    page_break_before: bool = False,
 ) -> None:
     fmt = paragraph.paragraph_format
     fmt.space_before = Pt(space_before_pt)
@@ -171,6 +186,8 @@ def format_paragraph(
     fmt.first_line_indent = Cm(first_line_indent_cm)
     fmt.left_indent = Cm(left_indent_cm)
     fmt.keep_with_next = keep_with_next
+    if page_break_before:
+        paragraph._p.get_or_add_pPr().append(OxmlElement("w:pageBreakBefore"))
     paragraph.alignment = alignment
 
 
@@ -211,6 +228,7 @@ def add_paragraph(
     space_after_pt: float = 0,
     line_spacing_rule=WD_LINE_SPACING.ONE_POINT_FIVE,
     keep_with_next: bool = False,
+    page_break_before: bool = False,
 ) -> None:
     paragraph = doc.add_paragraph()
     add_text_run(
@@ -231,6 +249,7 @@ def add_paragraph(
         space_after_pt=space_after_pt,
         line_spacing_rule=line_spacing_rule,
         keep_with_next=keep_with_next,
+        page_break_before=page_break_before,
     )
 
 
@@ -305,6 +324,7 @@ def add_caption(doc: Document, text: str) -> None:
         space_before_pt=4,
         space_after_pt=4,
         keep_with_next=True,
+        page_break_before=text in PAGE_BREAK_BEFORE_CAPTIONS,
     )
 
 

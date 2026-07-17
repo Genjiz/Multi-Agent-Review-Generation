@@ -19,12 +19,12 @@
 
 1. 主 judge 评价：覆盖全部 36 篇综述，用于主结果表与统计分析
 2. 审计指标：独立报告 `claim-level citation coverage`、`unsupported claim rate` 等可靠性指标，但不进入当前主稿正式结果
-3. LLM 专家角色模拟评价：覆盖 12 篇抽样综述，仅作为可选补充性证据，不进入当前主稿正式结果
+3. LLM 专家角色模拟评价：覆盖全部 36 篇候选综述，作为科研辅助使用视角下的补充性证据
 
 两套文本评分的分工需要明确区分：
 
 1. 主 judge 负责回答“这篇综述整体写得是否更好”，因此覆盖面必须更宽，既看内容覆盖、贡献识别、综合深度，也看结构、表达与 grounding。
-2. LLM 专家角色模拟评价负责回答“这篇综述作为科研辅助材料是否更有用、哪些样本最值得进一步人工阅读”，因此只保留跨文献综合、grounding 与科研辅助价值三类高层判断，不再重复考察 coverage、结构或语言规范性。
+2. LLM 专家角色模拟评价负责回答“这篇综述作为科研辅助材料是否更有用、是否能提高阅读和选题效率”，因此只保留研究启发价值、阅读效率增益与科研辅助价值三类高层判断，不再重复考察 coverage、结构或语言规范性。
 
 需要明确的是：
 
@@ -123,68 +123,30 @@ LLM 专家角色模拟评价的定位是：
 
 ### 4.2 适用样本
 
-该评价只在抽样得到的 12 篇代表性综述上执行。
+该评价覆盖全部 `36` 篇候选综述。每篇候选综述由 `glm-5 / kimi-k2.5 / qwen3.5-plus` 三个评价器各评价 `1` 次，因此共形成 `108` 条评分记录。
 
-抽样原则：
-
-1. 以候选综述为抽样单元，先对 `glm-5 / kimi-k2.5 / qwen3.5-plus` 三个主 judge 的绝对评分求候选级均值与离散度。
-2. 按 `SA-A / SA-H / MA-A / MA-H` 四个条件分别抽样，每个条件固定抽取 `3` 篇，共 `12` 篇。
-3. 其中每个条件抽取 `2` 篇“中位样本”：
-   - 先按候选级总体均值排序；
-   - 以条件内中位数为中心，选择距离中位数最近的 `2` 篇；
-   - 优先保证这 `2` 篇来自不同生成模型，以避免同一条件下被单一生成模型垄断。
-4. 每个条件再抽取 `1` 篇“高风险样本”：
-   - 不再从已入选的中位样本中重复选择；
-   - 优先选择 `grounding` 均值较低、judge 间离散度较大、`coverage` 较低的候选；
-   - 该样本用于补充观察主题漂移、支撑不足或评价分歧较大的边界案例。
-5. 每篇入选样本再由 `glm-5 / kimi-k2.5 / qwen3.5-plus` 各评价 `1` 次。
-
-### 4.2.1 固定抽样的操作细则
-
-为避免后续“抽样口径变动导致结果不可复现”，本轮模拟专家评价的样本固定方式进一步收口为以下步骤：
+全量覆盖原则：
 
 1. 输入表固定使用 `runs/topics/<topic_id>/summaries/judge_absolute_scores.csv`。
-2. 抽样唯一键固定为 `run_id`，也就是“单次生成得到的一篇候选综述”，而不是会跨生成模型重复的 `candidate_id`。
-3. 先在 `run_id` 层面对 `glm-5 / kimi-k2.5 / qwen3.5-plus` 三个主 judge 的绝对评分做候选级汇总，至少生成以下字段：
-   - `overall_mean`
-   - `judge_std`
-   - `grounding_mean`
-   - `coverage_mean`
-4. 对每个条件内的候选，按 `overall_mean` 升序排序，并取排序后中间位置的 `overall_mean` 作为该条件的“中位中心值”。
-5. 每个条件的 `2` 个中位样本按下列优先级排序后选取：
-   - `|overall_mean - 条件中位中心值|` 越小越优先；
-   - `judge_std` 越小越优先；
-   - `candidate_id` 字典序越靠前越优先。
-6. 选择中位样本时，若条件内仍存在未覆盖的生成模型，则优先保证这 `2` 篇来自不同 `generator_profile`；只有在无法满足时才允许重复生成模型。
-7. 每个条件的 `1` 个高风险样本只从未被选为中位样本的候选中产生，其风险分固定定义为：
-
-```text
-risk_score = (10 - grounding_mean) + judge_std + 0.5 * (10 - coverage_mean)
-```
-
-8. 高风险样本按以下优先级排序后选取：
-   - `risk_score` 越高越优先；
-   - `grounding_mean` 越低越优先；
-   - `judge_std` 越大越优先；
-   - `coverage_mean` 越低越优先；
-   - `candidate_id` 字典序越靠前越优先。
-9. 固定样本清单必须落盘到：
-   - `llm_expert_simulation_selected_candidates.csv`
-   - `llm_expert_simulation_selected_candidates.json`
-10. 一旦正式清单生成并用于真实流量评价，该清单即视为本轮冻结样本；除非重新声明实验口径变更，否则不得临时替换其中个别样本。
+2. 以 `run_id` 作为候选综述唯一键；`candidate_id` 只作为实验组合内部编号，不作为全局唯一键。
+3. 对主评分表中的候选综述去重后，逐一读取对应 `review_file` 进行模拟专家评价。
+4. 汇总结果正式落盘到：
+   - `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.csv`
+   - `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.json`
+5. 本轮不再生成 `llm_expert_simulation_selected_candidates.*`，也不再使用 `condition_median / high_risk` 抽样标记。
 
 ### 4.3 模拟评价维度
 
 固定为 3 个维度：
 
-1. `cross_paper_synthesis`：跨文献综合质量
-2. `grounding`：事实依据充分性
+1. `research_inspiration_value`：研究启发价值
+2. `reading_efficiency_gain`：阅读效率增益
 3. `scholarly_support_value`：科研辅助价值
 
 保留这 3 个维度的原因是：
 
-1. `cross_paper_synthesis` 对应专家阅读综述时最关注的“是否真的做了综述而不是串行摘要”。
-2. `grounding` 用于兜住补充性评价最容易失真的部分，避免“看起来像专家意见”却脱离给定材料。
+1. `research_inspiration_value` 对应专家阅读综述时最关注的“是否能形成后续研究问题、比较角度或选题线索”。
+2. `reading_efficiency_gain` 用于判断综述是否降低文献筛选、重点识别和横向比较成本。
 3. `scholarly_support_value` 直接回答该综述是否值得作为研究起点、选题参考或文献梳理辅助材料。
 4. `coverage`、`structure_coherence` 和 `academic_writing` 已在主 judge 中系统考察，模拟专家评价不再重复打分，避免把补充证据变成主评价的缩写版。
 
@@ -205,13 +167,13 @@ risk_score = (10 - grounding_mean) + judge_std + 0.5 * (10 - coverage_mean)
   "topic_id": "自然语言处理关键任务与方法研究主题下的50篇论文",
   "candidate_id": "MA-H_run02",
   "scores": {
-    "cross_paper_synthesis": 8,
-    "grounding": 7,
+    "research_inspiration_value": 8,
+    "reading_efficiency_gain": 7,
     "scholarly_support_value": 9
   },
   "dimension_reasons": {
-    "cross_paper_synthesis": "...",
-    "grounding": "...",
+    "research_inspiration_value": "...",
+    "reading_efficiency_gain": "...",
     "scholarly_support_value": "..."
   },
   "overall_summary": "...",

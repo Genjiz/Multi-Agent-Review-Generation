@@ -13,8 +13,8 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
             catalog.ids(),
             [
                 "xlsx_to_papers",
-                "highlight_build",
                 "highlight_response_generate",
+                "highlight_build",
                 "pipeline_run",
                 "single_agent_baseline_run",
                 "single_agent_replay",
@@ -36,6 +36,11 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
         self.assertEqual(
             [group["id"] for group in catalog_payload["groups"]],
             ["preprocessing", "generation", "evaluation", "maintenance"],
+        )
+        preprocessing_group = next(group for group in catalog_payload["groups"] if group["id"] == "preprocessing")
+        self.assertEqual(
+            preprocessing_group["description"],
+            "准备 topic 论文语料、研究亮点逐篇表征缓存与正式表征包。",
         )
         self.assertEqual(
             {task["id"]: task["group"] for task in catalog_payload["tasks"]},
@@ -196,6 +201,8 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
         catalog = build_task_catalog()
 
         rebuild_papers = catalog.get("xlsx_to_papers")
+        self.assertEqual(rebuild_papers.title, "生成/更新标准论文语料")
+        self.assertIn("标准论文记录", rebuild_papers.description)
         self.assertEqual([parameter.name for parameter in rebuild_papers.parameters], ["sheet_name"])
         rebuild_preview = rebuild_papers.preview_command({"topic_id": "topic_999"})
         self.assertIn("data/topics/topic_999/source_table.xlsx", rebuild_preview)
@@ -204,6 +211,8 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
         self.assertNotIn("output_jsonl", rebuild_preview)
 
         highlight_build = catalog.get("highlight_build")
+        self.assertEqual(highlight_build.title, "构建研究亮点表征包")
+        self.assertIn("正式表征文件", highlight_build.description)
         self.assertEqual([parameter.name for parameter in highlight_build.parameters], [])
         highlight_preview = highlight_build.preview_command({"topic_id": "topic_999"})
         self.assertIn("--topic-id topic_999", highlight_preview)
@@ -211,18 +220,20 @@ class TestWorkbenchTaskCatalog(unittest.TestCase):
         self.assertIn("data/topics/topic_999/highlight_representations", highlight_preview)
 
         response_generate = catalog.get("highlight_response_generate")
+        self.assertEqual(response_generate.title, "生成 R3/R5 逐篇表征缓存")
+        self.assertIn("逐篇模型输出缓存", response_generate.description)
         self.assertEqual(
             [parameter.name for parameter in response_generate.parameters],
-            ["run_config", "llm_profile", "representation"],
+            ["llm_profile", "representation"],
         )
         response_preview = response_generate.preview_command(
             {
                 "topic_id": "topic_999",
-                "run_config": "configs/run.yaml",
                 "llm_profile": "qwen",
                 "representation": "r5",
             }
         )
+        self.assertIn("--run-config configs/run.yaml", response_preview)
         self.assertIn("--llm-profile qwen", response_preview)
         self.assertIn("--papers-file data/topics/topic_999/papers.jsonl", response_preview)
         self.assertIn(

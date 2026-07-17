@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -54,7 +57,7 @@ beforeEach(() => {
         highlight_build: {
           task_id: "highlight_build",
           status: "stale",
-          summary: "papers.jsonl 更新后尚未重建研究亮点工件。",
+          summary: "papers.jsonl 更新后尚未重建研究亮点表征包。",
           updated_at_utc: "2026-04-14T09:00:00+00:00",
           input_path: "data/topics/topic_001/papers.jsonl",
           output_path: "data/topics/topic_001/highlight_representations/manifest.json"
@@ -62,13 +65,13 @@ beforeEach(() => {
         highlight_response_generate: {
           task_id: "highlight_response_generate",
           status: "pending",
-          summary: "仍有研究亮点响应未生成完成。",
+          summary: "仍有研究亮点逐篇表征缓存未生成完成。",
           updated_at_utc: "2026-04-14T09:30:00+00:00",
           variants: {
             r3: {
               representation: "r3",
               status: "completed",
-              summary: "R3 响应已生成完成。",
+              summary: "R3 逐篇表征缓存已生成完成。",
               updated_at_utc: "2026-04-14T09:30:00+00:00",
               input_path: "data/topics/topic_001/papers.jsonl",
               output_path: "data/topics/topic_001/highlight_representations/r3_responses",
@@ -78,7 +81,7 @@ beforeEach(() => {
             r5: {
               representation: "r5",
               status: "pending",
-              summary: "R5 响应尚未生成。",
+              summary: "R5 逐篇表征缓存尚未生成。",
               updated_at_utc: null,
               input_path: "data/topics/topic_001/papers.jsonl",
               output_path: "data/topics/topic_001/highlight_representations/r5_responses",
@@ -113,7 +116,7 @@ beforeEach(() => {
         highlight_build: {
           task_id: "highlight_build",
           status: "pending",
-          summary: "缺少 papers.jsonl，暂时无法构建研究亮点工件。",
+          summary: "缺少 papers.jsonl，暂时无法构建研究亮点表征包。",
           updated_at_utc: null,
           input_path: "data/topics/topic_002/papers.jsonl",
           output_path: "data/topics/topic_002/highlight_representations/manifest.json"
@@ -121,13 +124,13 @@ beforeEach(() => {
         highlight_response_generate: {
           task_id: "highlight_response_generate",
           status: "pending",
-          summary: "仍有研究亮点响应未生成完成。",
+          summary: "仍有研究亮点逐篇表征缓存未生成完成。",
           updated_at_utc: null,
           variants: {
             r3: {
               representation: "r3",
               status: "pending",
-              summary: "R3 响应尚未生成。",
+              summary: "R3 逐篇表征缓存尚未生成。",
               updated_at_utc: null,
               input_path: "data/topics/topic_002/papers.jsonl",
               output_path: "data/topics/topic_002/highlight_representations/r3_responses",
@@ -137,7 +140,7 @@ beforeEach(() => {
             r5: {
               representation: "r5",
               status: "pending",
-              summary: "R5 响应尚未生成。",
+              summary: "R5 逐篇表征缓存尚未生成。",
               updated_at_utc: null,
               input_path: "data/topics/topic_002/papers.jsonl",
               output_path: "data/topics/topic_002/highlight_representations/r5_responses",
@@ -172,7 +175,7 @@ beforeEach(() => {
               {
                 id: "preprocessing",
                 title: "预处理",
-                description: "准备 topic 输入、研究亮点工件与离线 R3/R5 响应。",
+                description: "准备 topic 论文语料、研究亮点逐篇表征缓存与正式表征包。",
                 order: 1
               },
               {
@@ -197,9 +200,9 @@ beforeEach(() => {
             tasks: [
               {
                 id: "xlsx_to_papers",
-                title: "重建 papers.jsonl",
+                title: "生成/更新标准论文语料",
                 group: "preprocessing",
-                description: "基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
+                description: "基于当前 topic 托管的 source_table.xlsx 生成或更新标准论文记录 papers.jsonl。",
                 parameters: [
                   {
                     name: "sheet_name",
@@ -212,26 +215,11 @@ beforeEach(() => {
                 ]
               },
               {
-                id: "highlight_build",
-                title: "构建研究亮点工件",
-                group: "preprocessing",
-                description: "基于当前 topic 的 papers.jsonl 构建 highlight representations 工件。",
-                parameters: []
-              },
-              {
                 id: "highlight_response_generate",
-                title: "生成 R3/R5 研究亮点响应",
+                title: "生成 R3/R5 逐篇表征缓存",
                 group: "preprocessing",
-                description: "基于当前 topic 的 papers.jsonl 生成离线 R3/R5 响应缓存。",
+                description: "基于当前 topic 的 papers.jsonl 逐篇调用模型，生成 R3/R5 表征构建所需的逐篇模型输出缓存。",
                 parameters: [
-                  {
-                    name: "run_config",
-                    label: "run_config",
-                    required: true,
-                    default: "configs/run.yaml",
-                    description: "",
-                    options: []
-                  },
                   {
                     name: "llm_profile",
                     label: "llm_profile",
@@ -249,6 +237,13 @@ beforeEach(() => {
                     options: ["r3", "r5"]
                   }
                 ]
+              },
+              {
+                id: "highlight_build",
+                title: "构建研究亮点表征包",
+                group: "preprocessing",
+                description: "基于 papers.jsonl 与已有 R3/R5 逐篇缓存构建正式表征文件和 manifest 构建记录。",
+                parameters: []
               },
               {
                 id: "pipeline_run",
@@ -523,6 +518,64 @@ beforeEach(() => {
         } as Response;
       }
 
+      if (url.includes("/api/artifacts/tree")) {
+        const parsed = new URL(url, "http://localhost");
+        const path = parsed.searchParams.get("path") ?? "";
+        if (path.endsWith("r3_responses")) {
+          return {
+            ok: true,
+            json: async () => ({
+              tree: {
+                name: "r3_responses",
+                path,
+                is_dir: true,
+                children: [
+                  {
+                    name: "paper_001.json",
+                    path: "data/topics/topic_001/highlight_representations/r3_responses/paper_001.json",
+                    is_dir: false,
+                    children: []
+                  }
+                ]
+              }
+            })
+          } as Response;
+        }
+      }
+
+      if (url.includes("/api/artifacts/content")) {
+        const parsed = new URL(url, "http://localhost");
+        const path = parsed.searchParams.get("path") ?? "";
+        if (path.endsWith("papers.jsonl")) {
+          return {
+            ok: true,
+            json: async () => ({
+              kind: "text",
+              path,
+              content: '{"paper_id":"paper_001","title":"示例论文"}'
+            })
+          } as Response;
+        }
+        if (path.endsWith("paper_001.json")) {
+          return {
+            ok: true,
+            json: async () => ({
+              kind: "json",
+              path,
+              content: {
+                highlight_units: [
+                  {
+                    highlight_id: "author_highlights[1]",
+                    text: "示例研究亮点",
+                    facet: "technical_key"
+                  }
+                ]
+              }
+            })
+          } as Response;
+        }
+      }
+
       if (url.endsWith("/api/tasks/preview") && init?.method === "POST") {
         const payload = JSON.parse(String(init.body ?? "{}")) as {
           task_id?: string;
@@ -585,16 +638,31 @@ test("renders topic selector, status badges, and constrained response parameters
   expect((await screen.findAllByText("已完成")).length).toBeGreaterThan(0);
   expect(screen.getByText("已过期")).toBeInTheDocument();
   expect(screen.getAllByText("未处理").length).toBeGreaterThan(0);
+  expect(await screen.findByText("产物预览")).toBeInTheDocument();
+  expect(screen.getByText(/"paper_id":"paper_001"/)).toBeInTheDocument();
+  const responseCacheButton = screen.getByRole("button", { name: /生成 R3\/R5 逐篇表征缓存/ });
+  const representationBundleButton = screen.getByRole("button", { name: /构建研究亮点表征包/ });
+  expect(responseCacheButton.compareDocumentPosition(representationBundleButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "活动状态与日志" }).closest("section")).toHaveClass("task-log-panel");
 
-  fireEvent.click(screen.getByRole("button", { name: /生成 R3\/R5 研究亮点响应/ }));
+  fireEvent.click(responseCacheButton);
 
   const representationField = await screen.findByLabelText("representation");
   expect(representationField.tagName).toBe("SELECT");
   expect(screen.getByLabelText("llm_profile")).toBeInTheDocument();
+  expect(screen.queryByLabelText("run_config")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("papers_file")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("output_dir")).not.toBeInTheDocument();
-  expect(screen.getByText("仍有研究亮点响应未生成完成。")).toBeInTheDocument();
-  expect(screen.getByText("R3 响应已生成完成。")).toBeInTheDocument();
+  expect(screen.getByText("仍有研究亮点逐篇表征缓存未生成完成。")).toBeInTheDocument();
+  expect(screen.getByText("R3 逐篇表征缓存已生成完成。")).toBeInTheDocument();
+  expect(await screen.findByText(/示例研究亮点/)).toBeInTheDocument();
+});
+
+test("preprocessing layout constrains the center work area instead of moving the log panel", () => {
+  const css = readFileSync(resolve(__dirname, "../styles/globals.css"), "utf-8");
+
+  expect(css).toMatch(/\.task-workbench-center\s*\{[^}]*max-width:\s*760px/s);
+  expect(css).not.toMatch(/\.task-log-panel\s*\{\s*grid-column:\s*1\s*\/\s*-1/s);
 });
 
 test("pipeline run preview includes task-level profile and highlight strategy", async () => {

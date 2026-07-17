@@ -5,7 +5,7 @@ type TaskLogPanelProps = {
 
 export function TaskLogPanel({ activeTaskTitle, logLines }: TaskLogPanelProps) {
   return (
-    <section className="task-panel">
+    <section className="task-panel task-log-panel">
       <div className="task-panel__header">
         <span className="task-panel__eyebrow">LIVE LOG</span>
         <h3>活动状态与日志</h3>

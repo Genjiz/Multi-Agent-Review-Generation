@@ -26,7 +26,7 @@ const panels = [
     id: "preprocessing",
     title: "预处理",
     eyebrow: "PREPROCESSING",
-    summary: "重建 papers.jsonl、构建研究亮点工件，并生成 R3/R5 研究亮点响应缓存。",
+    summary: "生成标准论文语料、生成 R3/R5 逐篇表征缓存，并构建研究亮点表征包。",
     taskGroupId: "preprocessing"
   },
   {

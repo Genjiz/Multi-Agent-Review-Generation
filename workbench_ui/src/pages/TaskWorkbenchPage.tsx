@@ -4,6 +4,7 @@ import { CommandPreviewPanel } from "../components/tasks/CommandPreviewPanel";
 import { TaskCatalogNav } from "../components/tasks/TaskCatalogNav";
 import { TaskFormPanel } from "../components/tasks/TaskFormPanel";
 import { TaskLogPanel } from "../components/tasks/TaskLogPanel";
+import { JsonViewer } from "../components/runs/JsonViewer";
 import { apiGet, apiPost } from "../lib/api";
 
 type TaskParameterValue = string | boolean;
@@ -95,6 +96,34 @@ type TaskStatusResponse = {
   tasks: Record<string, TaskStatusSummary>;
 };
 
+type ArtifactTreeNode = {
+  name: string;
+  path: string;
+  is_dir: boolean;
+  children: ArtifactTreeNode[];
+};
+
+type ArtifactTreeResponse = {
+  tree: ArtifactTreeNode;
+};
+
+type ArtifactPayload =
+  | {
+      kind: "markdown";
+      path: string;
+      content: string;
+    }
+  | {
+      kind: "json";
+      path: string;
+      content: unknown;
+    }
+  | {
+      kind: "text";
+      path: string;
+      content: string;
+    };
+
 type TaskWorkbenchPageProps = {
   groupId?: string;
 };
@@ -144,6 +173,28 @@ function taskStatusLabel(status: string): string {
   }
 }
 
+function buildQuery(path: string): string {
+  return encodeURIComponent(path);
+}
+
+function looksLikeFilePath(path: string): boolean {
+  const filename = path.split(/[\\/]/).pop() ?? "";
+  return filename.includes(".");
+}
+
+function findFirstFile(node: ArtifactTreeNode): ArtifactTreeNode | null {
+  if (!node.is_dir) {
+    return node;
+  }
+  for (const child of node.children) {
+    const found = findFirstFile(child);
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+}
+
 export function TaskWorkbenchPage({ groupId }: TaskWorkbenchPageProps) {
   const [groups, setGroups] = useState<TaskGroup[]>([]);
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
@@ -158,6 +209,9 @@ export function TaskWorkbenchPage({ groupId }: TaskWorkbenchPageProps) {
   const [startErrorMessage, setStartErrorMessage] = useState<string | null>(null);
   const [logLines, setLogLines] = useState<string[]>([]);
   const [taskStatuses, setTaskStatuses] = useState<Record<string, TaskStatusSummary>>({});
+  const [artifactPayload, setArtifactPayload] = useState<ArtifactPayload | null>(null);
+  const [artifactPreviewPath, setArtifactPreviewPath] = useState<string | null>(null);
+  const [artifactPreviewError, setArtifactPreviewError] = useState<string | null>(null);
 
   const visibleGroups = useMemo(
     () => (groupId ? groups.filter((group) => group.id === groupId) : groups),
@@ -193,6 +247,13 @@ export function TaskWorkbenchPage({ groupId }: TaskWorkbenchPageProps) {
     selectedRepresentation && selectedTaskStatus?.variants
       ? selectedTaskStatus.variants[selectedRepresentation] ?? null
       : null;
+
+  const preprocessingArtifactSource = useMemo(() => {
+    if (groupId !== "preprocessing") {
+      return null;
+    }
+    return selectedVariantStatus?.output_path ?? selectedTaskStatus?.output_path ?? null;
+  }, [groupId, selectedTaskStatus, selectedVariantStatus]);
 
   const activeTaskSummary = useMemo(() => {
     if (!activeTask) {
@@ -268,6 +329,54 @@ export function TaskWorkbenchPage({ groupId }: TaskWorkbenchPageProps) {
 
     void loadPreview();
   }, [formValues, selectedTask, selectedTopicId]);
+
+  useEffect(() => {
+    setArtifactPayload(null);
+    setArtifactPreviewPath(null);
+    setArtifactPreviewError(null);
+
+    if (!preprocessingArtifactSource) {
+      return;
+    }
+
+    let cancelled = false;
+    async function loadArtifactPreview() {
+      try {
+        let artifactPath = preprocessingArtifactSource;
+        if (!looksLikeFilePath(artifactPath)) {
+          const treeResponse = await apiGet<ArtifactTreeResponse>(
+            `/api/artifacts/tree?path=${buildQuery(artifactPath)}`
+          );
+          const firstFile = findFirstFile(treeResponse.tree);
+          if (!firstFile) {
+            if (!cancelled) {
+              setArtifactPreviewError("当前输出目录没有可预览文件。");
+            }
+            return;
+          }
+          artifactPath = firstFile.path;
+        }
+
+        const payload = await apiGet<ArtifactPayload>(
+          `/api/artifacts/content?path=${buildQuery(artifactPath)}`
+        );
+        if (!cancelled) {
+          setArtifactPayload(payload);
+          setArtifactPreviewPath(payload.path);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : "产物内容加载失败";
+          setArtifactPreviewError(message);
+        }
+      }
+    }
+
+    void loadArtifactPreview();
+    return () => {
+      cancelled = true;
+    };
+  }, [preprocessingArtifactSource]);
 
   useEffect(() => {
     if (!activeTask || activeTask.status !== "running" || !selectedTopicId) {
@@ -361,6 +470,19 @@ export function TaskWorkbenchPage({ groupId }: TaskWorkbenchPageProps) {
     } finally {
       setIsStarting(false);
     }
+  }
+
+  function renderArtifactPreview() {
+    if (artifactPreviewError) {
+      return <p className="task-empty">{artifactPreviewError}</p>;
+    }
+    if (!artifactPayload) {
+      return <p className="task-empty">等待产物内容加载...</p>;
+    }
+    if (artifactPayload.kind === "json") {
+      return <JsonViewer value={artifactPayload.content} />;
+    }
+    return <pre className="task-command-preview">{artifactPayload.content}</pre>;
   }
 
   return (
@@ -474,6 +596,16 @@ export function TaskWorkbenchPage({ groupId }: TaskWorkbenchPageProps) {
           errorMessage={startErrorMessage}
           onStart={handleStartTask}
         />
+        {groupId === "preprocessing" ? (
+          <section className="task-panel">
+            <div className="task-panel__header">
+              <span className="task-panel__eyebrow">ARTIFACT PREVIEW</span>
+              <h3>产物预览</h3>
+              <p>{artifactPreviewPath ?? preprocessingArtifactSource ?? "当前任务暂无可预览产物。"}</p>
+            </div>
+            {renderArtifactPreview()}
+          </section>
+        ) : null}
       </div>
       <TaskLogPanel
         activeTaskTitle={activeTask ? `${activeTask.title} · ${taskStatusLabel(activeTask.status)}` : null}

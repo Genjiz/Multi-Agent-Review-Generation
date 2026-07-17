@@ -145,6 +145,10 @@ button {
   gap: 1rem;
 }
 
+.task-workbench-layout > * {
+  min-width: 0;
+}
+
 .config-page-layout {
   margin-top: 1.25rem;
   display: grid;
@@ -154,6 +158,9 @@ button {
 .task-workbench-center {
   display: grid;
   gap: 1rem;
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
 }
 
 .task-panel {
@@ -400,6 +407,9 @@ button {
   background: rgba(8, 11, 10, 0.96);
   color: #d6ffc1;
   white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-family: "IBM Plex Mono", "Cascadia Code", monospace;
   font-size: 0.85rem;
 }
@@ -495,6 +505,10 @@ button {
   min-height: 260px;
   display: grid;
   gap: 0.45rem;
+}
+
+.task-log-panel {
+  align-self: start;
 }
 
 .task-log-line {

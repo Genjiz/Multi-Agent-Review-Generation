@@ -170,7 +170,7 @@ TASK_GROUPS = (
     TaskGroupSpec(
         id="preprocessing",
         title="预处理",
-        description="准备 topic 输入、研究亮点工件与离线 R3/R5 响应。",
+        description="准备 topic 论文语料、研究亮点逐篇表征缓存与正式表征包。",
         order=1,
     ),
     TaskGroupSpec(
@@ -578,32 +578,22 @@ def build_task_catalog() -> TaskCatalog:
     tasks = {
         "xlsx_to_papers": TaskSpec(
             id="xlsx_to_papers",
-            title="重建 papers.jsonl",
+            title="生成/更新标准论文语料",
             group="preprocessing",
-            description="基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
+            description="基于当前 topic 托管的 source_table.xlsx 生成或更新标准论文记录 papers.jsonl。",
             cwd=repo_root,
             parameters=(
                 TaskParameterSpec("sheet_name", "sheet_name", required=False, default=""),
             ),
             command_builder=_build_xlsx_to_papers_command,
         ),
-        "highlight_build": TaskSpec(
-            id="highlight_build",
-            title="构建研究亮点工件",
-            group="preprocessing",
-            description="基于当前 topic 的 papers.jsonl 构建 highlight representations 工件。",
-            cwd=repo_root,
-            parameters=(),
-            command_builder=_build_highlight_command,
-        ),
         "highlight_response_generate": TaskSpec(
             id="highlight_response_generate",
-            title="生成 R3/R5 研究亮点响应",
+            title="生成 R3/R5 逐篇表征缓存",
             group="preprocessing",
-            description="基于当前 topic 的 papers.jsonl 生成离线 R3/R5 响应缓存。",
+            description="基于当前 topic 的 papers.jsonl 逐篇调用模型，生成 R3/R5 表征构建所需的逐篇模型输出缓存。",
             cwd=repo_root,
             parameters=(
-                TaskParameterSpec("run_config", "run_config", required=True, default="configs/run.yaml"),
                 TaskParameterSpec(
                     "llm_profile",
                     "llm_profile",
@@ -620,6 +610,15 @@ def build_task_catalog() -> TaskCatalog:
                 ),
             ),
             command_builder=_build_highlight_response_command,
+        ),
+        "highlight_build": TaskSpec(
+            id="highlight_build",
+            title="构建研究亮点表征包",
+            group="preprocessing",
+            description="基于 papers.jsonl 与已有 R3/R5 逐篇缓存构建正式表征文件和 manifest 构建记录。",
+            cwd=repo_root,
+            parameters=(),
+            command_builder=_build_highlight_command,
         ),
         "pipeline_run": TaskSpec(
             id="pipeline_run",

@@ -9,6 +9,7 @@ from uuid import uuid4
 from docx import Document
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+from docx.oxml.ns import qn
 
 import tmp_render_manuscript_docx as renderer
 
@@ -26,6 +27,11 @@ def _find_paragraph(paragraphs: list, text: str):
         if paragraph.text == text:
             return paragraph
     raise AssertionError(f"Paragraph not found: {text!r}")
+
+
+def _has_page_break_before(paragraph) -> bool:
+    p_pr = paragraph._p.pPr
+    return p_pr is not None and p_pr.find(qn("w:pageBreakBefore")) is not None
 
 
 class RenderManuscriptDocxTests(TestCase):
@@ -210,11 +216,11 @@ class RenderManuscriptDocxTests(TestCase):
 
 ### 5.4 典型案例与边界分析
 
-表 7 代表性案例与边界情形
+表 7 代表性案例与两类评价证据对照
 
-| 类型 | 实验组合与样本 | 代表性现象 | 关键分数变化 | 机制解释 |
-|---|---|---|---|---|
-| 中间态权衡 | `MA-H` vs `MA-A`（`deepseek/run03`） | 仍覆盖核心任务，但引入跨域议题。 | 总体均值由 `8.7778` 降至 `8.3333`。 | 先削弱贡献识别与依据锚定。 |
+| 类型 | 实验组合与样本 | 代表性现象 | 大模型多维评分变化 | 模拟专家评价变化 | 机制解释 |
+|---|---|---|---|---|---|
+| 中间态权衡 | `MA-H` vs `MA-A`（`deepseek/run03`） | 仍覆盖核心任务，但引入跨域议题。 | 总体均值由 `8.7778` 降至 `8.3333`。 | 模拟专家总体均值提升 `+0.2222`。 | 两类评价出现轻微分化。 |
 """
 
         output_dir = Path.cwd() / "docs" / "paper_jqxb" / "output"
@@ -230,6 +236,7 @@ class RenderManuscriptDocxTests(TestCase):
                 renderer.render_markdown_to_docx(markdown_text, output_path)
 
             doc = Document(output_path)
+            paragraphs = _nonempty_paragraphs(doc)
         finally:
             for path in (template_path, output_path):
                 if path.exists():
@@ -240,6 +247,7 @@ class RenderManuscriptDocxTests(TestCase):
         pairwise_table = doc.tables[0]
         expert_table = doc.tables[1]
         case_table = doc.tables[2]
+        case_caption = _find_paragraph(paragraphs, "表 7 代表性案例与两类评价证据对照")
 
         self.assertEqual(pairwise_table.cell(0, 0).text, "实验组合对")
         self.assertAlmostEqual(pairwise_table.rows[0].cells[0].width.cm, 2.6, places=1)
@@ -251,9 +259,11 @@ class RenderManuscriptDocxTests(TestCase):
         self.assertEqual(expert_table.cell(1, 0).text, "MA-A")
 
         self.assertEqual(case_table.cell(0, 0).text, "类型")
-        self.assertAlmostEqual(case_table.rows[0].cells[1].width.cm, 3.2, places=1)
+        self.assertEqual(case_table.cell(0, 4).text, "模拟专家评价变化")
+        self.assertAlmostEqual(case_table.rows[0].cells[1].width.cm, 2.3, places=1)
         self.assertEqual(case_table.cell(1, 0).text, "中间态权衡")
         self.assertEqual(case_table.rows[1].cells[2].vertical_alignment, WD_CELL_VERTICAL_ALIGNMENT.TOP)
+        self.assertTrue(_has_page_break_before(case_caption))
 
     def test_render_markdown_to_docx_embeds_markdown_images(self) -> None:
         markdown_text = """## 3 方法

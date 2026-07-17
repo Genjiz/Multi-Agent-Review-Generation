@@ -16,13 +16,13 @@ def mock_payload() -> dict[str, object]:
         "topic_id": "topic_001",
         "candidate_id": "MA-H_run02",
         "scores": {
-            "cross_paper_synthesis": 8,
-            "grounding": 7,
+            "research_inspiration_value": 8,
+            "reading_efficiency_gain": 7,
             "scholarly_support_value": 9,
         },
         "dimension_reasons": {
-            "cross_paper_synthesis": "综合较强。",
-            "grounding": "依据较充分。",
+            "research_inspiration_value": "启发性较强。",
+            "reading_efficiency_gain": "能降低阅读成本。",
             "scholarly_support_value": "辅助价值较高。",
         },
         "overall_summary": "整体表现较好。",
@@ -44,7 +44,7 @@ class TestExpertSimulation(unittest.TestCase):
         cleanup_highlight_runtime_fixture(self.fixture)
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
-    def test_expert_simulation_parses_three_dimensions(self) -> None:
+    def test_expert_simulation_parses_three_subjective_dimensions(self) -> None:
         from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
 
         payload = parse_expert_simulation_output(mock_payload())
@@ -52,11 +52,21 @@ class TestExpertSimulation(unittest.TestCase):
         self.assertEqual(
             set(payload["scores"].keys()),
             {
-                "cross_paper_synthesis",
-                "grounding",
+                "research_inspiration_value",
+                "reading_efficiency_gain",
                 "scholarly_support_value",
             },
         )
+
+    def test_expert_simulation_rejects_absolute_judge_dimensions(self) -> None:
+        from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
+
+        payload = mock_payload()
+        payload["scores"]["grounding"] = 6
+        payload["dimension_reasons"]["grounding"] = "主 judge 绝对评分维度。"
+
+        with self.assertRaises(ValueError):
+            parse_expert_simulation_output(payload)
 
     def test_expert_simulation_rejects_legacy_research_gap_dimension(self) -> None:
         from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
@@ -72,7 +82,7 @@ class TestExpertSimulation(unittest.TestCase):
         from review_pipeline.evaluation.expert_simulation import parse_expert_simulation_output
 
         payload = mock_payload()
-        payload["scores"]["grounding"] = 11
+        payload["scores"]["reading_efficiency_gain"] = 11
 
         with self.assertRaises(ValueError):
             parse_expert_simulation_output(payload)

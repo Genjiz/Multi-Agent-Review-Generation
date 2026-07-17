@@ -29,7 +29,9 @@ class TestStartWorkbenchBat(unittest.TestCase):
         api_content = api_script.read_text(encoding="utf-8")
         ui_content = ui_script.read_text(encoding="utf-8")
 
-        self.assertIn("conda run -n mac_auto_review python scripts/run_workbench_api.py --host 127.0.0.1 --port 8000 --reload", api_content)
+        self.assertIn("C:\\ProgramData\\miniconda3\\Scripts\\conda.exe", api_content)
+        self.assertIn('"%CONDA_EXE%" run -n AutoReview python scripts/run_workbench_api.py --host 127.0.0.1 --port 8000 --reload', api_content)
+        self.assertNotIn("mac_auto_review", api_content)
         self.assertIn("npm --prefix workbench_ui run dev -- --host 127.0.0.1 --port 5173", ui_content)
 
 

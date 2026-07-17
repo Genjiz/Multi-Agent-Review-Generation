@@ -19,20 +19,26 @@ from review_pipeline.runtime_env import load_dotenv_if_exists
 
 
 EXPERT_DIMENSION_KEYS = (
-    "cross_paper_synthesis",
-    "grounding",
+    "research_inspiration_value",
+    "reading_efficiency_gain",
     "scholarly_support_value",
 )
 EXPERT_DIMENSION_LABEL_ALIASES = {
-    "跨文献综合质量": "cross_paper_synthesis",
-    "事实依据充分性": "grounding",
+    "研究启发价值": "research_inspiration_value",
+    "阅读效率增益": "reading_efficiency_gain",
     "科研辅助价值": "scholarly_support_value",
 }
-LEGACY_EXPERT_DIMENSION_KEYS = ("research_gap_quality",)
+LEGACY_EXPERT_DIMENSION_KEYS = (
+    "research_gap_quality",
+    "cross_paper_synthesis",
+    "grounding",
+)
 LEGACY_EXPERT_DIMENSION_LABEL_ALIASES = {
     "研究空白提炼质量": "research_gap_quality",
+    "跨文献综合质量": "cross_paper_synthesis",
+    "事实依据充分性": "grounding",
 }
-EXPERT_PROMPT_VERSION = "v2"
+EXPERT_PROMPT_VERSION = "v3"
 EXPERT_AGENT_NAME = "review_expert_simulation"
 DEFAULT_EXPERT_MAX_RETRIES = 0
 DEFAULT_EXPERT_TIMEOUT_SECONDS = 180.0
@@ -215,7 +221,7 @@ def _normalize_dimension_mapping(raw_mapping: object, field_name: str) -> dict[s
     for raw_key, value in raw_mapping.items():
         if _is_legacy_dimension_key(raw_key):
             raise ValueError(
-                "Expert simulation output contains legacy dimension research_gap_quality; rerun with rubric v2"
+                "Expert simulation output contains legacy or absolute-judge dimension; rerun with rubric v3"
             )
         key = _resolve_dimension_key(raw_key)
         if key is None:
@@ -292,13 +298,13 @@ def _mock_expert_simulation_output(*, topic_id: str, candidate_id: str, judge_pr
         "topic_id": topic_id,
         "candidate_id": candidate_id,
         "scores": {
-            "cross_paper_synthesis": 8,
-            "grounding": 8,
+            "research_inspiration_value": 8,
+            "reading_efficiency_gain": 8,
             "scholarly_support_value": 8,
         },
         "dimension_reasons": {
-            "cross_paper_synthesis": "mock 综合评价。",
-            "grounding": "mock 依据充分性评价。",
+            "research_inspiration_value": "mock 研究启发价值评价。",
+            "reading_efficiency_gain": "mock 阅读效率增益评价。",
             "scholarly_support_value": "mock 科研辅助价值评价。",
         },
         "overall_summary": "mock expert simulation output.",

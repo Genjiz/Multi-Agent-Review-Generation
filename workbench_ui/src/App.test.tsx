@@ -16,7 +16,7 @@ beforeEach(() => {
               {
                 id: "preprocessing",
                 title: "预处理",
-                description: "准备 topic 输入、研究亮点工件与离线 R3/R5 响应。",
+                description: "准备 topic 论文语料、研究亮点逐篇表征缓存与正式表征包。",
                 order: 1
               },
               {
@@ -41,9 +41,9 @@ beforeEach(() => {
             tasks: [
               {
                 id: "xlsx_to_papers",
-                title: "重建 papers.jsonl",
+                title: "生成/更新标准论文语料",
                 group: "preprocessing",
-                description: "基于当前 topic 托管的 source_table.xlsx 重建 papers.jsonl。",
+                description: "基于当前 topic 托管的 source_table.xlsx 生成或更新标准论文记录 papers.jsonl。",
                 parameters: []
               },
               {
@@ -220,5 +220,5 @@ test("renders task groups as top-level panels instead of one task console", asyn
   fireEvent.click(screen.getByRole("button", { name: /评测/i }));
 
   expect((await screen.findAllByText("运行综述绝对评分")).length).toBeGreaterThan(0);
-  expect(screen.queryByText("重建 papers.jsonl")).not.toBeInTheDocument();
+  expect(screen.queryByText("生成/更新标准论文语料")).not.toBeInTheDocument();
 });

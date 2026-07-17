@@ -28,7 +28,7 @@
 13. [13_model_level_results.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/13_model_level_results.md)：生成模型层面的结果补充分析。
 14. [14_combined_condition_analysis.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/14_combined_condition_analysis.md)：合并实验组合主效应与边际均值补充分析。
 15. [15_candidate_level_condition_results.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/15_candidate_level_condition_results.md)：以每篇候选综述为观测单元的实验组合级补充分析。
-16. [16_expert_simulation_analysis.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/16_expert_simulation_analysis.md)：模拟专家评价的抽样结果、实验组合差异、评价器风格与大模型多维评分对照的补充分析。
+16. [16_expert_simulation_analysis.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/16_expert_simulation_analysis.md)：模拟专家评价的全量结果、实验组合差异、评价器风格与大模型多维评分对照的补充分析。
 17. [18_general_academic_writing_constraints.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/18_general_academic_writing_constraints.md)：论文相关材料的通用学术写作约束。
 18. [19_jqxb_paper_specific_constraints.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/19_jqxb_paper_specific_constraints.md)：当前《情报学报》论文的专用写作约束。
 19. [templates/论文模板_中文.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/templates/论文模板_中文.docx)：中文论文模板原件。
@@ -42,8 +42,8 @@
 3. 第二章已删除正文元话语，并将多阶段写作框架的相关表述收束为机制性假设，而非预设性结论。
 4. 方法与实验部分已统一使用自然语言描述研究亮点输入设定，不再突出内部实现术语。
 5. 图 1 与图 2 已插入主稿和 `.docx` 成稿，图 3 当前不作为正式结果图保留。
-6. 第四、五章当前采用“大模型多维评分主线 + 固定样本模拟专家评价补充证据”的写法；引用审计仍不进入正文正式结果层。
-7. 主稿已统一采用“综述自动生成”“实验组合”“评价器”等口径，`4.4` 已补入模拟专家评价维度表，`5.4` 已补入“中间态权衡”案例与流程改进展望。
+6. 第四、五章当前采用“大模型多维评分主线 + 全量模拟专家评价补充证据”的写法；引用审计仍不进入正文正式结果层。
+7. 主稿已统一采用“综述自动生成”“实验组合”“评价器”等口径，`4.4` 已补入模拟专家评价维度表，`5.4` 已将典型案例表重构为“大模型多维评分 + 模拟专家评价”的两类证据对照，并保留“中间态权衡”案例与流程改进展望。
 8. `18_general_academic_writing_constraints.md` 与 `19_jqxb_paper_specific_constraints.md` 现作为后续论文改写的优先规范来源。
 9. 模型级结果、合并主效应和候选综述级复核结果继续作为补充分析材料保留，不直接改写为正文独立结果板块。
 10. `.docx` 成稿将继续同步到 `多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx`；后续主要剩作者、基金等元数据与全篇通排。

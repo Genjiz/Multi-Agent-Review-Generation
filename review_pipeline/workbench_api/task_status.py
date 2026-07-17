@@ -135,7 +135,7 @@ def _xlsx_status(repo_root: Path, task_runner: InMemoryTaskRunner, paths: TopicP
         updated_at = _iso_from_mtime(paths.papers_path)
     elif papers_exists:
         status = "stale"
-        summary = "source_table.xlsx 更新后尚未重建 papers.jsonl。"
+        summary = "source_table.xlsx 更新后尚未重新生成标准论文语料。"
         updated_at = _iso_from_mtime(paths.papers_path)
     elif source_exists:
         status = "pending"
@@ -171,19 +171,19 @@ def _highlight_build_status(repo_root: Path, task_runner: InMemoryTaskRunner, pa
     manifest_mtime = _mtime(paths.highlight_manifest_path)
     if manifest_mtime is not None and papers_mtime is not None and manifest_mtime < papers_mtime:
         status = "stale"
-        summary = "papers.jsonl 更新后尚未重建研究亮点工件。"
+        summary = "papers.jsonl 更新后尚未重建研究亮点表征包。"
         updated_at = _iso_from_mtime(paths.highlight_manifest_path)
     elif manifest_mtime is not None:
         status = "completed"
-        summary = "研究亮点工件已就绪。"
+        summary = "研究亮点表征包已就绪。"
         updated_at = _iso_from_mtime(paths.highlight_manifest_path)
     elif paths.papers_path.exists():
         status = "pending"
-        summary = "尚未生成研究亮点工件。"
+        summary = "尚未构建研究亮点表征包。"
         updated_at = _iso_from_mtime(paths.papers_path)
     else:
         status = "pending"
-        summary = "缺少 papers.jsonl，暂时无法构建研究亮点工件。"
+        summary = "缺少 papers.jsonl，暂时无法构建研究亮点表征包。"
         updated_at = None
 
     return {
@@ -225,7 +225,7 @@ def _response_variant_status(
         return {
             "representation": representation,
             "status": "pending",
-            "summary": "缺少 papers.jsonl，暂时无法生成响应。",
+            "summary": "缺少 papers.jsonl，暂时无法生成逐篇表征缓存。",
             "updated_at_utc": None,
             "input_path": _relative_to_repo(repo_root, paths.papers_path),
             "output_path": _relative_to_repo(repo_root, output_dir),
@@ -240,19 +240,19 @@ def _response_variant_status(
 
     if generated_count == 0:
         status = "pending"
-        summary = f"{representation.upper()} 响应尚未生成。"
+        summary = f"{representation.upper()} 逐篇表征缓存尚未生成。"
         updated_at = None
     elif total_papers > 0 and generated_count < total_papers:
         status = "pending"
-        summary = f"{representation.upper()} 响应未完成：{generated_count}/{total_papers}。"
+        summary = f"{representation.upper()} 逐篇表征缓存未完成：{generated_count}/{total_papers}。"
         updated_at = datetime.fromtimestamp(output_mtime, tz=timezone.utc).isoformat() if output_mtime else None
     elif output_mtime is not None and papers_mtime is not None and output_mtime < papers_mtime:
         status = "stale"
-        summary = f"{representation.upper()} 响应早于当前 papers.jsonl，需要重跑。"
+        summary = f"{representation.upper()} 逐篇表征缓存早于当前 papers.jsonl，需要重跑。"
         updated_at = datetime.fromtimestamp(output_mtime, tz=timezone.utc).isoformat()
     else:
         status = "completed"
-        summary = f"{representation.upper()} 响应已生成完成。"
+        summary = f"{representation.upper()} 逐篇表征缓存已生成完成。"
         updated_at = datetime.fromtimestamp(output_mtime, tz=timezone.utc).isoformat() if output_mtime else None
 
     return {
@@ -291,11 +291,11 @@ def _highlight_response_status(repo_root: Path, task_runner: InMemoryTaskRunner,
     )
     status = _aggregate_status([r3_status["status"], r5_status["status"]])
     summary_map = {
-        "running": "当前正在生成研究亮点响应。",
-        "failed": "最近一次研究亮点响应生成失败，请查看日志。",
-        "stale": "至少有一个研究亮点响应已过期，需要重跑。",
-        "pending": "仍有研究亮点响应未生成完成。",
-        "completed": "R3/R5 研究亮点响应已就绪。",
+        "running": "当前正在生成研究亮点逐篇表征缓存。",
+        "failed": "最近一次研究亮点逐篇表征缓存生成失败，请查看日志。",
+        "stale": "至少有一个研究亮点逐篇表征缓存已过期，需要重跑。",
+        "pending": "仍有研究亮点逐篇表征缓存未生成完成。",
+        "completed": "R3/R5 逐篇表征缓存已就绪。",
     }
 
     updated_times = [value for value in [r3_status["updated_at_utc"], r5_status["updated_at_utc"]] if value]

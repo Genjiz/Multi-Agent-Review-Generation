@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-from statistics import mean, stdev
+from statistics import mean
 from pathlib import Path
 from typing import Any
 
@@ -12,31 +12,9 @@ from review_pipeline.evaluation.expert_simulation import EXPERT_DIMENSION_KEYS, 
 from review_pipeline.run_paths import infer_runs_root_from_summary_path, resolve_topic_summaries_dir_from_runs_root
 
 
-def select_representative_candidates(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """按条件抽取 8 个中位样本与 4 个高风险样本。"""
-    candidate_rows = _summarize_candidate_rows(rows)
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for row in candidate_rows:
-        grouped.setdefault(str(row["condition_id"]), []).append(row)
-
-    selected: list[dict[str, Any]] = []
-    for condition_id in sorted(grouped.keys()):
-        items = list(grouped[condition_id])
-        median_rows = _select_condition_medians(items)
-        selected.extend(median_rows)
-
-        selected_keys = {
-            (str(row["run_id"]), str(row["candidate_id"]))
-            for row in median_rows
-        }
-        remaining = [
-            row
-            for row in items
-            if (str(row["run_id"]), str(row["candidate_id"])) not in selected_keys
-        ]
-        if remaining:
-            selected.append(_select_high_risk_candidate(remaining))
-    return selected
+def build_expert_simulation_candidates(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """从主 judge 分数表按候选综述去重，保留全量专家模拟评价清单。"""
+    return _summarize_candidate_rows(rows)
 
 
 def run_expert_simulation_matrix(
@@ -47,9 +25,9 @@ def run_expert_simulation_matrix(
     use_mock: bool = False,
     output_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """选择代表样本并批量运行专家角色模拟评价。"""
+    """对主 judge 分数表中的全量候选批量运行专家角色模拟评价。"""
     judge_rows = _read_csv_rows(judge_scores)
-    selected_rows = select_representative_candidates(judge_rows)
+    candidate_rows = build_expert_simulation_candidates(judge_rows)
     topic_id = _infer_single_topic_id(judge_rows)
     if output_dir is not None:
         root = Path(output_dir).resolve()
@@ -58,13 +36,9 @@ def run_expert_simulation_matrix(
         runs_root = infer_runs_root_from_summary_path(judge_scores, topic_id)
         root = resolve_topic_summaries_dir_from_runs_root(runs_root, topic_id)
     root.mkdir(parents=True, exist_ok=True)
-    selection_csv_path = root / "llm_expert_simulation_selected_candidates.csv"
-    selection_json_path = root / "llm_expert_simulation_selected_candidates.json"
-    _write_rows(selection_csv_path, selected_rows)
-    selection_json_path.write_text(json.dumps(selected_rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     rows: list[dict[str, Any]] = []
-    for row in selected_rows:
+    for row in candidate_rows:
         for judge_profile in judge_profiles:
             result = run_expert_simulation(
                 config_path=Path(config_path).resolve(),
@@ -84,7 +58,6 @@ def run_expert_simulation_matrix(
                     "generator_profile": str(row["generator_profile"]),
                     "condition_id": str(row["condition_id"]),
                     "judge_profile": str(judge_profile),
-                    "selection_reason": str(row["selection_reason"]),
                     "overall_mean": float(payload["overall_mean"]),
                     **{key: float(payload["scores"][key]) for key in EXPERT_DIMENSION_KEYS},
                 }
@@ -97,10 +70,7 @@ def run_expert_simulation_matrix(
     return {
         "csv_path": csv_path,
         "json_path": json_path,
-        "selection_csv_path": selection_csv_path,
-        "selection_json_path": selection_json_path,
         "rows": rows,
-        "selected_rows": selected_rows,
     }
 
 
@@ -119,8 +89,6 @@ def _summarize_candidate_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]
     for group_rows in grouped.values():
         first = group_rows[0]
         overall_values = [float(row["overall_mean"]) for row in group_rows]
-        grounding_values = [_coerce_float(row.get("grounding")) for row in group_rows]
-        coverage_values = [_coerce_float(row.get("coverage")) for row in group_rows]
         summary = {
             "run_id": str(first.get("run_id") or ""),
             "candidate_id": str(first.get("candidate_id") or ""),
@@ -129,100 +97,17 @@ def _summarize_candidate_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]
             "condition_id": str(first.get("condition_id") or ""),
             "review_file": str(first.get("review_file") or ""),
             "overall_mean": mean(overall_values),
-            "judge_std": stdev(overall_values) if len(overall_values) > 1 else 0.0,
-            "grounding_mean": _mean_or_default(grounding_values, default=10.0),
-            "coverage_mean": _mean_or_default(coverage_values, default=10.0),
         }
         summaries.append(summary)
-    return summaries
-
-
-def _select_condition_medians(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    ordered = sorted(items, key=lambda item: (float(item["overall_mean"]), str(item["candidate_id"])))
-    if not ordered:
-        return []
-
-    target_count = min(2, len(ordered))
-    condition_median = float(ordered[len(ordered) // 2]["overall_mean"])
-    ranked = sorted(
-        ordered,
+    return sorted(
+        summaries,
         key=lambda item: (
-            abs(float(item["overall_mean"]) - condition_median),
-            float(item["judge_std"]),
+            str(item["condition_id"]),
+            str(item["generator_profile"]),
+            str(item["run_id"]),
             str(item["candidate_id"]),
         ),
     )
-    selected: list[dict[str, Any]] = []
-    used_generators: set[str] = set()
-    available_generators = {str(item["generator_profile"]) for item in ordered}
-    for item in ranked:
-        generator = str(item["generator_profile"])
-        if generator in used_generators and (available_generators - used_generators):
-            continue
-        enriched = dict(item)
-        enriched["selection_reason"] = "condition_median"
-        selected.append(enriched)
-        used_generators.add(generator)
-        if len(selected) == target_count:
-            break
-
-    if len(selected) < target_count:
-        selected_keys = {
-            (str(row["run_id"]), str(row["candidate_id"]))
-            for row in selected
-        }
-        for item in ranked:
-            item_key = (str(item["run_id"]), str(item["candidate_id"]))
-            if item_key in selected_keys:
-                continue
-            enriched = dict(item)
-            enriched["selection_reason"] = "condition_median"
-            selected.append(enriched)
-            if len(selected) == target_count:
-                break
-    return selected
-
-
-def _select_high_risk_candidate(items: list[dict[str, Any]]) -> dict[str, Any]:
-    ranked = sorted(
-        items,
-        key=lambda item: (
-            -_risk_score(item),
-            float(item["grounding_mean"]),
-            -float(item["judge_std"]),
-            float(item["coverage_mean"]),
-            str(item["candidate_id"]),
-        ),
-    )
-    chosen = dict(ranked[0])
-    chosen["selection_reason"] = "high_risk"
-    chosen["risk_score"] = _risk_score(chosen)
-    return chosen
-
-
-def _risk_score(item: dict[str, Any]) -> float:
-    return (
-        (10.0 - float(item["grounding_mean"]))
-        + float(item["judge_std"])
-        + 0.5 * (10.0 - float(item["coverage_mean"]))
-    )
-
-
-def _coerce_float(value: object) -> float | None:
-    text = str(value or "").strip()
-    if not text:
-        return None
-    try:
-        return float(text)
-    except ValueError:
-        return None
-
-
-def _mean_or_default(values: list[float | None], *, default: float) -> float:
-    numeric_values = [value for value in values if value is not None]
-    if not numeric_values:
-        return default
-    return mean(numeric_values)
 
 
 def _infer_single_topic_id(rows: list[dict[str, Any]]) -> str:

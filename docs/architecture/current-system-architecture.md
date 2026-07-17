@@ -36,7 +36,7 @@
 
 当前代码直接围绕以下研究对象工作：
 
-1. 输入按 topic 目录组织；对于通过 workbench 新上传的 topic，原始表格托管为 `data/topics/<topic_id>/source_table.xlsx`，主流程消费文件为同目录下的 `papers.jsonl`
+1. 输入按 topic 目录组织；截至 2026-07-17，仓库内已整理的数据目录采用 `data/topics/<topic_id>_<topic_name>/` 物理命名。现有 workbench 与 runtime 仍按 `data/topics/<topic_id>/` 派生路径，相关解析尚待后续重构；通过当前 workbench 新上传的 topic 仍会按旧规则托管 `source_table.xlsx` 并生成同目录下的 `papers.jsonl`
 2. 当前通过仓库内转换脚本生成的单篇论文记录会包含 `paper_id / title / abstract / author_highlights / auto_highlights / metadata / reference_entry`
 3. 输出是最终综述、`claim_citation`、`reference_registry` 与审计结果
 4. 当前最稳定、最明确落地的实验变量是 `architecture + representation + injection_mode` 组合；多智能体运行时会把它解析为 resolved `highlight_strategy`
@@ -125,7 +125,7 @@
 | 研究与目标规范 | `docs/plans/` | 研究问题、正式实验设计、目标态实现规范 |
 | 当前实现文档 | `docs/architecture/` | 当前真实架构、数据流、模块职责、限制 |
 | 运行配置 | `configs/run.yaml` | 当前承载稳定运行配置；高频实验轴通过 Workbench 任务表单或 CLI override 注入 |
-| 输入数据 | `data/topics/<topic_id>/` | `source_table.xlsx`、`papers.jsonl`、预计算 `highlight_representations/` 与 topic 数据 |
+| 输入数据 | 当前整理目录：`data/topics/<topic_id>_<topic_name>/`；现有代码假设：`data/topics/<topic_id>/` | `source_table.xlsx`、`papers.jsonl`、预计算 `highlight_representations/` 与 topic 数据；目录解析迁移尚未实施 |
 | Prompt 层 | `prompts/*.md` | 6 个 agent 与单智能体基线的行为约束与输出要求 |
 | Schema 层 | `schemas/*.schema.json` | 由合同模型导出的兼容 schema 快照，供运行时校验链读取 |
 | 运行包层 | `review_pipeline/` | 当前主流程与可复用运行时逻辑 |
@@ -189,8 +189,8 @@ phase-2 完成后，当前包层已经形成以下结构：
 | `scripts/llm_adapter.py` | 保留旧导入路径 | `review_pipeline/llm/adapter.py` |
 | `scripts/schema_runtime_validator.py` | 保留旧导入路径 | `review_pipeline/validation/schema_runtime.py` |
 | `scripts/build_reference_registry.py` | 保留 CLI 与旧导入路径 | `review_pipeline/data/reference_registry.py` |
-| `scripts/build_highlight_representation.py` | 研究亮点工件构建 CLI | `review_pipeline/highlight_representation/*.py` |
-| `scripts/generate_highlight_responses.py` | 逐篇生成 `R3/R5` 离线响应目录 | `review_pipeline/highlight_representation/generator.py` |
+| `scripts/build_highlight_representation.py` | 研究亮点表征包构建 CLI | `review_pipeline/highlight_representation/*.py` |
+| `scripts/generate_highlight_responses.py` | 逐篇生成 `R3/R5` 表征缓存目录 | `review_pipeline/highlight_representation/generator.py` |
 | `scripts/run_review_absolute_judge.py` | 主 judge CLI 入口 | `review_pipeline/evaluation/absolute_judge.py` |
 | `scripts/run_generation_matrix.py` | 生成矩阵 CLI 入口 | `review_pipeline/experiments/generation_matrix.py` |
 | `scripts/run_judge_matrix.py` | 主 judge 矩阵 CLI 入口 | `review_pipeline/experiments/judge_matrix.py` |
@@ -204,7 +204,7 @@ phase-2 完成后，当前包层已经形成以下结构：
 | 脚本 | 当前职责 |
 |---|---|
 | `scripts/build_highlight_representation.py` | 构建 `R1/R3/R5` 研究亮点表征工件，并落盘 `manifest.json` |
-| `scripts/generate_highlight_responses.py` | 逐篇调用模型生成 `R3/R5` 离线响应文件，供后续聚合 |
+| `scripts/generate_highlight_responses.py` | 逐篇调用模型生成 `R3/R5` 表征缓存文件，供后续聚合 |
 | `scripts/convert_xlsx_to_papers_jsonl.py` | 将 Excel 论文表清洗为 `papers.jsonl`，并同时落盘 `author_highlights` 与兼容字段 `auto_highlights` |
 | `scripts/freeze_config.py` | 兼容 / 调试 CLI wrapper，转调包内 `review_pipeline.run_manifest` 写出 `manifest.json` |
 
@@ -242,13 +242,13 @@ phase-2 完成后，当前包层已经形成以下结构：
 当前推荐主流程入口命令是：
 
 ```powershell
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml
+conda run --no-capture-output -n AutoReview python -m review_pipeline --run-config configs/run.yaml
 ```
 
 兼容命令仍可使用：
 
 ```powershell
-conda run -n mac_auto_review python scripts/run_pipeline.py --run-config configs/run.yaml
+conda run -n AutoReview python scripts/run_pipeline.py --run-config configs/run.yaml
 ```
 
 实际执行路径如下：
@@ -313,7 +313,7 @@ run.yaml + runtime experiment override + .env + prompts + schemas + papers.jsonl
 当前单智能体基线使用独立入口：
 
 ```powershell
-conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation none
+conda run -n AutoReview python scripts/run_single_agent_baseline.py --run-config configs/run.yaml --representation none
 ```
 
 实际执行路径如下：
@@ -517,7 +517,7 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 2. 可通过 `--representations r1 r3 r5` 一次性批量构建多个表征
 3. `scripts/generate_highlight_responses.py` 可按论文逐篇调用模型，分别生成 `r3_responses/` 与 `r5_responses/`
 4. 若模型输出不满足约定 JSON 合同，生成器会对该论文重试，而不是做输出形状兼容；已存在的 `<paper_id>.json` 默认会被跳过，便于断点续跑
-5. 构建 `R3/R5` 时，分别从 `--r3-response-dir` / `--r5-response-dir` 读取按 `<paper_id>.json` 命名的离线响应并聚合
+5. 构建 `R3/R5` 时，分别从 `--r3-response-dir` / `--r5-response-dir` 读取按 `<paper_id>.json` 命名的逐篇表征缓存并聚合
 6. 每次运行都会重写 `manifest.json`，其中 `artifacts` 仅记录本次实际落盘的 representation
 
 ### 9.3 `reference_registry`
@@ -591,9 +591,8 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 2. `reference_consistency_report.json`
 3. `runs/topics/<topic_id>/summaries/experiment_run_registry.csv`
 4. `runs/topics/<topic_id>/summaries/judge_absolute_scores.csv`
-5. `runs/topics/<topic_id>/summaries/llm_expert_simulation_selected_candidates.csv`
-6. `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.csv`
-7. `runs/topics/<topic_id>/summaries/aggregated/experiment_summary.json`
+5. `runs/topics/<topic_id>/summaries/llm_expert_simulation_scores.csv`
+6. `runs/topics/<topic_id>/summaries/aggregated/experiment_summary.json`
 
 ---
 
@@ -663,15 +662,15 @@ conda run -n mac_auto_review python scripts/run_single_agent_baseline.py --run-c
 已验证的命令包括：
 
 ```powershell
-conda run -n mac_auto_review python -m unittest discover -s tests -p "test_*.py"
-conda run --no-capture-output -n mac_auto_review python scripts/run_pipeline.py --run-config configs/run.yaml --mock
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/run.yaml --mock
-conda run -n mac_auto_review python scripts/convert_xlsx_to_papers_jsonl.py --input-xlsx 论文详细数据_筛选后_50篇.xlsx --output-jsonl data/topics/topic_001/papers.jsonl
-conda run -n mac_auto_review python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r3 --output-dir data/topics/topic_001/highlight_representations/r3_responses
-conda run -n mac_auto_review python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r5 --output-dir data/topics/topic_001/highlight_representations/r5_responses
-conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations
-conda run -n mac_auto_review python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations --representations r1 r3 r5 --r3-response-dir data/topics/topic_001/highlight_representations/r3_responses --r5-response-dir data/topics/topic_001/highlight_representations/r5_responses
-conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run-config configs/_tmp_dev_topic001_live_20260403.yaml
+conda run -n AutoReview python -m unittest discover -s tests -p "test_*.py"
+conda run --no-capture-output -n AutoReview python scripts/run_pipeline.py --run-config configs/run.yaml --mock
+conda run --no-capture-output -n AutoReview python -m review_pipeline --run-config configs/run.yaml --mock
+conda run -n AutoReview python scripts/convert_xlsx_to_papers_jsonl.py --input-xlsx 论文详细数据_筛选后_50篇.xlsx --output-jsonl data/topics/topic_001/papers.jsonl
+conda run -n AutoReview python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r3 --output-dir data/topics/topic_001/highlight_representations/r3_responses
+conda run -n AutoReview python scripts/generate_highlight_responses.py --run-config configs/run.yaml --representation r5 --output-dir data/topics/topic_001/highlight_representations/r5_responses
+conda run -n AutoReview python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations
+conda run -n AutoReview python scripts/build_highlight_representation.py --topic-id topic_001 --papers-file data/topics/topic_001/papers.jsonl --output-dir data/topics/topic_001/highlight_representations --representations r1 r3 r5 --r3-response-dir data/topics/topic_001/highlight_representations/r3_responses --r5-response-dir data/topics/topic_001/highlight_representations/r5_responses
+conda run --no-capture-output -n AutoReview python -m review_pipeline --run-config configs/_tmp_dev_topic001_live_20260403.yaml
 ```
 
 ---
@@ -771,15 +770,16 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 5. 前端开发态通过 `workbench_ui/vite.config.ts` 将 `/api` 代理到 `http://127.0.0.1:8000`
 6. 仓库根目录提供 `start_workbench.bat` 作为 Windows 本地便捷启动入口，会分别拉起后端和前端开发服务器，并自动打开工作台页面
 7. 为了规避 Windows 批处理对复杂嵌套命令的解析问题，`start_workbench.bat` 内部会转调 `scripts/start_workbench_api.bat` 与 `scripts/start_workbench_ui.bat`
-8. 工作台默认首先进入配置页，而不是任一任务入口
-9. 配置页当前只读展示运行配置摘要，不再提供 `run.yaml` 写回表单
-10. 配置页“运行配置摘要”只展示 `project.run_id`、`runtime.llm.profile/model`、`input.topic_id/papers_file` 与 `validation.thresholds.*`
-11. `runtime.llm.base_url / api_key_env` 由 `.env` 模型档案控制，不在前端页面编辑
-12. `experiment.architecture / representation / injection_mode` 不再保存在配置页本地状态，而是由四个顶层任务入口中的具体任务表单提供
-13. 配置页新增“表格 Topic”面板，支持上传 `.xlsx`、为每次上传创建新的 `topic_id`、托管 `source_table.xlsx`、生成 `papers.jsonl`，并在 topic 列表中执行“设为当前输入”
-14. 后端新增 `/api/topics`、`/api/topics/upload` 与 `/api/topics/{topic_id}/activate`，用于 topic 托管、状态读取与当前输入切换
-15. `runtime.llm.provider`、`runtime.llm.adapter`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents`、`graph.revision_loops`、`runtime.orchestrator.*` 与 `outputs` 当前只出现在“未启用配置”只读诊断区
-16. 其中 `graph.enabled_agents` 当前并不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
+8. `scripts/start_workbench_api.bat` 优先解析 PATH 中的 Conda；当前 CMD 未初始化 Conda 时，回退到 `C:\ProgramData\miniconda3\Scripts\conda.exe`
+9. 工作台默认首先进入配置页，而不是任一任务入口
+10. 配置页当前只读展示运行配置摘要，不再提供 `run.yaml` 写回表单
+11. 配置页“运行配置摘要”只展示 `project.run_id`、`runtime.llm.profile/model`、`input.topic_id/papers_file` 与 `validation.thresholds.*`
+12. `runtime.llm.base_url / api_key_env` 由 `.env` 模型档案控制，不在前端页面编辑
+13. `experiment.architecture / representation / injection_mode` 不再保存在配置页本地状态，而是由四个顶层任务入口中的具体任务表单提供
+14. 配置页新增“表格 Topic”面板，支持上传 `.xlsx`、为每次上传创建新的 `topic_id`、托管 `source_table.xlsx`、生成 `papers.jsonl`，并在 topic 列表中执行“设为当前输入”
+15. 后端新增 `/api/topics`、`/api/topics/upload` 与 `/api/topics/{topic_id}/activate`，用于 topic 托管、状态读取与当前输入切换
+16. `runtime.llm.provider`、`runtime.llm.adapter`、`experiment.highlight_strategy.strategy_id/source/notes`、`graph.enabled_agents`、`graph.revision_loops`、`runtime.orchestrator.*` 与 `outputs` 当前只出现在“未启用配置”只读诊断区
+17. 其中 `graph.enabled_agents` 当前并不是稳定可用的执行图裁剪入口；当前主流程仍由 `review_pipeline/orchestrator.py` 固定顺序调用 6 个 agent
 
 ### 2026-04-26 工作台收口修正
 
@@ -788,7 +788,7 @@ conda run --no-capture-output -n mac_auto_review python -m review_pipeline --run
 1. 工作台默认首页是配置页，不是任一任务入口。
 2. 配置页只读展示运行配置摘要、表格 Topic 和未启用配置诊断，不再保存模型、输入或实验组合字段。
 3. 原任务操作台已拆为“预处理 / 综述生成 / 评测 / 维护与校验”四个顶层入口，并与“配置 / 实验对比台 / 运行结果”平级。
-4. 预处理入口包括：`重建 papers.jsonl`、研究亮点工件构建、`R3/R5` 研究亮点响应生成。
+4. 预处理入口包括：`生成/更新标准论文语料`、`R3/R5` 逐篇表征缓存生成、研究亮点表征包构建。
 5. 综述生成入口包括：主流程运行、单智能体基线运行、单 agent 回放。
 6. 评测入口包括：`review_absolute_judge` 与 `llm_expert_simulation`。
 7. 维护与校验入口包括：`validate_claim_citation`、`validate_reference_consistency`、运行时 schema 导出、agent 合同文档导出。
@@ -824,7 +824,6 @@ runs/
       summaries/
         experiment_run_registry.csv
         judge_absolute_scores.csv
-        llm_expert_simulation_selected_candidates.csv
         llm_expert_simulation_scores.csv
         aggregated/
         logs/
@@ -904,16 +903,16 @@ runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/
 6. `TaskWorkbenchPage` 接收当前顶层入口的 `groupId`，只展示该组任务；页面内 topic 切换会复用 `/api/topics/{topic_id}/activate`，因此任务页选择的 topic 会同步成为当前输入。
 7. `TaskCatalogNav` 左侧渲染当前入口对应的 catalog group 与任务，并显示状态徽标。
 8. `TaskFormPanel` 只渲染当前任务自己的参数；原配置页实验组合状态已移除。
-9. `highlight_response_generate` 的 UI 当前保留 `run_config / llm_profile / representation`，并按 `representation` 展示 `r3/r5` 子状态。
+9. `highlight_response_generate` 的 UI 当前只保留 `llm_profile / representation`，`run_config` 使用后端默认的 `configs/run.yaml`，并按 `representation` 展示 `r3/r5` 子状态。
 10. `pipeline_run` 与 `single_agent_baseline_run` 分别在任务内选择 `llm_profile`、表征方式、运行 id 与 mock 开关；多智能体额外选择 `injection_mode`。
 11. `review_absolute_judge` 可基于 run 目录自动派生 `review_file / reference_registry / candidate_id / condition_id`；`llm_expert_simulation` 默认消费 `runs/topics/<topic_id>/summaries/judge_absolute_scores.csv`。
 12. 维护校验任务默认输入输出路径从当前 topic 下的默认 workbench 多智能体运行目录派生。
 
 当前状态判定链路为：
 
-1. `重建 papers.jsonl`：`source_table.xlsx -> papers.jsonl`
-2. `构建研究亮点工件`：`papers.jsonl -> highlight_representations/manifest.json`
-3. `生成 R3/R5 响应`：`papers.jsonl -> highlight_representations/<representation>_responses/`
+1. `生成/更新标准论文语料`：`source_table.xlsx -> papers.jsonl`
+2. `生成 R3/R5 逐篇表征缓存`：`papers.jsonl -> highlight_representations/<representation>_responses/`
+3. `构建研究亮点表征包`：`papers.jsonl -> highlight_representations/manifest.json`
 4. `运行主流程`：`papers.jsonl -> runs/topics/<topic_id>/multi_agent/<run_id>/run_index.json`
 
 ## 2026-04-14 Planner / Highlight 收口结果补充
@@ -940,7 +939,7 @@ runs/topics/<topic_id>/single_agent/<base_run_id>__<representation>/
 截至 2026-04-20，评价链路又完成了以下收口：
 
 1. `review_pipeline/evaluation/absolute_judge.py` 已切换为 6 维、`1-10` 分制主 judge 协议，删除旧的“研究空白”评分维度。
-2. `review_pipeline/evaluation/expert_simulation.py` 已切换为 3 维、`1-10` 分制专家角色模拟评价协议，保留 `cross_paper_synthesis / grounding / scholarly_support_value`。
+2. `review_pipeline/evaluation/expert_simulation.py` 已切换为 3 维、`1-10` 分制专家角色模拟评价协议，维度为 `research_inspiration_value / reading_efficiency_gain / scholarly_support_value`；其中前两项偏专家读后主观判断，避免与主 judge 的 `cross_paper_synthesis / grounding` 绝对评分维度重叠。
 3. `prompts/review_absolute_judge.md` 与 `prompts/review_expert_simulation.md` 当前都会直接向模型暴露维度定义、评分锚点与操作规则，不再只依赖仓库文档描述 rubric。
-4. `review_pipeline/experiments/judge_matrix.py`、`review_pipeline/experiments/expert_simulation_matrix.py` 与聚合测试口径已同步到新维度集合。
+4. `review_pipeline/experiments/judge_matrix.py`、`review_pipeline/experiments/expert_simulation_matrix.py` 与聚合测试口径已同步到新维度集合；专家模拟矩阵自 2026-04-28 起直接评价主 judge 分数表中的全量候选，不再抽样，也不再落盘 `llm_expert_simulation_selected_candidates.*`。
 5. 旧协议下已落盘的 `runs/**/evaluation/*_absolute/`、`runs/**/evaluation/*_expert_simulation/`、旧根目录 `runs/judge_absolute_scores.*`、`runs/llm_expert_simulation_scores.*` 与 `runs/aggregated/` 当前应视为失效结果，必须清理后重跑，不能与新的 `runs/topics/<topic_id>/summaries/` 结果混用。

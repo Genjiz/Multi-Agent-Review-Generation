@@ -1,6 +1,6 @@
 {
   "registry_version": 1,
-  "source_papers_jsonl": "data/topics/topic_001/papers.jsonl",
+  "source_papers_jsonl": "data/topics/topic_001_自然语言处理关键任务与方法研究/papers.jsonl",
   "count": 50,
   "ordered_paper_ids": [
     "S0306457316306318",
