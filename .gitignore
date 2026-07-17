@@ -33,6 +33,8 @@ ENV/
 
 # Runtime artifacts
 runs/
+tmp/**
+!tmp/**/.gitignore
 .worktrees/
 *.log
 
@@ -42,7 +44,7 @@ runs/
 .DS_Store
 Thumbs.db
 ~$*.docx
-workbench_ui/node_modules/
+apps/workbench/frontend/node_modules/
 
 # Local AI / tool metadata
 .agent/
