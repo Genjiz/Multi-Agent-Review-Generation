@@ -25,6 +25,9 @@ from .contracts import StageContractError
 
 
 WorkflowContractError = StageContractError
+METHOD_ID = "highlight_aware_multi_agent"
+METHOD_KIND = "multi_agent"
+USES_HIGHLIGHTS = True
 AGENT_ORDER = (
     "planner",
     "comparator",

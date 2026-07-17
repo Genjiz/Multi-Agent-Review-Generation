@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "required": ["topic_id", "section_matrices", "evidence_bank"],
+  "properties": {
+    "topic_id": {"type": "string"},
+    "section_matrices": {"type": "array", "minItems": 1},
+    "evidence_bank": {"type": "array"}
+  }
+}
