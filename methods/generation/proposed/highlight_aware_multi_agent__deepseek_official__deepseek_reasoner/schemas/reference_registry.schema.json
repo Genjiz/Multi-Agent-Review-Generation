@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "required": ["ordered_paper_ids", "entries"],
+  "properties": {
+    "ordered_paper_ids": {"type": "array", "items": {"type": "string"}},
+    "entries": {"type": "object"}
+  }
+}

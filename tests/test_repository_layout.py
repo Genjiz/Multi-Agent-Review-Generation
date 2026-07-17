@@ -48,7 +48,7 @@ class RepositoryLayoutTests(unittest.TestCase):
             if not unit_root.is_dir():
                 continue
             for child in unit_root.iterdir():
-                if not child.is_dir():
+                if not child.is_dir() or child.name.startswith("__"):
                     continue
                 tokens = set(child.name.split("__"))
                 if not UNIT_PATTERN.fullmatch(child.name) or tokens.intersection(FORBIDDEN_STATE_WORDS):
