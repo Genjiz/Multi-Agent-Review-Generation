@@ -24,7 +24,7 @@ data/topics/index.json + topic 输入工件
 
 | 路径 | 当前职责 |
 |---|---|
-| `methods/generation/proposed/` | 本文提出的方法；当前是固定 R1 注入的六阶段 highlight-aware 多智能体流程 |
+| `methods/generation/proposed/` | 本文提出的方法；当前是固定 R1 注入的五阶段 highlight-aware 多智能体流程 |
 | `methods/generation/baselines/` | 多智能体无研究亮点、单智能体无研究亮点、单智能体带 R1 三类正式基线 |
 | `methods/generation/ablations/` | 消融分类已建立；当前没有已实现的正式消融单元 |
 | `methods/generation/shared/` | 主题解析、稳定记录身份、结果校验和提交等与模型无关的稳定模块 |
@@ -49,22 +49,22 @@ data/topics/index.json + topic 输入工件
 
 方法组合为：
 
-- `highlight_aware_multi_agent`：六阶段 proposed，固定加载 R1。
-- `multi_agent_no_highlight`：六阶段多智能体基线，不加载表征。
+- `highlight_aware_multi_agent`：五阶段 proposed，固定加载 R1。
+- `multi_agent_no_highlight`：五阶段多智能体基线，不加载表征。
 - `single_agent_no_highlight`：单次调用基线，不加载表征。
 - `single_agent_with_highlight`：单次调用基线，固定加载 R1。
 
 每个单元独立保留 `config.py`、`llm_client.py`、请求参数、重试和解析逻辑；没有统一模型客户端。单元入口只接收 `topic_id`、`record_id`，需要时允许显式重试损坏记录。
 
-### 4.1 proposed 六阶段流
+### 4.1 proposed 五阶段流
 
 DeepSeek proposed 当前固定顺序为：
 
 ```text
-planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor -> auditor
+planner -> comparator -> section_writer -> intro_conclusion_writer -> review_editor
 ```
 
-R1 研究亮点注入 planner、comparator、section writer、intro/conclusion writer 和 auditor；review editor 不接收 R1。六阶段输出由实验单元内 Pydantic 合同校验，快照由 `tools/exports/export_agent_contracts.py` 生成。
+R1 研究亮点注入 planner、comparator、section writer 和 intro/conclusion writer；review editor 不接收 R1。五阶段输出由实验单元内 Pydantic 合同校验，快照由 `tools/exports/export_agent_contracts.py` 生成。流程不调用独立审计智能体，正式提交由结构合同、正文长度、主张数量、注册引用和 citation map 等确定性校验控制。
 
 ### 4.2 正式生成结果
 
@@ -77,13 +77,12 @@ results/generation/<type>/<unit>/<topic_id>/
 ├── artifacts/<record_id>__reference_registry.json
 ├── artifacts/<record_id>__claim_citation.json
 ├── artifacts/<record_id>__citation_map.json
-├── artifacts/<record_id>__audit_summary.json
 └── stages/<record_id>__<stage>.json
 ```
 
-恢复内容先写入 `tmp/resume/generation/<unit>/<topic_id>/<record_id>/`。DeepSeek proposed 单元为每个阶段保存包含 prompt、输入和输出合同指纹的已校验检查点；指纹一致时重试复用，任一输入、prompt 或合同变化时只重跑受影响阶段及其下游。audit 失败的 bundle 只保留在恢复区供诊断，不提交 completed record。
+恢复内容先写入 `tmp/resume/generation/<unit>/<topic_id>/<record_id>/`。DeepSeek proposed 单元为五个阶段分别保存包含 prompt、输入和输出合同指纹的已校验检查点；指纹一致时重试复用，任一输入、prompt 或合同变化时只重跑受影响阶段及其下游。确定性校验未通过的 bundle 只保留在恢复区供诊断，不提交 completed record。
 
-所有必需工件通过校验后，正式工件逐项替换并最后写 completed record；有效 completed record 默认跳过。损坏记录默认报错，只有显式重试才会移入 `tmp/debug/quarantine/`。DeepSeek proposed 还会在 audit 前拒绝错误的 section 字段、空正文、过少可核查主张、过短终稿和被 editor 全部删除的 `@paper_id` 引用。
+所有必需工件通过校验后，正式工件逐项替换并最后写 completed record；有效 completed record 默认跳过。损坏记录默认报错，只有显式重试才会移入 `tmp/debug/quarantine/`。DeepSeek proposed 会在正式提交前拒绝错误的 section 字段、空正文、过少可核查主张、过短终稿和被 editor 全部删除的 `@paper_id` 引用。
 
 ## 5. 数据输入
 
@@ -134,12 +133,14 @@ DeepSeek、MiniMax、GLM relay、Qwen 和 Kimi relay 运行时不设置本机 HT
 
 ## 9. 已验证状态与限制
 
-截至 2026-07-18，已验证：
+截至 2026-07-20，已验证：
 
 - 12 个生成单元的入口、固定方法行为和配置身份测试。
 - 6 个 LLM 评估单元与 1 个无模型统计单元的离线测试。
 - `topic_001` 使用 50 篇真实输入和 fake client 的新 proposed 端到端回归。
 - Workbench 后端测试、前端 14 项测试和 TypeScript 生产构建。
 - Windows `AutoReview` 环境可通过绝对 Conda 路径启动，避免依赖 CMD 的 PATH 初始化。
+- DeepSeek official proposed 单元已使用五阶段恢复检查点正式提交 `topic_002/review_001`：终稿 4970 字符，登记 50 篇论文，包含 66 条主张和 47 个唯一正文引用；正文引用、claim-citation 与 citation map 均未出现未登记 ID。
+- `topic_002/review_001` 的正式目录包含 1 篇 review、1 条 completed record、3 个结构化 artifact 和 5 个 stage 文件，不包含 auditor 或 audit artifact；重复运行返回 `skipped`，前后 10 个文件的 SHA-256 均未变化。
 
-当前仍需以真实 DeepSeek 完成 `topic_002/review_001`，并在成功后验证重复执行跳过。真实调用已验证网络、配置和六阶段 JSON Schema 请求可达，但两次候选结果因 audit 或正文质量不合格未提交；修正后的重跑被外部数据发送安全审查拦截，需用户在知情后针对向 DeepSeek 发送 topic 数据再次授权。完成验收后再删除旧运行产物。
+旧 `runs/` 运行树已在上述正式结果验收后删除。当前生成质量门禁属于确定性结构与引用校验，不等同于事实正确性或证据蕴含判断；未来若引入会驱动受约束修订的证据核验智能体，应建立新的方法身份和实验单元。

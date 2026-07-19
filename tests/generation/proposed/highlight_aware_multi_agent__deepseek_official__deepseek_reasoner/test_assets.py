@@ -18,13 +18,11 @@ AGENT_NAMES = (
     "section_writer",
     "intro_conclusion_writer",
     "review_editor",
-    "auditor",
 )
 SCHEMA_NAMES = (
     "outline",
     "comparison_matrix",
     "claim_citation",
-    "audit_report",
     "reference_registry",
 )
 
@@ -38,6 +36,7 @@ class AssetTests(unittest.TestCase):
                 missing_or_empty.append(agent_name)
 
         self.assertEqual(missing_or_empty, [])
+        self.assertFalse((UNIT_ROOT / "prompts" / "auditor.md").exists())
 
     def test_schema_snapshots_are_valid_json_objects(self) -> None:
         invalid = []
@@ -51,6 +50,7 @@ class AssetTests(unittest.TestCase):
                 invalid.append(schema_name)
 
         self.assertEqual(invalid, [])
+        self.assertFalse((UNIT_ROOT / "schemas" / "audit_report.schema.json").exists())
 
 
 if __name__ == "__main__":

@@ -6,7 +6,6 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from .auditor import AuditorOutput
 from .comparator import ComparatorOutput
 from .intro_conclusion_writer import IntroConclusionWriterOutput
 from .planner import PlannerOutput
@@ -24,7 +23,6 @@ _OUTPUT_MODELS = {
     "section_writer": SectionWriterOutput,
     "intro_conclusion_writer": IntroConclusionWriterOutput,
     "review_editor": ReviewEditorOutput,
-    "auditor": AuditorOutput,
 }
 
 

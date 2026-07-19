@@ -2,7 +2,7 @@
 
 本文档由 `tools/exports/export_agent_contracts.py` 从正式 DeepSeek proposed 实验单元的 Pydantic 输出模型生成；请勿手工编辑。
 
-这些合同限定六阶段模型响应的结构。输入拼装、R1 注入边界和模型调用策略由对应实验单元代码与测试约束。
+这些合同限定五阶段模型响应的结构。输入拼装、R1 注入边界和模型调用策略由对应实验单元代码与测试约束。
 
 ## `planner`
 
@@ -364,66 +364,6 @@
     "edit_notes"
   ],
   "title": "ReviewEditorOutput",
-  "type": "object"
-}
-```
-
-</details>
-
-## `auditor`
-
-模型：`AuditorOutput`
-
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `topic_id` | `string` | 是 | - |
-| `passed` | `boolean` | 是 | - |
-| `issues` | `array[object | string]` | 是 | - |
-| `stats` | `object` | 是 | - |
-
-<details>
-<summary>完整 JSON Schema</summary>
-
-```json
-{
-  "additionalProperties": true,
-  "properties": {
-    "topic_id": {
-      "title": "Topic Id",
-      "type": "string"
-    },
-    "passed": {
-      "title": "Passed",
-      "type": "boolean"
-    },
-    "issues": {
-      "items": {
-        "anyOf": [
-          {
-            "additionalProperties": true,
-            "type": "object"
-          },
-          {
-            "type": "string"
-          }
-        ]
-      },
-      "title": "Issues",
-      "type": "array"
-    },
-    "stats": {
-      "additionalProperties": true,
-      "title": "Stats",
-      "type": "object"
-    }
-  },
-  "required": [
-    "topic_id",
-    "passed",
-    "issues",
-    "stats"
-  ],
-  "title": "AuditorOutput",
   "type": "object"
 }
 ```

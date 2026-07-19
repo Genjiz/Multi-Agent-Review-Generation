@@ -1,4 +1,4 @@
-"""固定 R1 全消费者注入的六阶段 proposed 生成流程。"""
+"""固定 R1 注入的五阶段 proposed 生成流程。"""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from methods.generation.shared.record_identity import validate_record_id
 from methods.generation.shared.topic_io import TopicPaths
 
 from .agents import (
-    run_auditor,
     run_comparator,
     run_intro_conclusion_writer,
     run_planner,
@@ -34,20 +33,18 @@ AGENT_ORDER = (
     "section_writer",
     "intro_conclusion_writer",
     "review_editor",
-    "auditor",
 )
 _CITATION_PATTERN = re.compile(r"@([A-Za-z0-9_.:-]+)")
 
 
 @dataclass(frozen=True, slots=True)
 class WorkflowBundle:
-    """六阶段流程完成后可提交的正式内容。"""
+    """五阶段流程完成后可提交的正式内容。"""
 
     review_markdown: str
     reference_registry: dict[str, Any]
     claim_citation: dict[str, Any]
     citation_map: dict[str, Any]
-    audit_summary: dict[str, Any]
     stages: dict[str, dict[str, Any]]
 
 
@@ -58,7 +55,7 @@ def run_workflow(
     client: LlmClient,
     resume_dir: Path,
 ) -> WorkflowBundle:
-    """运行固定实验身份的六个 agent，并写入恢复 bundle。"""
+    """运行固定实验身份的五个 agent，并写入恢复 bundle。"""
 
     normalized_record_id = validate_record_id(record_id)
     papers = _load_papers(topic.papers)
@@ -139,28 +136,18 @@ def run_workflow(
         raise WorkflowContractError("review_editor 输出的 edited_review_markdown 不能为空")
 
     citation_map = _build_citation_map(review_markdown, reference_registry)
-    auditor = run_auditor(
-        client=client,
-        prompt=prompts["auditor"],
-        payload={
-            **common_payload,
-            "review_markdown": review_markdown,
-            "claim_citation": claim_citation,
-            "citation_map": citation_map,
-            "reference_registry": reference_registry,
-            "highlight_payload": highlight_payload,
-        },
+    _validate_generation_quality(
+        review_markdown=review_markdown,
+        claim_citation=claim_citation,
+        citation_map=citation_map,
+        paper_count=len(papers),
     )
-    stages["auditor"] = auditor
-    if auditor.get("passed") is not True:
-        raise WorkflowContractError("audit 未通过，拒绝写入可提交的正式结果 bundle")
 
     bundle = WorkflowBundle(
         review_markdown=review_markdown,
         reference_registry=reference_registry,
         claim_citation=claim_citation,
         citation_map=citation_map,
-        audit_summary=auditor,
         stages=stages,
     )
     write_workflow_bundle(
@@ -170,10 +157,32 @@ def run_workflow(
         reference_registry=bundle.reference_registry,
         claim_citation=bundle.claim_citation,
         citation_map=bundle.citation_map,
-        audit_summary=bundle.audit_summary,
         stages=bundle.stages,
     )
     return bundle
+
+
+def _validate_generation_quality(
+    *,
+    review_markdown: str,
+    claim_citation: Mapping[str, Any],
+    citation_map: Mapping[str, Any],
+    paper_count: int,
+) -> None:
+    """用确定性门禁阻止过短、无主张或无引用结果进入正式存储。"""
+
+    minimum_review_chars = max(60, paper_count * 25)
+    if len(review_markdown.strip()) < minimum_review_chars:
+        raise WorkflowContractError(
+            f"review_editor 正文过短：{len(review_markdown.strip())} < {minimum_review_chars}"
+        )
+    claims = claim_citation.get("claims")
+    minimum_claims = min(5, max(1, paper_count // 10))
+    if not isinstance(claims, list) or len(claims) < minimum_claims:
+        raise WorkflowContractError("section_writer 可核查主张过少")
+    citations = citation_map.get("citations")
+    if not isinstance(citations, list) or not citations:
+        raise WorkflowContractError("review_editor 正文缺少合法引用")
 
 
 def _load_papers(path: Path) -> list[dict[str, Any]]:

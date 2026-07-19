@@ -62,6 +62,7 @@ results/generation/proposed/highlight_aware_multi_agent__deepseek_official__deep
 ```
 
 有效记录再次运行会在初始化模型客户端前跳过；损坏或不完整记录不会被视为完成。
+截至 2026-07-20，`topic_002/review_001` 已由五阶段 proposed 流程正式完成，并验证重复运行不会改写任何结果文件。
 
 所有生成实验单元及职责见 `methods/generation/README.md`。
 
@@ -104,7 +105,7 @@ Set-Location -LiteralPath "C:\Users\10564\Desktop\多智能体系列\多智能�
 
 ## 合同导出与论文渲染
 
-重新生成六阶段 agent 输出合同快照：
+重新生成五阶段 agent 输出合同快照：
 
 ```powershell
 Set-Location -LiteralPath "C:\Users\10564\Desktop\多智能体系列\多智能体自动生成综述\Multi-Agent-Review-Generation"

@@ -117,7 +117,7 @@ workbench_ui/
 1. `runs/<run_id>/run_index.json`：run 列表页与实验对比页的摘要来源
 2. `runs/<run_id>/task_history.json`：任务历史入口
 3. `runs/<run_id>/logs/`：实时日志与历史日志文件
-4. `runs/<run_id>/00_prepare/` 至 `06_auditor/`：阶段化中间产物
+4. `runs/<run_id>/00_prepare/` 后的阶段化中间产物
 5. `runs/<run_id>/final/`：稳定最终交付产物
 6. `runs/<run_id>/evaluation/deepseek_absolute/`：绝对评分任务的逐轮结果与聚合结果
 7. 单智能体与多智能体 run 对应的引用注册表路径口径不同：前者通常在 run 根目录，后者通常在 `final/` 子目录

@@ -76,7 +76,7 @@ class Topic001RegressionTests(unittest.TestCase):
 
             self.assertEqual(outcome.status, "completed")
             self.assertTrue((result_root / "reviews" / "review_001.md").is_file())
-            self.assertEqual(len(list((result_root / "stages").glob("review_001__*.json"))), 6)
+            self.assertEqual(len(list((result_root / "stages").glob("review_001__*.json"))), 5)
             record = json.loads(outcome.record_path.read_text(encoding="utf-8"))
             self.assertEqual(record["status"], "completed")
             for artifact_path in record["artifacts"].values():

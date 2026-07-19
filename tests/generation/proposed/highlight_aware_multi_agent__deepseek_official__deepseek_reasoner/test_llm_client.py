@@ -19,6 +19,10 @@ class _RetryableError(RuntimeError):
         self.status_code = status_code
 
 
+class APIConnectionError(RuntimeError):
+    """模拟 OpenAI SDK 的瞬时连接异常。"""
+
+
 class DeepSeekJsonClientTests(unittest.TestCase):
     def _load_modules(self):
         module_name = f"{PACKAGE}.llm_client"
@@ -130,6 +134,33 @@ class DeepSeekJsonClientTests(unittest.TestCase):
             attempts += 1
             if attempts == 1:
                 raise TimeoutError("temporary timeout")
+            return self._response('{"ok":true}')
+
+        client = client_module.DeepSeekJsonClient(
+            config_module.DeepSeekConfig(
+                base_url="https://api.deepseek.com",
+                api_key="fixture-secret",
+                api_style="openai",
+                model="deepseek-reasoner",
+                max_retries=1,
+                retry_base_seconds=0,
+            ),
+            requester=requester,
+            sleep=lambda _seconds: None,
+        )
+
+        self.assertEqual(client.invoke(agent_name="planner", prompt="p", payload={}), {"ok": True})
+        self.assertEqual(attempts, 2)
+
+    def test_retries_api_connection_error_then_succeeds(self) -> None:
+        config_module, client_module = self._load_modules()
+        attempts = 0
+
+        def requester(_request: dict[str, object]):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise APIConnectionError("temporary TLS EOF")
             return self._response('{"ok":true}')
 
         client = client_module.DeepSeekJsonClient(

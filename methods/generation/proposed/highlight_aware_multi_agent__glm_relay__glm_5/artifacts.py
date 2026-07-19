@@ -17,10 +17,9 @@ def write_workflow_bundle(
     reference_registry: Mapping[str, Any],
     claim_citation: Mapping[str, Any],
     citation_map: Mapping[str, Any],
-    audit_summary: Mapping[str, Any],
     stages: Mapping[str, Mapping[str, Any]],
 ) -> None:
-    """将六阶段输出写入稳定恢复目录。"""
+    """将生成输出写入稳定恢复目录。"""
 
     normalized_record_id = validate_record_id(record_id)
     resolved_resume_dir = Path(resume_dir).resolve()
@@ -32,7 +31,6 @@ def write_workflow_bundle(
         ("reference_registry", reference_registry),
         ("claim_citation", claim_citation),
         ("citation_map", citation_map),
-        ("audit_summary", audit_summary),
     ):
         _write_json(
             resolved_resume_dir / "artifacts" / f"{normalized_record_id}__{name}.json",

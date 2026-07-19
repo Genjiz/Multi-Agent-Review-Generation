@@ -181,7 +181,6 @@ class GenerationResultStore:
         reference_registry: Mapping[str, Any],
         claim_citation: Mapping[str, Any],
         citation_map: Mapping[str, Any],
-        audit_summary: Mapping[str, Any],
         stages: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> Path:
         """把一次完整生成写入可恢复目录。"""
@@ -196,7 +195,6 @@ class GenerationResultStore:
             ("reference_registry", reference_registry),
             ("claim_citation", claim_citation),
             ("citation_map", citation_map),
-            ("audit_summary", audit_summary),
         ):
             _write_json(paths[name], payload)
         for stage_name, payload in (stages or {}).items():
@@ -271,7 +269,6 @@ class GenerationResultStore:
             "reference_registry": root / "artifacts" / f"{record_id}__reference_registry.json",
             "claim_citation": root / "artifacts" / f"{record_id}__claim_citation.json",
             "citation_map": root / "artifacts" / f"{record_id}__citation_map.json",
-            "audit_summary": root / "artifacts" / f"{record_id}__audit_summary.json",
         }
 
     @staticmethod
@@ -283,9 +280,7 @@ class GenerationResultStore:
             issues.append(str(exc))
         for name in _JSON_ARTIFACT_KEYS:
             try:
-                payload = load_json_object(paths[name], label=name)
-                if name == "audit_summary" and not isinstance(payload.get("passed"), bool):
-                    issues.append("audit_summary 缺少布尔字段 passed")
+                load_json_object(paths[name], label=name)
             except ValueError as exc:
                 issues.append(str(exc))
         return issues
@@ -312,7 +307,6 @@ _ARTIFACT_KEYS = (
     "reference_registry",
     "claim_citation",
     "citation_map",
-    "audit_summary",
 )
 _JSON_ARTIFACT_KEYS = _ARTIFACT_KEYS[1:]
 

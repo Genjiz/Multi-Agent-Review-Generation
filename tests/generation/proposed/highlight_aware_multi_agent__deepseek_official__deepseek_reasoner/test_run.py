@@ -96,7 +96,7 @@ class ProposedRunTests(unittest.TestCase):
             self.assertEqual(first.status, "completed")
             self.assertEqual(second.status, "skipped")
             self.assertEqual(review_path.read_text(encoding="utf-8"), original_text)
-            self.assertEqual(len(first_client.calls), 6)
+            self.assertEqual(len(first_client.calls), 5)
 
 
 if __name__ == "__main__":

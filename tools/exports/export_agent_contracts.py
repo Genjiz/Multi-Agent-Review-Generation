@@ -32,14 +32,14 @@ def _field_type(schema: dict[str, Any]) -> str:
 
 
 def render_agent_contracts() -> str:
-    """由正式 proposed 单元的六阶段输出模型生成合同快照。"""
+    """由正式 proposed 单元的五阶段输出模型生成合同快照。"""
 
     lines = [
         "# Agent 输出合同快照",
         "",
         "本文档由 `tools/exports/export_agent_contracts.py` 从正式 DeepSeek proposed 实验单元的 Pydantic 输出模型生成；请勿手工编辑。",
         "",
-        "这些合同限定六阶段模型响应的结构。输入拼装、R1 注入边界和模型调用策略由对应实验单元代码与测试约束。",
+        "这些合同限定五阶段模型响应的结构。输入拼装、R1 注入边界和模型调用策略由对应实验单元代码与测试约束。",
         "",
     ]
     for stage, model_type in _OUTPUT_MODELS.items():
@@ -66,7 +66,7 @@ def export_agent_contracts(output: Path = DEFAULT_OUTPUT) -> Path:
 
 
 def export_agent_schemas(output_dir: Path) -> list[Path]:
-    """为检查或外部工具导出六阶段 JSON Schema。"""
+    """为检查或外部工具导出五阶段 JSON Schema。"""
 
     output_dir.mkdir(parents=True, exist_ok=True)
     outputs: list[Path] = []
@@ -82,7 +82,7 @@ def export_agent_schemas(output_dir: Path) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="导出正式 proposed 六阶段 agent 合同")
+    parser = argparse.ArgumentParser(description="导出正式 proposed 五阶段 agent 合同")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--schema-dir", type=Path)
     args = parser.parse_args(argv)

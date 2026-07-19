@@ -2,12 +2,13 @@
 
 ## 1. 状态与范围
 
-- 状态：已确认
+- 状态：已确认并完成验收
 - 确认日期：2026-07-17
+- 验收日期：2026-07-20
 - 目标：彻底采用“正式实验单元 + 镜像结果目录”的项目架构，不保留旧入口兼容层。
 - 最终验收：新架构离线测试通过，且 DeepSeek official 的 proposed 单元成功生成 `topic_002/review_001` 一篇综述；重复运行能够增量跳过。
 
-本规范记录长期目标，不记录任务过程。当前已经实现到什么程度，以 `docs/architecture/current-system-architecture.md` 和实际测试为准。
+本规范记录长期目标，不记录任务过程。目标架构已通过离线测试、`topic_002/review_001` 五阶段正式生成和重复运行增量跳过验收；当前实现细节仍以 `docs/architecture/current-system-architecture.md` 和实际测试为准。
 
 ## 2. 顶层结构
 
@@ -147,5 +148,5 @@ tmp/resume/
 2. 新生成、评估、数据、Workbench、合同导出和目录检查测试通过。
 3. Workbench 前端测试和生产构建通过。
 4. `topic_001` 新 proposed 单元离线回归通过。
-5. `topic_002/review_001` 由 DeepSeek official proposed 单元真实生成，工件完整、audit 通过，重复运行不发起第二次模型调用。
+5. `topic_002/review_001` 由 DeepSeek official proposed 五阶段单元真实生成，正文、参考注册表、主张引用、引用映射和阶段工件通过确定性校验，重复运行不发起第二次模型调用。
 6. 上述条件满足后删除旧运行产物目录，并完成 Git 提交与推送。

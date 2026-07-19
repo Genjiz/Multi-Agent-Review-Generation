@@ -92,7 +92,6 @@ class ResultStoreTests(unittest.TestCase):
                 reference_registry={"references": [{"reference_id": "R001"}]},
                 claim_citation={"claims": []},
                 citation_map={"citations": []},
-                audit_summary={"passed": True, "issues": []},
                 stages={"01_planner": {"topic_id": "topic_001"}},
             )
 
@@ -136,7 +135,6 @@ class ResultStoreTests(unittest.TestCase):
             "reference_registry": result_root / "artifacts" / "review_001__reference_registry.json",
             "claim_citation": result_root / "artifacts" / "review_001__claim_citation.json",
             "citation_map": result_root / "artifacts" / "review_001__citation_map.json",
-            "audit_summary": result_root / "artifacts" / "review_001__audit_summary.json",
         }
         for path in paths.values():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +142,6 @@ class ResultStoreTests(unittest.TestCase):
         paths["reference_registry"].write_text('{"references": []}', encoding="utf-8")
         paths["claim_citation"].write_text('{"claims": []}', encoding="utf-8")
         paths["citation_map"].write_text('{"citations": []}', encoding="utf-8")
-        paths["audit_summary"].write_text('{"passed": true}', encoding="utf-8")
 
         record_path = result_root / "records" / "review_001.json"
         record_path.parent.mkdir(parents=True)

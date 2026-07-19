@@ -129,9 +129,12 @@ def _extract_json_object(content: str) -> dict[str, Any]:
 
 def _is_retryable(exc: Exception) -> bool:
     if isinstance(exc, TimeoutError) or type(exc).__name__ in {
+        "APIConnectionError",
         "APITimeoutError",
+        "ConnectError",
         "ConnectTimeout",
         "ReadTimeout",
+        "RemoteProtocolError",
     }:
         return True
     status_code = getattr(exc, "status_code", None)

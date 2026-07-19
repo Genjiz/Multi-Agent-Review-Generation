@@ -149,10 +149,4 @@ def valid_responses(
             "edited_review_markdown": edited_review,
             "edit_notes": ["统一术语"],
         },
-        "auditor": {
-            "topic_id": topic_id,
-            "passed": True,
-            "issues": [],
-            "stats": {"coverage": 1.0, "unsupported_rate": 0.0},
-        },
     }

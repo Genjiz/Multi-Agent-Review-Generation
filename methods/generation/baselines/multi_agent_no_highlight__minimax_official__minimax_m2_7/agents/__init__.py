@@ -1,6 +1,5 @@
-"""本实验单元的六个 agent 阶段。"""
+"""本实验单元的五个 agent 阶段。"""
 
-from .auditor import run_auditor
 from .comparator import run_comparator
 from .intro_conclusion_writer import run_intro_conclusion_writer
 from .planner import run_planner
@@ -13,5 +12,4 @@ __all__ = [
     "run_section_writer",
     "run_intro_conclusion_writer",
     "run_review_editor",
-    "run_auditor",
 ]

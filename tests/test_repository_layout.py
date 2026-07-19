@@ -129,6 +129,28 @@ class RepositoryLayoutTests(unittest.TestCase):
 
         self.assertEqual(offending, [], f"运行文档仍引用旧架构：{offending}")
 
+    def test_generation_tree_contains_no_auditor_or_audit_artifact_contract(self) -> None:
+        generation_root = PROJECT_ROOT / "methods" / "generation"
+        forbidden_files: list[str] = []
+        forbidden_references: list[str] = []
+        for path in generation_root.rglob("*"):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            relative = path.relative_to(PROJECT_ROOT).as_posix()
+            if path.name in {"auditor.py", "auditor.md", "audit_report.schema.json"}:
+                forbidden_files.append(relative)
+            if path.suffix in {".py", ".md", ".json"}:
+                text = path.read_text(encoding="utf-8")
+                if "audit_summary" in text or "run_auditor" in text:
+                    forbidden_references.append(relative)
+
+        self.assertEqual(forbidden_files, [], f"仍存在 auditor 专属文件：{forbidden_files}")
+        self.assertEqual(
+            forbidden_references,
+            [],
+            f"生成代码仍依赖 auditor/audit_summary：{forbidden_references}",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

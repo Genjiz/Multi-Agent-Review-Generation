@@ -16,7 +16,7 @@ class AgentContractExportTests(unittest.TestCase):
         committed = (PROJECT_ROOT / "docs" / "architecture" / "agent-io-contracts.md").read_text(encoding="utf-8")
         self.assertEqual(committed, expected)
 
-    def test_rendered_contracts_cover_all_six_stages(self) -> None:
+    def test_rendered_contracts_cover_all_five_stages(self) -> None:
         rendered = render_agent_contracts()
         for stage in (
             "planner",
@@ -24,9 +24,9 @@ class AgentContractExportTests(unittest.TestCase):
             "section_writer",
             "intro_conclusion_writer",
             "review_editor",
-            "auditor",
         ):
             self.assertIn(f"## `{stage}`", rendered)
+        self.assertNotIn("## `auditor`", rendered)
 
 
 if __name__ == "__main__":

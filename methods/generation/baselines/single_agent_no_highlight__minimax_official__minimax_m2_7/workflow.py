@@ -39,7 +39,6 @@ class WorkflowBundle:
     reference_registry: dict[str, Any]
     claim_citation: dict[str, Any]
     citation_map: dict[str, Any]
-    audit_summary: dict[str, Any]
     stages: dict[str, dict[str, Any]]
 
 
@@ -72,18 +71,20 @@ def run_workflow(
     if response.get("topic_id") != topic.topic_id or not review_markdown.strip():
         raise ValueError("single_writer 输出的 topic_id 或 review_markdown 不合法")
     claim_citation = response.get("claim_citation")
-    audit_summary = response.get("audit_summary")
     if not isinstance(claim_citation, dict):
         raise ValueError("single_writer 输出缺少 claim_citation 对象")
-    if not isinstance(audit_summary, dict) or not isinstance(audit_summary.get("passed"), bool):
-        raise ValueError("single_writer 输出缺少合法 audit_summary")
     citation_map = _build_citation_map(review_markdown, registry)
+    _validate_generation_quality(
+        review_markdown=review_markdown,
+        claim_citation=claim_citation,
+        citation_map=citation_map,
+        paper_count=len(papers),
+    )
     bundle = WorkflowBundle(
         review_markdown=review_markdown,
         reference_registry=registry,
         claim_citation=claim_citation,
         citation_map=citation_map,
-        audit_summary=audit_summary,
         stages={"single_writer": response},
     )
     write_workflow_bundle(
@@ -93,10 +94,32 @@ def run_workflow(
         reference_registry=bundle.reference_registry,
         claim_citation=bundle.claim_citation,
         citation_map=bundle.citation_map,
-        audit_summary=bundle.audit_summary,
         stages=bundle.stages,
     )
     return bundle
+
+
+def _validate_generation_quality(
+    *,
+    review_markdown: str,
+    claim_citation: dict[str, Any],
+    citation_map: dict[str, Any],
+    paper_count: int,
+) -> None:
+    """用确定性门禁阻止过短、无主张或无引用结果进入正式存储。"""
+
+    minimum_review_chars = max(60, paper_count * 25)
+    if len(review_markdown.strip()) < minimum_review_chars:
+        raise ValueError(
+            f"single_writer 正文过短：{len(review_markdown.strip())} < {minimum_review_chars}"
+        )
+    claims = claim_citation.get("claims")
+    minimum_claims = min(5, max(1, paper_count // 10))
+    if not isinstance(claims, list) or len(claims) < minimum_claims:
+        raise ValueError("single_writer 可核查主张过少")
+    citations = citation_map.get("citations")
+    if not isinstance(citations, list) or not citations:
+        raise ValueError("single_writer 正文缺少合法引用")
 
 
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:

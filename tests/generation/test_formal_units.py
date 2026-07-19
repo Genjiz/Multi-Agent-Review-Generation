@@ -20,10 +20,10 @@ BACKENDS = {
 }
 METHODS = {
     "proposed": {
-        "highlight_aware_multi_agent": ("multi_agent", True, 6),
+        "highlight_aware_multi_agent": ("multi_agent", True, 5),
     },
     "baselines": {
-        "multi_agent_no_highlight": ("multi_agent", False, 6),
+        "multi_agent_no_highlight": ("multi_agent", False, 5),
         "single_agent_no_highlight": ("single_agent", False, 1),
         "single_agent_with_highlight": ("single_agent", True, 1),
     },
@@ -84,7 +84,7 @@ class FormalGenerationUnitTests(unittest.TestCase):
                 client=client,
                 resume_dir=root / "resume",
             )
-        self.assertEqual(len(client.calls), 6)
+        self.assertEqual(len(client.calls), 5)
         for call in client.calls:
             self.assertNotIn("highlight_payload", call.payload)
 
@@ -92,7 +92,7 @@ class FormalGenerationUnitTests(unittest.TestCase):
         response = {
             "single_writer": {
                 "topic_id": "topic_001",
-                "review_markdown": "# 单智能体综述\n\n正文。[@paper_001]\n",
+                "review_markdown": "# 单智能体综述\n\n" + "正文分析。" * 15 + "[@paper_001]\n",
                 "claim_citation": {
                     "claims": [
                         {
@@ -102,7 +102,6 @@ class FormalGenerationUnitTests(unittest.TestCase):
                         }
                     ]
                 },
-                "audit_summary": {"passed": True, "issues": []},
             }
         }
         for method_id, expected_highlights in (
@@ -125,6 +124,68 @@ class FormalGenerationUnitTests(unittest.TestCase):
                 self.assertTrue(bundle.review_markdown.strip())
                 self.assertEqual(len(client.calls), 1)
                 self.assertEqual("highlight_payload" in client.calls[0].payload, expected_highlights)
+
+    def test_multi_agent_rejects_too_short_final_review(self) -> None:
+        workflow = importlib.import_module(
+            "methods.generation.baselines."
+            "multi_agent_no_highlight__deepseek_official__deepseek_reasoner.workflow"
+        )
+        responses = valid_responses()
+        responses["review_editor"]["edited_review_markdown"] = "# 过短\n\n[@paper_001]"
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            with self.assertRaisesRegex(ValueError, "过短"):
+                workflow.run_workflow(
+                    topic=build_topic(root),
+                    record_id="review_001",
+                    client=ScriptedFakeLlmClient(responses),
+                    resume_dir=root / "resume",
+                )
+
+    def test_single_agent_rejects_short_empty_claim_or_uncited_output(self) -> None:
+        workflow = importlib.import_module(
+            "methods.generation.baselines."
+            "single_agent_no_highlight__deepseek_official__deepseek_reasoner.workflow"
+        )
+        valid_claim = {
+            "claim_id": "claim_001",
+            "claim_text": "正文分析。",
+            "cited_paper_ids": ["paper_001"],
+        }
+        invalid_outputs = (
+            (
+                "过短",
+                "# 过短\n\n[@paper_001]",
+                {"claims": [valid_claim]},
+            ),
+            (
+                "主张过少",
+                "# 综述\n\n" + "正文分析。" * 15 + "[@paper_001]",
+                {"claims": []},
+            ),
+            (
+                "引用",
+                "# 综述\n\n" + "正文分析。" * 15,
+                {"claims": [valid_claim]},
+            ),
+        )
+        for expected_error, review_markdown, claim_citation in invalid_outputs:
+            with self.subTest(expected_error=expected_error), tempfile.TemporaryDirectory() as temp_dir:
+                root = Path(temp_dir)
+                response = {
+                    "single_writer": {
+                        "topic_id": "topic_001",
+                        "review_markdown": review_markdown,
+                        "claim_citation": claim_citation,
+                    }
+                }
+                with self.assertRaisesRegex(ValueError, expected_error):
+                    workflow.run_workflow(
+                        topic=build_topic(root),
+                        record_id="review_001",
+                        client=ScriptedFakeLlmClient(response),
+                        resume_dir=root / "resume",
+                    )
 
     def test_minimax_and_glm_keep_independent_request_clients(self) -> None:
         for package, config_class_name, client_class_name, model in (
