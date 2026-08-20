@@ -71,11 +71,19 @@ class GenerationResultStore:
         generation_type: str,
         generation_unit_id: str,
         topic_id: str,
+        json_artifact_names: tuple[str, ...] = (
+            "claim_citation",
+            "citation_map",
+        ),
     ) -> None:
         self.project_root = Path(project_root).resolve()
         self.generation_type = _validate_generation_type(generation_type)
         self.generation_unit_id = _validate_unit_id(generation_unit_id)
         self.topic_id = _validate_topic_id(topic_id)
+        self.json_artifact_names = _validate_json_artifact_names(
+            json_artifact_names
+        )
+        self.artifact_keys = ("review", *self.json_artifact_names)
         self.result_root = (
             self.project_root
             / "results"
@@ -141,7 +149,7 @@ class GenerationResultStore:
         if not isinstance(artifacts, dict):
             issues.append("record 缺少 artifacts 对象")
         else:
-            for name in _ARTIFACT_KEYS:
+            for name in self.artifact_keys:
                 expected_path = paths[name].relative_to(self.result_root).as_posix()
                 if artifacts.get(name) != expected_path:
                     issues.append(f"record artifact {name} 路径不匹配")
@@ -178,7 +186,6 @@ class GenerationResultStore:
         record_id: str,
         *,
         review_markdown: str,
-        reference_registry: Mapping[str, Any],
         claim_citation: Mapping[str, Any],
         citation_map: Mapping[str, Any],
         stages: Mapping[str, Mapping[str, Any]] | None = None,
@@ -191,11 +198,14 @@ class GenerationResultStore:
         paths = self._bundle_paths(resume_dir, normalized)
         paths["review"].parent.mkdir(parents=True, exist_ok=True)
         paths["review"].write_text(review_markdown, encoding="utf-8", newline="\n")
-        for name, payload in (
-            ("reference_registry", reference_registry),
-            ("claim_citation", claim_citation),
-            ("citation_map", citation_map),
-        ):
+        artifact_payloads = {
+            "claim_citation": claim_citation,
+            "citation_map": citation_map,
+        }
+        for name in self.json_artifact_names:
+            payload = artifact_payloads.get(name)
+            if payload is None:
+                raise ValueError(f"write_resume_bundle 缺少 JSON 工件：{name}")
             _write_json(paths[name], payload)
         for stage_name, payload in (stages or {}).items():
             if _STAGE_NAME_PATTERN.fullmatch(stage_name) is None:
@@ -221,7 +231,7 @@ class GenerationResultStore:
             raise ResultValidationError("；".join(issues))
 
         destination_paths = self._formal_paths(normalized)
-        for name in _ARTIFACT_KEYS:
+        for name in self.artifact_keys:
             destination = destination_paths[name]
             destination.parent.mkdir(parents=True, exist_ok=True)
             os.replace(source_paths[name], destination)
@@ -244,7 +254,7 @@ class GenerationResultStore:
             "completed_at": datetime.now(UTC).isoformat(),
             "artifacts": {
                 name: destination_paths[name].relative_to(self.result_root).as_posix()
-                for name in _ARTIFACT_KEYS
+                for name in self.artifact_keys
             },
         }
         temporary_record = record_path.with_suffix(".json.tmp")
@@ -262,23 +272,23 @@ class GenerationResultStore:
         paths["record"] = self.result_root / "records" / f"{record_id}.json"
         return paths
 
-    @staticmethod
-    def _bundle_paths(root: Path, record_id: str) -> dict[str, Path]:
-        return {
-            "review": root / "reviews" / f"{record_id}.md",
-            "reference_registry": root / "artifacts" / f"{record_id}__reference_registry.json",
-            "claim_citation": root / "artifacts" / f"{record_id}__claim_citation.json",
-            "citation_map": root / "artifacts" / f"{record_id}__citation_map.json",
-        }
+    def _bundle_paths(self, root: Path, record_id: str) -> dict[str, Path]:
+        paths = {"review": root / "reviews" / f"{record_id}.md"}
+        paths.update(
+            {
+                name: root / "artifacts" / f"{record_id}__{name}.json"
+                for name in self.json_artifact_names
+            }
+        )
+        return paths
 
-    @staticmethod
-    def _validate_bundle_paths(paths: Mapping[str, Path]) -> list[str]:
+    def _validate_bundle_paths(self, paths: Mapping[str, Path]) -> list[str]:
         issues: list[str] = []
         try:
             require_nonempty_text(paths["review"], label="review")
         except ValueError as exc:
             issues.append(str(exc))
-        for name in _JSON_ARTIFACT_KEYS:
+        for name in self.json_artifact_names:
             try:
                 load_json_object(paths[name], label=name)
             except ValueError as exc:
@@ -302,13 +312,8 @@ class GenerationResultStore:
         return quarantine_dir
 
 
-_ARTIFACT_KEYS = (
-    "review",
-    "reference_registry",
-    "claim_citation",
-    "citation_map",
-)
-_JSON_ARTIFACT_KEYS = _ARTIFACT_KEYS[1:]
+_JSON_ARTIFACT_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
+_SUPPORTED_JSON_ARTIFACT_NAMES = {"claim_citation", "citation_map"}
 
 
 def _validate_generation_type(value: str) -> str:
@@ -329,6 +334,27 @@ def _validate_topic_id(value: str) -> str:
     normalized = str(value).strip()
     if _TOPIC_ID_PATTERN.fullmatch(normalized) is None:
         raise ValueError(f"无效 topic_id：{value}")
+    return normalized
+
+
+def _validate_json_artifact_names(values: tuple[str, ...]) -> tuple[str, ...]:
+    """校验一个实验单元正式保留的 JSON 工件名称。"""
+
+    normalized = tuple(str(value).strip() for value in values)
+    if not normalized:
+        raise ValueError("json_artifact_names 不能为空")
+    if len(normalized) != len(set(normalized)):
+        raise ValueError("json_artifact_names 不得重复")
+    invalid = [
+        value
+        for value in normalized
+        if (
+            _JSON_ARTIFACT_NAME_PATTERN.fullmatch(value) is None
+            or value not in _SUPPORTED_JSON_ARTIFACT_NAMES
+        )
+    ]
+    if invalid:
+        raise ValueError(f"无效 JSON 工件名称：{invalid}")
     return normalized
 
 

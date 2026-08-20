@@ -1,4 +1,4 @@
-"""固定 DeepSeek proposed 生成实验单元的命令行入口。"""
+"""固定 DeepSeek 无作者亮点多智能体基线的命令行入口。"""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ class RunOutcome:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="运行 DeepSeek 高亮感知多智能体综述生成")
+    parser = argparse.ArgumentParser(description="运行 DeepSeek 无作者亮点多智能体综述生成")
     parser.add_argument("--topic-id", required=True)
     parser.add_argument("--record-id", required=True)
     parser.add_argument("--retry-failed", action="store_true")
@@ -53,6 +53,7 @@ def execute(
         generation_type=GENERATION_TYPE,
         generation_unit_id=GENERATION_UNIT_ID,
         topic_id=topic.topic_id,
+        json_artifact_names=("citation_map",),
     )
     preparation = store.prepare(record_id, retry_failed=retry_failed)
     record_path = store.result_root / "records" / f"{record_id}.json"

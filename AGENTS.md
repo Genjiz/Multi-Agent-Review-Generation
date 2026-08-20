@@ -90,7 +90,9 @@ rg -n --glob "*.py" "search_pattern" methods
 | `DEEPSEEK_OFFICIAL` | DeepSeek | 官方 API | `openai` |
 | `MINIMAX_OFFICIAL` | MiniMax | 官方 API | `openai` |
 | `GLM_RELAY` | GLM | 中转站 API | `openai` |
+| `GLM_MAAS` | GLM | 阿里云 MaaS 专属兼容端点 | `openai` |
 | `QWEN_OFFICIAL` | Qwen | 官方 API | `openai` |
+| `QWEN_MAAS` | Qwen | 阿里云 MaaS 专属兼容端点 | `openai` |
 | `KIMI_RELAY` | Kimi | 中转站 API | `openai` |
 
 - 后端标识统一使用大写蛇形命名。
@@ -260,9 +262,36 @@ conda run -n <ENV_NAME> python -m pip check
 ### 5.3 评估实验单元
 
 - `methods/evaluation/` 用于存放正式评估代码。
-- 评估分类根据实际方案建立，不为尚未实施的类型提前创建空目录；分类职责和单元索引由 `methods/evaluation/README.md` 维护。
-- 调用外部大模型的单元命名为 `<EVALUATION_ID>__<BACKEND_ID>__<MODEL_ID>`；不调用外部模型且不依赖具体模型的单元命名为 `<EVALUATION_ID>`。
-- 评估方法、API 后端或具体模型任一变化时必须新建单元；每个正式评估单元必须具有 `run.py` 统一入口。
+- 每个独立的评估方法、指标或分析流程必须拥有语义明确的分类目录和实验单元目录。
+- 评估分类根据项目实际方案建立，不在 `AGENTS.md` 中预先固定全部类别。
+- 下列结构仅为可能的组织示例，不代表必须建立全部目录：
+
+```text
+methods/evaluation/
+├── README.md
+├── llm_judges/
+├── automatic_metrics/
+├── statistics/
+└── shared/
+```
+
+- 实际存在的评估分类、各分类职责及当前评估单元索引，由 `methods/evaluation/README.md` 维护。
+- 不得为尚未实施的评估类型提前创建空目录。
+- 调用外部大模型的评估单元命名为：
+
+```text
+<EVALUATION_ID>__<BACKEND_ID>__<MODEL_ID>
+```
+
+- 不调用外部大模型且不依赖具体模型的评估单元命名为：
+
+```text
+<EVALUATION_ID>
+```
+
+- 评估方法、API 后端或具体模型任一发生变化时，必须建立新的评估单元目录。
+- 每个正式评估单元必须具有明确的统一入口，例如 `run.py`。
+- 评估流程中的 `shared/` 适用第 5.4 节的同一抽取标准。
 
 ### 5.4 复制优先与共享模块抽取
 
@@ -285,11 +314,24 @@ results/generation/<TYPE>/<METHOD_ID>__<BACKEND_ID>__<MODEL_ID>/
 评估结果必须镜像实际分类和实验单元名：
 
 ```text
-results/evaluation/<EVALUATION_TYPE>/<EVALUATION_UNIT_ID>/
+results/evaluation/<EVALUATION_TYPE>/<EVALUATION_UNIT_ID>/<GENERATION_TYPE>/<GENERATION_UNIT_ID>/<TOPIC_ID>/<RECORD_ID>/
 ```
 
 - 代码目录与结果目录必须使用完全相同的实验单元目录名。
-- 每个组合只维护一个长期结果目录，不按单次运行创建 `RUN_ID` 子目录。
+- 评估结果必须同时镜像评价实验单元和被评价生成实验单元：`<EVALUATION_TYPE>/<EVALUATION_UNIT_ID>` 对应评价代码分类与单元，`<GENERATION_TYPE>/<GENERATION_UNIT_ID>` 对应被评价生成代码分类与单元。
+- 每个待评价候选必须使用稳定的 `<TOPIC_ID>/<RECORD_ID>/` 独立目录，不得把不同生成方法、topic 或 record 的请求、响应和分数混入共享 JSONL 或哈希文件池。
+- 同一评价方法、后端、模型和量表对同一候选执行独立重复测量时，不得为每次评价复制代码单元；必须在 `<RECORD_ID>/` 内增加稳定 `<REPLICATION_ID>/`，其中 `<REPLICATION_ID>` 使用 `replication_NNN`。`RECORD_ID` 表示生成候选，`REPLICATION_ID` 表示对该候选的评价次数，两者不得混用。
+- 每个调用外部模型的正式评价记录目录固定包含：
+
+```text
+request.json
+response.json
+score.json
+```
+
+- `request.json` 保存实际发送给评价模型的匿名输入；`response.json` 保存通过量表合同校验的标准化响应；`score.json` 保存四轴候选身份、正式分数、完成状态和完成时间，并且必须最后提交。
+- 不调用外部模型的评估单元可以按其确定性输入输出合同定义记录文件。若结果对应单一生成候选或生成单元，仍必须按评价单元和被评价生成单元分层；跨生成方法的聚合分析必须使用语义明确的聚合层级，不得伪装为某一生成单元的结果。
+- 每个评价方法、后端、模型与被评价生成方法、后端、模型组合只维护一个长期结果目录，不按单次运行创建 `RUN_ID` 子目录。
 - 实验身份以稳定、完整的实验单元目录名为准，不强制使用 manifest。
 - 不得在同一结果目录混入其他方法、后端或模型产生的结果。
 - 用户明确要求的实验、中间实验、补充实验、重复运行和正式排查结果默认属于正式产物，必须写入对应 `results/`。
@@ -299,6 +341,7 @@ results/evaluation/<EVALUATION_TYPE>/<EVALUATION_UNIT_ID>/
 - 批量实验应支持增量执行；记录级批处理必须用稳定标识判断是否完成。
 - 已存在且通过必要校验的正式结果默认跳过，不得静默覆盖。
 - 损坏、不完整或未通过校验的结果不得视为完成。
+- 调用外部模型的评价记录只有在 `request.json`、`response.json` 和候选身份、`replication_id` 均与目录一致的 completed `score.json` 全部存在且通过校验时，才能视为完成。
 - 失败记录、默认重试、恢复策略以及成功、失败、检查点和日志结构由具体单元及对应结果 README 说明。
 
 ### 5.7 临时产物与扫描边界

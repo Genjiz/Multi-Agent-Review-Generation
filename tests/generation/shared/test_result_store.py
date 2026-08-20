@@ -89,7 +89,6 @@ class ResultStoreTests(unittest.TestCase):
             store.write_resume_bundle(
                 "review_001",
                 review_markdown="# 测试综述\n\n正文。\n",
-                reference_registry={"references": [{"reference_id": "R001"}]},
                 claim_citation={"claims": []},
                 citation_map={"citations": []},
                 stages={"01_planner": {"topic_id": "topic_001"}},
@@ -115,10 +114,40 @@ class ResultStoreTests(unittest.TestCase):
             reviews_dir.mkdir(parents=True)
             (reviews_dir / "review_001.md").write_text("只有综述", encoding="utf-8")
 
-            with self.assertRaisesRegex(result_store.ResultValidationError, "reference_registry"):
+            with self.assertRaisesRegex(result_store.ResultValidationError, "claim_citation"):
                 store.commit_resume("review_001")
 
             self.assertFalse((store.result_root / "records" / "review_001.json").exists())
+
+    def test_store_can_require_only_unit_specific_json_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project_root = Path(temp_dir)
+            result_store = self._load_module()
+            store = result_store.GenerationResultStore(
+                project_root=project_root,
+                generation_type="proposed",
+                generation_unit_id=UNIT_ID,
+                topic_id="topic_001",
+                json_artifact_names=("citation_map",),
+            )
+            preparation = store.prepare("review_001")
+            review_path = preparation.resume_dir / "reviews" / "review_001.md"
+            citation_map_path = (
+                preparation.resume_dir
+                / "artifacts"
+                / "review_001__citation_map.json"
+            )
+            review_path.parent.mkdir(parents=True)
+            citation_map_path.parent.mkdir(parents=True)
+            review_path.write_text("# 测试综述\n\n正文。\n", encoding="utf-8")
+            citation_map_path.write_text('{"citations": []}', encoding="utf-8")
+
+            store.commit_resume("review_001")
+
+            record_path = store.result_root / "records" / "review_001.json"
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            self.assertEqual(set(record["artifacts"]), {"review", "citation_map"})
+            self.assertEqual(store.inspect("review_001").decision, "skip")
 
     @staticmethod
     def _seed_valid_record(project_root: Path) -> Path:
@@ -132,14 +161,12 @@ class ResultStoreTests(unittest.TestCase):
         )
         paths = {
             "review": result_root / "reviews" / "review_001.md",
-            "reference_registry": result_root / "artifacts" / "review_001__reference_registry.json",
             "claim_citation": result_root / "artifacts" / "review_001__claim_citation.json",
             "citation_map": result_root / "artifacts" / "review_001__citation_map.json",
         }
         for path in paths.values():
             path.parent.mkdir(parents=True, exist_ok=True)
         paths["review"].write_text("# 已有有效综述\n", encoding="utf-8")
-        paths["reference_registry"].write_text('{"references": []}', encoding="utf-8")
         paths["claim_citation"].write_text('{"claims": []}', encoding="utf-8")
         paths["citation_map"].write_text('{"citations": []}', encoding="utf-8")
 

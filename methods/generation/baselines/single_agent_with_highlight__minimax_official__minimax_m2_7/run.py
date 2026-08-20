@@ -1,4 +1,4 @@
-"""MiniMax 单智能体 R1 高亮基线入口。"""
+"""MiniMax 单智能体作者亮点基线入口。"""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class RunOutcome:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="运行 MiniMax 单智能体 R1 高亮基线")
+    parser = argparse.ArgumentParser(description="运行 MiniMax 单智能体作者亮点基线")
     parser.add_argument("--topic-id", required=True)
     parser.add_argument("--record-id", required=True)
     parser.add_argument("--retry-failed", action="store_true")
@@ -48,6 +48,7 @@ def execute(
         generation_type=GENERATION_TYPE,
         generation_unit_id=GENERATION_UNIT_ID,
         topic_id=topic.topic_id,
+        json_artifact_names=("citation_map",),
     )
     preparation = store.prepare(record_id, retry_failed=retry_failed)
     record_path = store.result_root / "records" / f"{record_id}.json"

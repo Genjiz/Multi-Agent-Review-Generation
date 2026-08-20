@@ -1,4 +1,4 @@
-"""MiniMax Reasoner 高亮感知多智能体生成实验单元。"""
+"""MiniMax M2.7 无作者亮点多智能体基线单元。"""
 
-UNIT_ID = "highlight_aware_multi_agent__minimax_official__minimax_m2_7"
-GENERATION_TYPE = "proposed"
+UNIT_ID = "multi_agent_no_highlight__minimax_official__minimax_m2_7"
+GENERATION_TYPE = "baselines"

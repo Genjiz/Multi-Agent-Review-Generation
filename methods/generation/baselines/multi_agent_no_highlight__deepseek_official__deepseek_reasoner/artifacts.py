@@ -14,8 +14,6 @@ def write_workflow_bundle(
     resume_dir: Path,
     record_id: str,
     review_markdown: str,
-    reference_registry: Mapping[str, Any],
-    claim_citation: Mapping[str, Any],
     citation_map: Mapping[str, Any],
     stages: Mapping[str, Mapping[str, Any]],
 ) -> None:
@@ -27,15 +25,12 @@ def write_workflow_bundle(
     review_path.parent.mkdir(parents=True, exist_ok=True)
     review_path.write_text(review_markdown, encoding="utf-8", newline="\n")
 
-    for name, payload in (
-        ("reference_registry", reference_registry),
-        ("claim_citation", claim_citation),
-        ("citation_map", citation_map),
-    ):
-        _write_json(
-            resolved_resume_dir / "artifacts" / f"{normalized_record_id}__{name}.json",
-            payload,
-        )
+    _write_json(
+        resolved_resume_dir
+        / "artifacts"
+        / f"{normalized_record_id}__citation_map.json",
+        citation_map,
+    )
 
     for index, (agent_name, payload) in enumerate(stages.items(), start=1):
         _write_json(

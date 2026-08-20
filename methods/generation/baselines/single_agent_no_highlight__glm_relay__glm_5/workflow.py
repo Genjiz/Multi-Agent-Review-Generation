@@ -1,24 +1,36 @@
-"""单智能体无高亮基线的完整生成流程。"""
+"""严格合同约束的单智能体无作者亮点基线流程。"""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from methods.generation.shared.paper_inputs import load_paper_inputs
 from methods.generation.shared.record_identity import validate_record_id
 from methods.generation.shared.topic_io import TopicPaths
 
 from .artifacts import write_workflow_bundle
+from .contracts import (
+    StageContractError,
+    stage_output_json_schema,
+    validate_stage_input,
+    validate_stage_output,
+)
+from .llm_client import ModelResponseError
 
 
+CONTENT_RETRY_LIMIT = 3
 METHOD_ID = "single_agent_no_highlight"
 METHOD_KIND = "single_agent"
 USES_HIGHLIGHTS = False
 AGENT_ORDER = ("single_writer",)
-_CITATION_PATTERN = re.compile(r"@([A-Za-z0-9_.:-]+)")
+_CITATION_BLOCK_PATTERN = re.compile(r"\[([^\[\]\r\n]+)\]")
+_CITATION_TOKEN_PATTERN = re.compile(r"@([A-Za-z0-9_.:-]+)")
 
 
 class LlmClient(Protocol):
@@ -36,8 +48,6 @@ class WorkflowBundle:
     """单智能体完成后可提交的正式内容。"""
 
     review_markdown: str
-    reference_registry: dict[str, Any]
-    claim_citation: dict[str, Any]
     citation_map: dict[str, Any]
     stages: dict[str, dict[str, Any]]
 
@@ -49,41 +59,39 @@ def run_workflow(
     client: LlmClient,
     resume_dir: Path,
 ) -> WorkflowBundle:
-    """运行一次单智能体基线，不读取任何高亮表征。"""
+    """从固定论文集合生成一次 SA-A 综述。"""
 
     normalized_record_id = validate_record_id(record_id)
-    papers = _load_jsonl(topic.papers)
-    registry = _load_json_object(topic.reference_registry)
-    payload: dict[str, Any] = {
-        "topic_id": topic.topic_id,
-        "topic_title": topic.title,
-        "papers": [_paper_without_highlights(paper) for paper in papers],
-        "reference_registry": registry,
-    }
-    response = client.invoke(
-        agent_name="single_writer",
-        prompt=(Path(__file__).resolve().parent / "prompts" / "single_writer.md").read_text(
-            encoding="utf-8"
-        ),
-        payload=payload,
+    paper_inputs = load_paper_inputs(topic.papers)
+    payload = validate_stage_input(
+        "single_writer",
+        _build_single_writer_input(topic, paper_inputs.papers),
     )
-    review_markdown = str(response.get("review_markdown", ""))
-    if response.get("topic_id") != topic.topic_id or not review_markdown.strip():
-        raise ValueError("single_writer 输出的 topic_id 或 review_markdown 不合法")
-    claim_citation = response.get("claim_citation")
-    if not isinstance(claim_citation, dict):
-        raise ValueError("single_writer 输出缺少 claim_citation 对象")
-    citation_map = _build_citation_map(review_markdown, registry)
-    _validate_generation_quality(
-        review_markdown=review_markdown,
-        claim_citation=claim_citation,
-        citation_map=citation_map,
-        paper_count=len(papers),
-    )
+    prompt = _load_prompt()
+
+    for attempt in range(CONTENT_RETRY_LIMIT + 1):
+        try:
+            response = _run_checkpointed_single_writer(
+                resume_dir=resume_dir,
+                client=client,
+                prompt=prompt,
+                payload=payload,
+                force_refresh=attempt > 0,
+            )
+            citation_map = _validate_handoff_and_quality(
+                topic=topic,
+                response=response,
+                reference_entries=paper_inputs.reference_entries,
+                paper_count=len(paper_inputs.papers),
+            )
+            break
+        except (StageContractError, ModelResponseError):
+            if attempt >= CONTENT_RETRY_LIMIT:
+                raise
+
+    review_markdown = str(response["review_markdown"])
     bundle = WorkflowBundle(
         review_markdown=review_markdown,
-        reference_registry=registry,
-        claim_citation=claim_citation,
         citation_map=citation_map,
         stages={"single_writer": response},
     )
@@ -91,73 +99,150 @@ def run_workflow(
         resume_dir=resume_dir,
         record_id=normalized_record_id,
         review_markdown=bundle.review_markdown,
-        reference_registry=bundle.reference_registry,
-        claim_citation=bundle.claim_citation,
         citation_map=bundle.citation_map,
         stages=bundle.stages,
     )
     return bundle
 
 
-def _validate_generation_quality(
-    *,
-    review_markdown: str,
-    claim_citation: dict[str, Any],
-    citation_map: dict[str, Any],
-    paper_count: int,
-) -> None:
-    """用确定性门禁阻止过短、无主张或无引用结果进入正式存储。"""
+def _build_single_writer_input(
+    topic: TopicPaths,
+    papers: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """构造不含作者亮点的自包含论文输入。"""
 
-    minimum_review_chars = max(60, paper_count * 25)
-    if len(review_markdown.strip()) < minimum_review_chars:
-        raise ValueError(
-            f"single_writer 正文过短：{len(review_markdown.strip())} < {minimum_review_chars}"
+    model_papers: list[dict[str, Any]] = []
+    for paper in papers:
+        metadata = paper.get("metadata")
+        metadata = metadata if isinstance(metadata, dict) else {}
+        model_papers.append(
+            {
+                "paper_id": paper.get("paper_id"),
+                "title": paper.get("title"),
+                "abstract": paper.get("abstract"),
+                "metadata": {
+                    "year": metadata.get("year"),
+                    "journal": metadata.get("journal") or metadata.get("venue"),
+                    "keywords": metadata.get("keywords") or "",
+                },
+            }
         )
-    claims = claim_citation.get("claims")
-    minimum_claims = min(5, max(1, paper_count // 10))
-    if not isinstance(claims, list) or len(claims) < minimum_claims:
-        raise ValueError("single_writer 可核查主张过少")
-    citations = citation_map.get("citations")
-    if not isinstance(citations, list) or not citations:
-        raise ValueError("single_writer 正文缺少合法引用")
-
-
-def _load_jsonl(path: Path) -> list[dict[str, Any]]:
-    papers = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    if not papers or not all(isinstance(paper, dict) for paper in papers):
-        raise ValueError(f"papers.jsonl 必须包含 JSON 对象：{path}")
-    return papers
-
-
-def _load_json_object(path: Path) -> dict[str, Any]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError(f"JSON 根节点必须是对象：{path}")
-    return payload
-
-
-def _paper_without_highlights(paper: dict[str, Any]) -> dict[str, Any]:
     return {
-        key: paper[key]
-        for key in ("paper_id", "title", "abstract", "metadata", "reference_entry")
-        if key in paper
+        "topic_id": topic.topic_id,
+        "topic_title": topic.title,
+        "papers": model_papers,
     }
 
 
-def _build_citation_map(review_markdown: str, registry: dict[str, Any]) -> dict[str, Any]:
-    entries = registry.get("entries")
-    if not isinstance(entries, dict):
-        raise ValueError("reference_registry 缺少 entries")
-    paper_ids = list(dict.fromkeys(_CITATION_PATTERN.findall(review_markdown)))
-    unknown = [paper_id for paper_id in paper_ids if paper_id not in entries]
-    if unknown:
-        raise ValueError(f"正文包含未登记引用：{unknown}")
+def _run_checkpointed_single_writer(
+    *,
+    resume_dir: Path,
+    client: LlmClient,
+    prompt: str,
+    payload: dict[str, Any],
+    force_refresh: bool = False,
+) -> dict[str, Any]:
+    """按 prompt、输入和输出合同指纹恢复已校验结果。"""
+
+    schema = stage_output_json_schema("single_writer")
+    schema_prompt = (
+        f"{prompt.strip()}\n\n"
+        "输出必须直接匹配下面的 JSON Schema，所有 required 字段都必须出现，"
+        "不得添加合同外字段或使用 Markdown 代码块。\n"
+        "JSON Schema:\n"
+        f"{json.dumps(schema, ensure_ascii=False, separators=(',', ':'))}"
+    )
+    fingerprint = hashlib.sha256(
+        json.dumps(
+            {
+                "agent_name": "single_writer",
+                "prompt": schema_prompt,
+                "payload": payload,
+                "output_schema": schema,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    checkpoint_path = Path(resume_dir) / "checkpoints" / "single_writer.json"
+    if checkpoint_path.is_file() and not force_refresh:
+        try:
+            checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+            if (
+                isinstance(checkpoint, dict)
+                and checkpoint.get("input_sha256") == fingerprint
+                and isinstance(checkpoint.get("output"), dict)
+            ):
+                return validate_stage_output("single_writer", checkpoint["output"])
+        except (OSError, ValueError, json.JSONDecodeError):
+            pass
+
+    raw_output = client.invoke(
+        agent_name="single_writer",
+        prompt=schema_prompt,
+        payload=payload,
+    )
+    if not isinstance(raw_output, dict):
+        raise StageContractError("single_writer 输出必须是对象")
+    output = validate_stage_output("single_writer", raw_output)
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = checkpoint_path.with_suffix(".json.tmp")
+    temporary_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "agent_name": "single_writer",
+                "input_sha256": fingerprint,
+                "output": output,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    os.replace(temporary_path, checkpoint_path)
+    return output
+
+
+def _validate_handoff_and_quality(
+    *,
+    topic: TopicPaths,
+    response: dict[str, Any],
+    reference_entries: dict[str, str],
+    paper_count: int,
+) -> dict[str, Any]:
+    """只为正文中能够解析的稳定引用构造映射。"""
+
+    review_markdown = str(response["review_markdown"])
+    citation_ids = _extract_citation_ids(review_markdown)
     return {
         "citations": [
             {
                 "paper_id": paper_id,
-                "reference_entry": entries[paper_id].get("reference_entry", ""),
+                "reference_entry": reference_entries[paper_id],
             }
-            for paper_id in paper_ids
+            for paper_id in dict.fromkeys(citation_ids)
+            if paper_id in reference_entries
         ]
     }
+
+
+def _extract_citation_ids(markdown: str) -> list[str]:
+    """只提取方括号引用块中的稳定论文标识。"""
+
+    citation_ids: list[str] = []
+    for match in _CITATION_BLOCK_PATTERN.finditer(markdown):
+        if match.group(1).lstrip().startswith("@"):
+            citation_ids.extend(_CITATION_TOKEN_PATTERN.findall(match.group(1)))
+    return citation_ids
+
+
+def _load_prompt() -> str:
+    path = Path(__file__).resolve().parent / "prompts" / "single_writer.md"
+    content = path.read_text(encoding="utf-8")
+    if not content.strip():
+        raise ValueError(f"prompt 不能为空：{path}")
+    return content

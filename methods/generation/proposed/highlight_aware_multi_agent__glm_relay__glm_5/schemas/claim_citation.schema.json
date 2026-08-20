@@ -1,7 +1,0 @@
-{
-  "type": "object",
-  "required": ["claims"],
-  "properties": {
-    "claims": {"type": "array"}
-  }
-}

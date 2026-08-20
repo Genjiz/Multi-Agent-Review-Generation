@@ -30,6 +30,10 @@ class TopicIoTests(unittest.TestCase):
         self.assertEqual(topic.title, "信息检索、查询理解与排序")
         self.assertEqual(topic.directory.name, "topic_002_信息检索、查询理解与排序")
         self.assertEqual(topic.source_table.name, "source_table.xlsx")
+        self.assertEqual(topic.papers.name, "papers.jsonl")
+        self.assertFalse(hasattr(topic, "topic_manifest"))
+        self.assertFalse(hasattr(topic, "reference_registry"))
+        self.assertFalse(hasattr(topic, "highlight_representations"))
         self.assertTrue(topic.source_table.is_file())
 
     def test_unknown_topic_fails_without_path_guessing(self) -> None:

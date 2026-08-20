@@ -53,6 +53,7 @@ def execute(
         generation_type=GENERATION_TYPE,
         generation_unit_id=GENERATION_UNIT_ID,
         topic_id=topic.topic_id,
+        json_artifact_names=("citation_map",),
     )
     preparation = store.prepare(record_id, retry_failed=retry_failed)
     record_path = store.result_root / "records" / f"{record_id}.json"

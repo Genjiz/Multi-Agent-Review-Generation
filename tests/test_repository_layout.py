@@ -18,6 +18,15 @@ LEGACY_ROOTS = (
     "workbench_ui",
     "tmp_render_manuscript_docx.py",
 )
+REMOVED_WORKBENCH_PATHS = (
+    "apps",
+    "start_workbench.bat",
+    "tools/start_workbench_api.bat",
+    "tools/start_workbench_api.py",
+    "tools/start_workbench_ui.bat",
+    "tests/apps",
+    "docs/architecture/workbench-api-overview.md",
+)
 
 
 class RepositoryLayoutTests(unittest.TestCase):
@@ -99,7 +108,9 @@ class RepositoryLayoutTests(unittest.TestCase):
                 "LLM_DEEPSEEK_OFFICIAL_API_KEY",
                 "LLM_MINIMAX_OFFICIAL_API_KEY",
                 "LLM_GLM_RELAY_API_KEY",
+                "LLM_GLM_MAAS_API_KEY",
                 "LLM_QWEN_OFFICIAL_API_KEY",
+                "LLM_QWEN_MAAS_API_KEY",
                 "LLM_KIMI_RELAY_API_KEY",
             },
         )
@@ -108,6 +119,35 @@ class RepositoryLayoutTests(unittest.TestCase):
     def test_legacy_runtime_roots_are_removed(self) -> None:
         existing = [relative for relative in LEGACY_ROOTS if (PROJECT_ROOT / relative).exists()]
         self.assertEqual(existing, [], f"旧架构路径仍然存在：{existing}")
+
+    def test_workbench_surface_is_removed(self) -> None:
+        existing = [
+            relative
+            for relative in REMOVED_WORKBENCH_PATHS
+            if (PROJECT_ROOT / relative).exists()
+        ]
+        self.assertEqual(existing, [], f"已停用的 Workbench 路径仍然存在：{existing}")
+
+    def test_current_runtime_docs_do_not_reference_workbench(self) -> None:
+        markers = (
+            "apps/workbench",
+            "start_workbench",
+            "## Workbench",
+            "Workbench 前端",
+            "Workbench 后端",
+        )
+        offending: list[str] = []
+        for relative in (
+            "README.md",
+            "docs/architecture/current-system-architecture.md",
+            "docs/specifications/target-implementation-spec.md",
+        ):
+            text = (PROJECT_ROOT / relative).read_text(encoding="utf-8")
+            for marker in markers:
+                if marker in text:
+                    offending.append(f"{relative}: {marker}")
+
+        self.assertEqual(offending, [], f"现行文档仍引用已停用 Workbench：{offending}")
 
     def test_runtime_docs_do_not_reference_legacy_architecture(self) -> None:
         forbidden = (

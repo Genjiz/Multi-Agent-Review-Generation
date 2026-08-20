@@ -16,14 +16,24 @@ class ScriptedFakeLlmClient:
 
     def __init__(
         self,
-        responses: Mapping[str, Mapping[str, Any] | Sequence[Mapping[str, Any]]],
+        responses: Mapping[
+            str,
+            Mapping[str, Any]
+            | BaseException
+            | Sequence[Mapping[str, Any] | BaseException],
+        ],
     ) -> None:
-        self._responses: dict[str, list[dict[str, Any]]] = {}
+        self._responses: dict[str, list[dict[str, Any] | BaseException]] = {}
         for name, payload in responses.items():
             if isinstance(payload, Mapping):
                 self._responses[name] = [dict(payload)]
+            elif isinstance(payload, BaseException):
+                self._responses[name] = [payload]
             else:
-                self._responses[name] = [dict(item) for item in payload]
+                self._responses[name] = [
+                    dict(item) if isinstance(item, Mapping) else item
+                    for item in payload
+                ]
         self.calls: list[RecordedCall] = []
 
     def invoke(
@@ -45,6 +55,7 @@ class ScriptedFakeLlmClient:
         queued = self._responses[agent_name]
         if not queued:
             raise AssertionError(f"fake 响应已耗尽：{agent_name}")
-        if len(queued) == 1:
-            return dict(queued[0])
-        return dict(queued.pop(0))
+        response = queued[0] if len(queued) == 1 else queued.pop(0)
+        if isinstance(response, BaseException):
+            raise response
+        return dict(response)

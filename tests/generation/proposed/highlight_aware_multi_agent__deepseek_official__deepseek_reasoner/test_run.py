@@ -81,6 +81,19 @@ class ProposedRunTests(unittest.TestCase):
                 / "review_001.md"
             )
             original_text = review_path.read_text(encoding="utf-8")
+            record_path = review_path.parents[1] / "records" / "review_001.json"
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                set(record["artifacts"]),
+                {"review", "citation_map"},
+            )
+            self.assertFalse(
+                (
+                    review_path.parents[1]
+                    / "artifacts"
+                    / "review_001__claim_citation.json"
+                ).exists()
+            )
 
             class FailingClient:
                 def invoke(self, **_kwargs):
@@ -96,7 +109,7 @@ class ProposedRunTests(unittest.TestCase):
             self.assertEqual(first.status, "completed")
             self.assertEqual(second.status, "skipped")
             self.assertEqual(review_path.read_text(encoding="utf-8"), original_text)
-            self.assertEqual(len(first_client.calls), 5)
+            self.assertEqual(len(first_client.calls), 9)
 
 
 if __name__ == "__main__":

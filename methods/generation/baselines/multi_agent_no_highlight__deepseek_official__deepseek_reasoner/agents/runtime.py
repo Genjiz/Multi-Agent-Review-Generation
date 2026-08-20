@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Protocol
 
-from ..contracts import validate_stage_output
+from ..contracts import stage_output_json_schema, validate_stage_output
 
 
 class LlmClient(Protocol):
@@ -28,9 +29,17 @@ def invoke_stage(
 ) -> dict[str, Any]:
     """调用模型并立即执行阶段合同校验。"""
 
+    schema = stage_output_json_schema(agent_name)
+    schema_prompt = (
+        f"{prompt.strip()}\n\n"
+        "输出必须直接匹配下面的 JSON Schema，不得把结果包在 outline、result、data 或其他外层键中；"
+        "所有 required 字段都必须出现。\n"
+        "JSON Schema:\n"
+        f"{json.dumps(schema, ensure_ascii=False, separators=(',', ':'))}"
+    )
     raw_output = client.invoke(
         agent_name=agent_name,
-        prompt=prompt,
+        prompt=schema_prompt,
         payload=payload,
     )
     if not isinstance(raw_output, dict):

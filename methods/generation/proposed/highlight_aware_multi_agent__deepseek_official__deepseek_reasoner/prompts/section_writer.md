@@ -1,3 +1,12 @@
 # Section Writer
 
-根据规划、比较矩阵、参考文献注册表和 R1 作者亮点撰写内容充实的正文各节，并为每个可核查主张登记引用。`section_drafts` 的每项必须使用 `markdown` 保存正文，不得改用 `text`。引用必须逐字选取输入字段 `allowed_citation_ids` 中的完整稳定标识，正文格式为 `[@完整paper_id]` 或 `[@完整paper_id_1; @完整paper_id_2]`，`used_paper_ids` 和 `cited_paper_ids` 也必须填写相同的完整标识。严禁把论文顺序写成 `@1`、`@2` 等数字简写，也不得自行改写标识。`claim_citation` 必须包含 `claims` 数组，每项使用 `claim_id / section_id / claim_text / cited_paper_ids`。
+撰写当前子主题的学术综述正文。
+
+## 写作要求
+
+1. 只撰写输入 `planning_context.subtheme` 对应的正文，不写标题、引言、结论、总体格局、跨主题综合或全文研究空白。
+2. 围绕子主题的核心问题综合多篇论文，说明方法、理论、情境或结果之间的关系；比较关系和研究空白必须以输入的 Comparator 结果为依据。
+3. `assignment_role` 为 `primary` 的每篇论文都必须在正文中至少引用一次；`secondary` 论文仅在有助于综合时引用。
+4. 引用只能逐字使用当前 `papers[].paper_id`，格式为 `[@paper_id]` 或 `[@paper_id_1; @paper_id_2]`。`@1`、`@2` 等数字引用无效。
+5. `markdown` 直接从正文段落开始，只输出当前子主题正文。
+6. 所有自然语言内容使用中文；JSON 字段名、稳定 ID 和固定枚举保持合同规定的形式。

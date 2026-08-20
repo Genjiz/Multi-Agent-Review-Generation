@@ -31,9 +31,10 @@
 16. [16_expert_simulation_analysis.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/16_expert_simulation_analysis.md)：模拟专家评价的全量结果、实验组合差异、评价器风格与大模型多维评分对照的补充分析。
 17. [18_general_academic_writing_constraints.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/18_general_academic_writing_constraints.md)：论文相关材料的通用学术写作约束。
 18. [19_jqxb_paper_specific_constraints.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/19_jqxb_paper_specific_constraints.md)：当前《情报学报》论文的专用写作约束。
-19. [templates/论文模板_中文.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/templates/论文模板_中文.docx)：中文论文模板原件。
-20. [output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx)：按模板整理的 `.docx` 成稿。
-21. [2026-04-17-single-agent-baseline-minimal-implementation-plan.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/2026-04-17-single-agent-baseline-minimal-implementation-plan.md)：单智能体基线的最小代码任务清单。
+19. [20_受控研究亮点注入后的项目改动与论文修改思路.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/20_受控研究亮点注入后的项目改动与论文修改思路.md)：旧稿与当前五种实验组合的差异核对、受控注入机制要点、章节修改路线和写作边界。
+20. [templates/论文模板_中文.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/templates/论文模板_中文.docx)：中文论文模板原件。
+21. [output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/paper_jqxb/output/多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx)：按模板整理的 `.docx` 成稿。
+22. [2026-04-17-single-agent-baseline-minimal-implementation-plan.md](/C:/Users/10564/Desktop/Multi-Agent-Review-Generation/docs/plans/2026-04-17-single-agent-baseline-minimal-implementation-plan.md)：单智能体基线的最小代码任务清单。
 
 当前状态：
 
@@ -48,3 +49,4 @@
 9. 模型级结果、合并主效应和候选综述级复核结果继续作为补充分析材料保留，不直接改写为正文独立结果板块。
 10. `.docx` 成稿将继续同步到 `多智能体驱动与研究亮点增强的综述自动生成研究_模板成稿.docx`；后续主要剩作者、基金等元数据与全篇通排。
 11. 凡涉及当前正式实验所用具体模型，正文与说明文档统一使用实际版本名：生成侧为 `deepseek-reasoner / glm-5 / MiniMax-M2.7`，评价侧为 `glm-5 / kimi-k2.5 / qwen3.5-plus`。
+12. 新增 `20_受控研究亮点注入后的项目改动与论文修改思路.md`，用于记录 MA-H-Controlled 实现后旧稿需要进行的结构性调整；该分析底稿不替代论文主稿，原有论文口径和模型说明仍需在正式改写时统一更新。

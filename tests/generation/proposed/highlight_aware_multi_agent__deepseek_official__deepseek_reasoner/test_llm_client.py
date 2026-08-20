@@ -179,6 +179,31 @@ class DeepSeekJsonClientTests(unittest.TestCase):
         self.assertEqual(client.invoke(agent_name="planner", prompt="p", payload={}), {"ok": True})
         self.assertEqual(attempts, 2)
 
+    def test_default_network_policy_attempts_at_most_three_requests(self) -> None:
+        config_module, client_module = self._load_modules()
+        attempts = 0
+
+        def always_busy(_request: dict[str, object]):
+            nonlocal attempts
+            attempts += 1
+            raise _RetryableError(429)
+
+        client = client_module.DeepSeekJsonClient(
+            config_module.DeepSeekConfig(
+                base_url="https://api.deepseek.com",
+                api_key="fixture-secret",
+                api_style="openai",
+                model="deepseek-reasoner",
+                retry_base_seconds=0,
+            ),
+            requester=always_busy,
+            sleep=lambda _seconds: None,
+        )
+
+        with self.assertRaises(client_module.ModelRequestError):
+            client.invoke(agent_name="planner", prompt="p", payload={})
+        self.assertEqual(attempts, 3)
+
     def test_empty_malformed_and_retry_exhaustion_are_explicit(self) -> None:
         config_module, client_module = self._load_modules()
         base_config = config_module.DeepSeekConfig(

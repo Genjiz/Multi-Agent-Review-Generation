@@ -1,4 +1,4 @@
-"""DeepSeek Reasoner 高亮感知多智能体生成实验单元。"""
+"""DeepSeek Reasoner 无作者亮点多智能体基线单元。"""
 
-UNIT_ID = "highlight_aware_multi_agent__deepseek_official__deepseek_reasoner"
-GENERATION_TYPE = "proposed"
+UNIT_ID = "multi_agent_no_highlight__deepseek_official__deepseek_reasoner"
+GENERATION_TYPE = "baselines"

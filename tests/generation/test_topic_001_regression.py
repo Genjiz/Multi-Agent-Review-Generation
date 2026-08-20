@@ -29,7 +29,7 @@ class Topic001RegressionTests(unittest.TestCase):
             project_root = Path(temp_dir)
             target_topics = project_root / "data" / "topics"
             target_topic = target_topics / source_entry["directory"]
-            (target_topic / "highlight_representations").mkdir(parents=True)
+            target_topic.mkdir(parents=True)
             (target_topics / "index.json").write_text(
                 json.dumps(
                     {
@@ -43,24 +43,20 @@ class Topic001RegressionTests(unittest.TestCase):
             for relative_path in (
                 "source_table.xlsx",
                 "papers.jsonl",
-                "reference_registry.json",
-                "highlight_representations/r1_author_highlights.json",
             ):
                 shutil.copy2(source_topic / relative_path, target_topic / relative_path)
 
-            registry = json.loads(
-                (target_topic / "reference_registry.json").read_text(encoding="utf-8")
-            )
-            paper_ids = tuple(registry["ordered_paper_ids"][:2])
-            self.assertEqual(len(paper_ids), 2)
+            papers = [
+                json.loads(line)
+                for line in (target_topic / "papers.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            paper_ids = tuple(paper["paper_id"] for paper in papers)
+            self.assertEqual(len(paper_ids), 50)
 
             responses = valid_responses(topic_id="topic_001", paper_ids=paper_ids)
-            base_claim = responses["section_writer"]["claim_citation"]["claims"][0]
-            responses["section_writer"]["claim_citation"]["claims"] = [
-                {**base_claim, "claim_id": f"claim_{index:03d}"}
-                for index in range(1, 6)
-            ]
-            responses["review_editor"]["edited_review_markdown"] += (
+            responses["fulltext_coordinator_initial"]["review_document"][
+                "conclusion_markdown"
+            ] += (
                 "\n\n该离线回归段落用于验证五十篇输入时的正式正文长度门禁。"
                 f"[@{paper_ids[0]}; @{paper_ids[1]}]"
             ) * 30

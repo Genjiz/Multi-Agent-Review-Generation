@@ -1,4 +1,4 @@
-"""GLM 官方后端的单元专属配置入口。"""
+"""GLM 中转后端 MA-A 单元的专属配置入口。"""
 
 from __future__ import annotations
 

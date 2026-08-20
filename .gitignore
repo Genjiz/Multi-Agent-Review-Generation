@@ -44,8 +44,6 @@ tmp/**
 .DS_Store
 Thumbs.db
 ~$*.docx
-apps/workbench/frontend/node_modules/
-
 # Local AI / tool metadata
 .agent/
 .agents/

@@ -33,7 +33,7 @@ class DeepSeekConfig:
     api_style: str
     model: str
     timeout_seconds: float = 180.0
-    max_retries: int = 3
+    max_retries: int = 2
     retry_base_seconds: float = 2.0
 
 

@@ -16,10 +16,7 @@ class TopicPaths:
     title: str
     directory: Path
     source_table: Path
-    topic_manifest: Path
     papers: Path
-    reference_registry: Path
-    highlight_representations: Path
 
 
 def load_topic(topic_id: str, *, project_root: Path) -> TopicPaths:
@@ -64,10 +61,7 @@ def load_topic(topic_id: str, *, project_root: Path) -> TopicPaths:
         title=title,
         directory=topic_directory,
         source_table=source_table,
-        topic_manifest=topic_directory / "topic_manifest.json",
         papers=topic_directory / "papers.jsonl",
-        reference_registry=topic_directory / "reference_registry.json",
-        highlight_representations=topic_directory / "highlight_representations",
     )
 
 
